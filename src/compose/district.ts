@@ -41,6 +41,32 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
 const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + 2 * by, h: r.h + 2 * by });
 
 /**
+ * `block` cut back clear of every box in `keepOut`: for each it overlaps, the largest of the four parts beside the box
+ * (left, right, above, below) still `least` squares across both ways; null where none is. A small piece (a well, a
+ * lamp) near a block's edge so costs the block its corner, not the whole house (2026-11-06 brief: a district dropped
+ * every block a small piece stood within an alley of). Trimming only ever shrinks, so no box is overlapped again.
+ */
+export function trimmedClear(block: Rect, keepOut: readonly Rect[], least: number): Rect | null {
+    return keepOut.reduce<Rect | null>((kept, k) => {
+        if (kept === null || !overlaps(kept, k)) {
+            return kept;
+        }
+        const right = kept.x + kept.w;
+        const bottom = kept.y + kept.h;
+        const parts: Rect[] = [
+            { ...kept, w: k.x - kept.x },
+            { ...kept, x: k.x + k.w, w: right - (k.x + k.w) },
+            { ...kept, h: k.y - kept.y },
+            { ...kept, y: k.y + k.h, h: bottom - (k.y + k.h) },
+        ];
+        // The largest part, the first of equals.
+        return parts
+            .filter((p) => p.w >= least && p.h >= least)
+            .reduce<Rect | null>((best, p) => (best === null || p.w * p.h > best.w * best.h ? p : best), null);
+    }, block);
+}
+
+/**
  * `area` cut into blocks: each cut runs across the longer side, leaving a
  * street (an alley once deep enough) between its halves, until a part is no
  * bigger than a block may be.
@@ -513,8 +539,17 @@ export function districtFeatures(
     const small = standing.filter((box) => Math.min(box.w, box.h) < district.block[0]);
     const buildings = carve(district.area, [...district.keepOpen, ...large], district.street, district.block[0])
         .flatMap((part) => blocksIn(part, district, random))
-        // House-sized blocks: a road takes only those it runs across or against, a small piece the one it stands in.
-        .filter((block) => !clear.paths.some((path) => nearPath(block, path)) && !small.some((box) => overlaps(block, grown(box, district.alley))))
+        // House-sized blocks: a road takes only those it runs across or against; a small piece cuts back the block it
+        // stands in or beside, an alley clear, taking it only where what is left would be no house.
+        .filter((block) => !clear.paths.some((path) => nearPath(block, path)))
+        .flatMap((block) => {
+            const trimmed = trimmedClear(
+                block,
+                small.map((box) => grown(box, district.alley)),
+                district.block[0],
+            );
+            return trimmed === null ? [] : [trimmed];
+        })
         .flatMap((block): FeatureInput[] => {
             // A large block keeps a courtyard in its middle; a smaller one may lose a corner to a yard instead.
             const courtyard = block.w >= COURTYARD.min && block.h >= COURTYARD.min && random() < COURTYARD.chance;

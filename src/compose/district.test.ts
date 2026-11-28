@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../generate/random';
-import { districtFeatures, withFrontDoor } from './district';
+import { districtFeatures, trimmedClear, withFrontDoor } from './district';
 import type { DistrictIntent } from './intent';
 import { TEST_ROLES } from './test-roles';
 
@@ -70,6 +70,39 @@ describe('district clearances (operator, 2026-10-02: a well in a house, building
             // One house or two give way, never a swathe.
             expect(bare.length - blocks.length).toBeLessThanOrEqual(2);
         }
+    });
+
+    it('cuts a block back clear of a small piece by its edge, an alley between, and gives it up only where no house is left', () => {
+        // One block's worth of ground (12 by 10, under the most a block may be).
+        const plot = district({ area: { x: 0, y: 0, w: 12, h: 10 } });
+        const edge = { x: 10.5, y: 4, w: 1, h: 1 };
+        for (const seed of [1, 2, 3]) {
+            const kept = blocksOf(districtFeatures(plot, TEST_ROLES, seededRandom(seed), {}, { boxes: [edge], paths: [] }).features);
+            expect(kept).toHaveLength(1);
+            expect(kept.filter((b) => overlaps(b, grownBox(edge, 0.99)))).toEqual([]);
+        }
+        // A piece in the middle leaves no part a house's least across: the block gives way.
+        const middle = { x: 5.5, y: 4.5, w: 1, h: 1 };
+        expect(blocksOf(districtFeatures(plot, TEST_ROLES, seededRandom(1), {}, { boxes: [middle], paths: [] }).features)).toEqual([]);
+    });
+
+    it('trims to the largest part beside each box it overlaps, and nothing where every part is too small', () => {
+        const block = { x: 0, y: 0, w: 12, h: 10 };
+        expect(trimmedClear(block, [{ x: 9, y: 3, w: 3, h: 3 }], 6)).toEqual({ x: 0, y: 0, w: 9, h: 10 });
+        expect(trimmedClear(block, [{ x: 3, y: 8, w: 3, h: 4 }], 6)).toEqual({ x: 0, y: 0, w: 12, h: 8 });
+        // Two pieces, each cutting back what the other left.
+        expect(
+            trimmedClear(
+                block,
+                [
+                    { x: 9, y: 3, w: 3, h: 3 },
+                    { x: 3, y: 8, w: 3, h: 4 },
+                ],
+                6,
+            ),
+        ).toEqual({ x: 0, y: 0, w: 9, h: 8 });
+        expect(trimmedClear(block, [{ x: 20, y: 20, w: 1, h: 1 }], 6)).toEqual(block);
+        expect(trimmedClear(block, [{ x: 4, y: 3, w: 4, h: 4 }], 6)).toBeNull();
     });
 
     it('keeps a quarter in one piece where a neighbour’s street shifts its edge half a square (2026-11-24 e2e: no blocks)', () => {
