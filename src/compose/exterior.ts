@@ -15,7 +15,7 @@ import type { Rect, Side } from '../generate/floor-plan';
 import { pick, seededRandom, shuffled, type Random } from '../generate/random';
 import type { SceneSpecInput } from '../generate/spec';
 import { boundsOf } from '../geometry/bounds';
-import { distanceToPolyline, pointInPolygon } from '../geometry/hit';
+import { distanceToPolyline, nearestOnPolyline, pointInPolygon } from '../geometry/hit';
 import { catmullRom, type Point } from '../geometry/spline';
 import type { StampHabitat, StampRole } from '../stamps/schema';
 import type { BiomeKind } from '../tools/biome';
@@ -394,7 +394,7 @@ function stripOutline(side: Edge, depth: number, size: Size, noise: NoiseField):
     return [at(-m, -m), ...inner, at(along + m, -m)];
 }
 
-/** Where a path's end lies: just past a map edge, at a point, or before a building's front door; null for a zone, which depends on the other end. */
+/** Where a path's end lies: just past a map edge, at a point, or before a building's front door; null for a zone or a path, which depend on the other end. */
 function fixedPoint(anchor: Anchor, size: Size, sites: readonly Site[], random: Random): Point | null {
     if (typeof anchor === 'string') {
         const f = EDGE_SPAN[0] + random() * (EDGE_SPAN[1] - EDGE_SPAN[0]);
@@ -406,7 +406,7 @@ function fixedPoint(anchor: Anchor, size: Size, sites: readonly Site[], random: 
         const site = sites.find((s) => s.key === anchor.building);
         return site ? frontStep(site) : { x: size.width / 2, y: size.height / 2 };
     }
-    if ('zone' in anchor) {
+    if ('zone' in anchor || 'path' in anchor) {
         return null;
     }
     return { x: anchor.x, y: anchor.y };
@@ -439,17 +439,51 @@ function zoneEnd(outline: readonly Point[], toward: Point, halfWidth: number): P
     return at(inset);
 }
 
-/** Both ends of `path`: its fixed ends first, then any at a zone, at the edge nearest the other end. */
-function pathEnds(path: PathIntent, size: Size, sites: readonly Site[], zones: ReadonlyMap<string, readonly Point[]>, random: Random): [Point, Point] {
+/** The zones and the paths already laid that a path's ends may name, by key. */
+interface EndPlaces {
+    readonly zones: ReadonlyMap<string, readonly Point[]>;
+    readonly paths: ReadonlyMap<string, readonly Point[]>;
+}
+
+/**
+ * An end at a zone or a path, toward `toward`: inside the zone's edge nearest it, or on the path's laid centre line
+ * nearest it (a tributary ends in the middle of its river, its square end and banks under the wider water; a lane on
+ * the road it turns off); undefined for any other anchor.
+ */
+function placeEnd(anchor: Anchor, places: EndPlaces, toward: Point, halfWidth: number): Point | undefined {
+    if (typeof anchor !== 'object' || !('zone' in anchor || 'path' in anchor)) {
+        return undefined;
+    }
+    const outline = 'zone' in anchor ? places.zones.get(anchor.zone) : undefined;
+    if (outline) {
+        return zoneEnd(outline, toward, halfWidth);
+    }
+    const line = 'path' in anchor ? places.paths.get(anchor.path) : undefined;
+    return line ? nearestOnPolyline(toward, line) ?? undefined : undefined;
+}
+
+/** Roughly where an end lies before the other end is known: a fixed point, a zone's or a path's middle, else the map's. */
+function roughEnd(anchor: Anchor, fixed: Point | null, places: EndPlaces, middle: Point): Point {
+    if (fixed) {
+        return fixed;
+    }
+    const shape =
+        typeof anchor === 'object' && 'zone' in anchor
+            ? places.zones.get(anchor.zone)
+            : typeof anchor === 'object' && 'path' in anchor
+            ? places.paths.get(anchor.path)
+            : undefined;
+    return shape && shape.length > 0 ? centreOf(shape) : middle;
+}
+
+/** Both ends of `path`: its fixed ends first, then any at a zone or a path, nearest the other end. */
+function pathEnds(path: PathIntent, size: Size, sites: readonly Site[], places: EndPlaces, random: Random): [Point, Point] {
     const middle = { x: size.width / 2, y: size.height / 2 };
-    const outlineOf = (anchor: Anchor): readonly Point[] | undefined => (typeof anchor === 'object' && 'zone' in anchor ? zones.get(anchor.zone) : undefined);
     const fixedFrom = fixedPoint(path.from, size, sites, random);
     const fixedTo = fixedPoint(path.to, size, sites, random);
-    const fromOutline = outlineOf(path.from);
-    const toOutline = outlineOf(path.to);
     const halfWidth = (path.width ?? PATH_WIDTH[path.kind]) / 2;
-    const from = fixedFrom ?? (fromOutline ? zoneEnd(fromOutline, fixedTo ?? (toOutline ? centreOf(toOutline) : middle), halfWidth) : middle);
-    const to = fixedTo ?? (toOutline ? zoneEnd(toOutline, from, halfWidth) : middle);
+    const from = fixedFrom ?? placeEnd(path.from, places, roughEnd(path.to, fixedTo, places, middle), halfWidth) ?? middle;
+    const to = fixedTo ?? placeEnd(path.to, places, from, halfWidth) ?? middle;
     return [from, to];
 }
 
@@ -1674,9 +1708,11 @@ export function composeExterior(
     const lakeBounds: readonly Rect[] = outlines.filter(isLake).map(({ outline }) => boundsOf(outline));
     const holds = (b: Rect, p: Point): boolean => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
     const atDoor = (anchor: Anchor): boolean => typeof anchor !== 'string' && 'building' in anchor && sites.some((s) => s.key === anchor.building);
+    // Each keyed path's laid line, as it is laid, for the paths after it that join it.
+    const joined = new Map<string, readonly Point[]>();
     const laidPaths: LaidPath[] = intent.paths.map((path) => {
         const halfWidth = (path.width ?? PATH_WIDTH[path.kind]) / 2;
-        const [from, to] = pathEnds(path, intent, sites, keyed, random);
+        const [from, to] = pathEnds(path, intent, sites, { zones: keyed, paths: joined }, random);
         // Through each point it is asked to pass, in a smooth curve, winding between them: never turning at a corner.
         const stops = [from, ...path.via, to];
         const bends = stops.slice(1).flatMap((next, i) => meanderLine(stops[i] ?? from, next, path.meander, random).slice(i === 0 ? 0 : 1));
@@ -1686,11 +1722,15 @@ export function composeExterior(
             path.kind === 'river'
                 ? []
                 : lakeBounds.filter((b) => !holds(b, from) && !holds(b, to)).map((b) => ({ ...grown(b, halfWidth + PATH_MARGIN), round: true as const }));
+        const points = toDoors(detour(line, [...sites.map((site) => aroundSite(site, path, halfWidth, [from, to])), ...waters]), path, sites);
+        if (path.key !== undefined) {
+            joined.set(path.key, points);
+        }
         return {
             kind: path.kind,
             ...(path.bridge === undefined ? {} : { bridge: path.bridge }),
             halfWidth,
-            points: toDoors(detour(line, [...sites.map((site) => aroundSite(site, path, halfWidth, [from, to])), ...waters]), path, sites),
+            points,
             doors: [atDoor(path.from), atDoor(path.to)],
         };
     });

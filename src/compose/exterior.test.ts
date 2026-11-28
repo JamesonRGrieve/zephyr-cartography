@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../generate/random';
-import { distanceToPolyline, pointInPolygon } from '../geometry/hit';
+import { distanceToPolyline, nearestOnPolyline, pointInPolygon } from '../geometry/hit';
 import type { StampRole } from '../stamps/schema';
 import { WALL_BAND_SQUARES } from '../tools/materials';
 import { composeMap } from './compose';
@@ -782,6 +782,32 @@ describe('bridges and yard pieces', () => {
         expect(plain).toHaveLength(1);
         expect(plain[0]).not.toHaveProperty('shade');
         expect(plain[0]).not.toHaveProperty('tint');
+    });
+
+    it('ends a tributary on its river’s laid centre line, and a lane on the road it turns off, however they wind', () => {
+        const joins = crossing({
+            paths: [
+                { key: 'main', kind: 'river', from: 'west', to: 'east', meander: 0.8 },
+                { kind: 'river', from: { x: 12, y: -1 }, to: { path: 'main' }, width: 1 },
+                { key: 'high', kind: 'road', from: 'north', to: 'south', meander: 0.6 },
+                { kind: 'road', from: { path: 'high' }, to: { x: 29, y: 3 }, width: 1 },
+            ],
+            buildings: [],
+        });
+        const laid = composeMap(joins, TEST_ROLES).spec.features.flatMap((f) => (f.type === 'path' ? [f] : []));
+        const [road, lane, river, tributary] = laid;
+        if (!road || !lane || !river || !tributary) {
+            throw new Error('four paths not laid');
+        }
+        const mouth = tributary.points.at(-1);
+        const turning = lane.points[0];
+        if (!mouth || !turning) {
+            throw new Error('no ends');
+        }
+        // On the line itself, and the nearest point of it to where the joining path comes from.
+        expect(distanceToPolyline(mouth, river.points)).toBeLessThan(1e-9);
+        expect(distanceToPolyline(turning, road.points)).toBeLessThan(1e-9);
+        expect(nearestOnPolyline({ x: 12, y: -1 }, river.points)).toEqual(mouth);
     });
 
     it('runs a road round a lake in its way, never through the water', () => {

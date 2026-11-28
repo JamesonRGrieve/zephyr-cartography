@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { distanceToPolyline, nearestVertex, pointInPolygon } from './hit';
+import { distanceToPolyline, nearestOnPolyline, nearestVertex, pointInPolygon } from './hit';
 import type { Point } from './spline';
 
 // A unit square 0,0 → 10,0 → 10,10 → 0,10 as a flat outline.
@@ -27,6 +27,25 @@ describe('pointInPolygon', () => {
     it('is false for degenerate polygons (< 3 vertices)', () => {
         expect(pointInPolygon({ x: 0, y: 0 }, [0, 0, 1, 1])).toBe(false);
         expect(pointInPolygon({ x: 0, y: 0 }, [])).toBe(false);
+    });
+});
+
+describe('nearestOnPolyline', () => {
+    const bend: Point[] = [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+    ];
+
+    it('drops a point square onto the nearest leg', () => {
+        expect(nearestOnPolyline({ x: 4, y: -3 }, bend)).toEqual({ x: 4, y: 0 });
+        expect(nearestOnPolyline({ x: 14, y: 6 }, bend)).toEqual({ x: 10, y: 6 });
+    });
+
+    it('stops at an end past it, takes a lone point as it is, and has nothing on no line', () => {
+        expect(nearestOnPolyline({ x: -5, y: 1 }, bend)).toEqual({ x: 0, y: 0 });
+        expect(nearestOnPolyline({ x: 3, y: 3 }, [{ x: 1, y: 2 }])).toEqual({ x: 1, y: 2 });
+        expect(nearestOnPolyline({ x: 3, y: 3 }, [])).toBeNull();
     });
 });
 

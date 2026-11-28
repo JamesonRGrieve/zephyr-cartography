@@ -99,9 +99,9 @@ const point = z.object({ x: z.number(), y: z.number() }).strict().describe('In g
 const edge = z.enum(EDGES);
 
 const anchor = z
-    .union([edge, point, z.object({ building: text }).strict(), z.object({ zone: text }).strict()])
+    .union([edge, point, z.object({ building: text }).strict(), z.object({ zone: text }).strict(), z.object({ path: text }).strict()])
     .describe(
-        'Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), or a zone by key (its edge nearest the other end: a river running out of a lake).',
+        'Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), a zone by key (its edge nearest the other end: a river running out of a lake), or a path listed before it, by key (on its laid centre line, nearest the other end: a tributary joining its river, a lane the road it turns off).',
     );
 
 /** A room's four walls, as seen from above: top is north. */
@@ -819,6 +819,7 @@ const orbit = z.object({ centre: point.describe('What it circles (the star).'), 
 
 const path = z
     .object({
+        key: text.optional().describe('A name a path listed after it can start or end at: the river a tributary joins, the road a lane turns off.'),
         kind: z.enum(['road', 'river']),
         from: anchor,
         to: anchor,
@@ -999,8 +1000,16 @@ export const mapIntentSchema = z
         const buildings = intent.buildings.flatMap((b) => (b.key === undefined ? [] : [b.key]));
         const zones = intent.zones.flatMap((each) => (each.key === undefined ? [] : [each.key]));
         intent.paths.forEach((p, i) => {
+            const earlier = intent.paths.slice(0, i).flatMap((before) => (before.key === undefined ? [] : [before.key]));
+            if (p.key !== undefined && earlier.includes(p.key)) {
+                ctx.addIssue({ code: 'custom', path: ['paths', i, 'key'], message: `a second path named ${p.key}` });
+            }
             for (const end of ['from', 'to'] as const) {
                 const at = p[end];
+                // Laid in order, so a path joins only one already laid.
+                if (typeof at === 'object' && 'path' in at && !earlier.includes(at.path)) {
+                    ctx.addIssue({ code: 'custom', path: ['paths', i, end], message: `no path named ${at.path} listed before this one` });
+                }
                 if (typeof at === 'object' && 'building' in at && !buildings.includes(at.building)) {
                     ctx.addIssue({ code: 'custom', path: ['paths', i, end], message: `no building named ${at.building}` });
                 }

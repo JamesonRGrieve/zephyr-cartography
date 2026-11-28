@@ -477,6 +477,11 @@
             "items": {
                 "type": "object",
                 "properties": {
+                    "key": {
+                        "description": "A name a path listed after it can start or end at: the river a tributary joins, the road a lane turns off.",
+                        "type": "string",
+                        "minLength": 1
+                    },
                     "kind": {
                         "type": "string",
                         "enum": [
@@ -537,9 +542,22 @@
                                     "zone"
                                 ],
                                 "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "path": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                },
+                                "required": [
+                                    "path"
+                                ],
+                                "additionalProperties": false
                             }
                         ],
-                        "description": "Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), or a zone by key (its edge nearest the other end: a river running out of a lake)."
+                        "description": "Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), a zone by key (its edge nearest the other end: a river running out of a lake), or a path listed before it, by key (on its laid centre line, nearest the other end: a tributary joining its river, a lane the road it turns off)."
                     },
                     "to": {
                         "anyOf": [
@@ -594,9 +612,22 @@
                                     "zone"
                                 ],
                                 "additionalProperties": false
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "path": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                },
+                                "required": [
+                                    "path"
+                                ],
+                                "additionalProperties": false
                             }
                         ],
-                        "description": "Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), or a zone by key (its edge nearest the other end: a river running out of a lake)."
+                        "description": "Where a road or river starts or ends: a map edge (a point along it), a point, a building (its entrance), a zone by key (its edge nearest the other end: a river running out of a lake), or a path listed before it, by key (on its laid centre line, nearest the other end: a tributary joining its river, a lane the road it turns off)."
                     },
                     "width": {
                         "description": "Squares across; omitted: a road 1.5, a river 2.",

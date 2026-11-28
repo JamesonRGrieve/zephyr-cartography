@@ -60,6 +60,15 @@ describe('parseMapIntent', () => {
         expect(parseMapIntent({ schemaVersion: 1, zones: [{ kind: 'jungle' }] }).ok).toBe(false);
     });
 
+    it('refuses a path joining one not listed before it, or none at all, and two paths of one name', () => {
+        const river = { key: 'main', kind: 'river', from: 'west', to: 'east' };
+        const tributary = { kind: 'river', from: 'north', to: { path: 'main' } };
+        expect(refused({ paths: [river, tributary] })).toEqual([]);
+        expect(refused({ paths: [tributary, river] })).toEqual(['no path named main listed before this one']);
+        expect(refused({ paths: [{ ...tributary, key: 'main', to: { path: 'main' } }] })).toEqual(['no path named main listed before this one']);
+        expect(refused({ paths: [river, { ...river }] })).toEqual(['a second path named main']);
+    });
+
     it('refuses storm doors with no cellar to lead into, a path to a zone that is not there, and a prop beside a building that is not there', () => {
         const hut = { key: 'hut', width: 4, height: 3, rooms: [room('room')] };
         expect(refused({ buildings: [{ ...hut, stormDoor: 'east' }] })).toEqual(['storm doors lead down into a cellar, and the building has none']);
