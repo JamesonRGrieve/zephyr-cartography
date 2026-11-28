@@ -749,6 +749,9 @@ const zoneArea = z
     ])
     .describe('Where the zone lies.');
 
+/** A colour, `#rrggbb`. */
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/iu, 'a #rrggbb colour');
+
 const zone = z
     .object({
         key: text.optional().describe('A name roads and rivers can start or end at.'),
@@ -765,11 +768,15 @@ const zone = z
             .describe(
                 'How wide its soft edge blends into the ground round it, in squares: open ground meeting open ground fades over several (operator 2026-10-19: "texture edge fuzzing"); unset: under a square.',
             ),
+        shade: hexColour.optional().describe('A lake only: its water’s colour, as the river out of it takes (a black moat); omitted, open water’s own.'),
+        tint: z
+            .number()
+            .min(0)
+            .max(1)
+            .optional()
+            .describe('A lake only: how far its texture is tinted toward its shade, 0–1, as its river’s (a black moat at 1); omitted, water’s own.'),
     })
     .strict();
-
-/** A colour, `#rrggbb`. */
-const hexColour = z.string().regex(/^#[0-9a-f]{6}$/iu, 'a #rrggbb colour');
 
 /** A place's name written on a chart, as the operator's reference regions label every town, keep and ruin. */
 const mapLabel = z

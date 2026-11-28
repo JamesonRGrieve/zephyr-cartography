@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { tintToward } from '../tools/colour';
 import type { Feature } from '../tools/feature';
 import { NEW_FEATURE } from '../tools/feature-common';
-import { LIQUID_LOOKS, type CartographyPath } from '../tools/path';
+import { LIQUID_LOOKS, LIQUID_TINT_STRENGTH, type CartographyPath } from '../tools/path';
 import { makePin } from '../tools/pin';
 import type { RegionFeature } from '../tools/region';
 import type { RoomFeature } from '../tools/room';
@@ -284,6 +284,23 @@ describe('GraphicsFeatureRenderer', () => {
         new GraphicsFeatureRenderer(flowing, RESOLVE).set('r', river);
         expect(flowing.textured[0]?.alpha).toBe(s.textured[0]?.alpha);
         expect(s.textured[0]?.n ?? 0).toBeGreaterThanOrEqual(6);
+    });
+
+    it('draws a lake in its own shade and tint, as the river out of it, and leaves other ground to its biome', () => {
+        const black = new FakeSurface();
+        new GraphicsFeatureRenderer(black, RESOLVE).set('b', { ...lake, shade: 0x101010, tint: 1 });
+        const moat = new FakeSurface();
+        new GraphicsFeatureRenderer(moat, RESOLVE).set('r', { ...river, river: { ...LIQUID_LOOKS.water, bed: null, shade: 0x101010, tint: 1 } });
+        expect(black.textured[0]?.tint).toBe(tintToward(0x101010, 1));
+        expect(black.textured[0]?.tint).toBe(moat.textured.find((f) => f.id === 'r')?.tint);
+        // The shade alone tints at water's own strength.
+        const shaded = new FakeSurface();
+        new GraphicsFeatureRenderer(shaded, RESOLVE).set('b', { ...lake, shade: 0x101010 });
+        expect(shaded.textured[0]?.tint).toBe(tintToward(0x101010, LIQUID_TINT_STRENGTH.water));
+        // Land is not water: a shade on grass changes nothing.
+        const grass = new FakeSurface();
+        new GraphicsFeatureRenderer(grass, RESOLVE).set('g', { ...lake, biome: 'grassland', shade: 0x101010, tint: 1 });
+        expect(grass.textured[0]?.tint).toBe(0xffffff);
     });
 
     it('hands a soft region’s own blend width to the surface, and none to one without', () => {

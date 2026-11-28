@@ -942,6 +942,17 @@ function banks(paths: readonly LaidPath[], keepout: Keepout, stamps: RoleIndex, 
         });
 }
 
+/**
+ * A lake's water in its own shade and tint (a black moat), as the river out of it takes the same, so the two meet
+ * unseen; nothing for any other zone, or a lake that names neither.
+ */
+function lakeShading(zone: ZoneIntent): { shade?: string; tint?: number } {
+    if (zone.kind !== 'lake') {
+        return {};
+    }
+    return { ...(zone.shade === undefined ? {} : { shade: zone.shade }), ...(zone.tint === undefined ? {} : { tint: zone.tint }) };
+}
+
 /** A lake's shore: reeds and rocks every few squares just outside its edge. */
 const SHORE = { step: 1.6, chance: 0.55, offset: 0.4, reeds: 0.6 } as const;
 
@@ -1741,6 +1752,7 @@ export function composeExterior(
             points: outline,
             sharp: !zone.soft,
             ...(zone.blend === undefined ? {} : { blend: zone.blend }),
+            ...lakeShading(zone),
             ...textured(zone.texture),
         });
     }

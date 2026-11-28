@@ -154,19 +154,32 @@ interface Filled {
  * How a biome is drawn: water and ocean translucent, in a water texture or
  * rippling; land in its texture, or grain in its colour.
  */
-function biomeLook(biome: BiomeKind, resolve: TextureResolver): Texturing & { readonly alpha: number } {
+/** Open water's own colour and how far its texture is tinted toward it (a lake's `shade` and `tint`); each absent, the biome's own. */
+interface WaterShading {
+    readonly shade?: number;
+    readonly tint?: number;
+}
+
+/** A biome's colour: open water in its own shade where it has one, any other ground its biome's. */
+function biomeColour(biome: BiomeKind, water: WaterShading): number {
+    return BIOME_TEXTURE[biome] === null ? water.shade ?? BIOME_STYLES[biome].fill : BIOME_STYLES[biome].fill;
+}
+
+function biomeLook(biome: BiomeKind, resolve: TextureResolver, water: WaterShading = {}): Texturing & { readonly alpha: number } {
     const style = BIOME_STYLES[biome];
     const role = BIOME_TEXTURE[biome];
     if (role === null) {
-        // Drawn as a river of water is, its texture tinted gently toward its colour and as opaque: a lake and the river out of it are one water.
-        const tint = tintToward(style.fill, LIQUID_TINT_STRENGTH.water);
-        return { ...texturing(resolve, OPEN_WATER_ROLES[biome] ?? [], tint, 'ripple', style.fill), alpha: LIQUID_ALPHA.water };
+        // Drawn as a river of water is, its texture tinted toward its colour and as opaque: a lake and the river out of it are one
+        // water. A lake shaded as its river is (a black moat) takes that shade and strength, so the two still meet unseen.
+        const colour = biomeColour(biome, water);
+        const tint = tintToward(colour, water.tint ?? LIQUID_TINT_STRENGTH.water);
+        return { ...texturing(resolve, OPEN_WATER_ROLES[biome] ?? [], tint, 'ripple', colour), alpha: LIQUID_ALPHA.water };
     }
     return { ...texturing(resolve, [role], BIOME_TINT[biome], 'grain', style.fill), alpha: TEXTURE_ALPHA };
 }
 
-function biomeFilled(biome: BiomeKind, outline: number[], feather: boolean, resolve: TextureResolver): Filled {
-    return { outline, fill: BIOME_STYLES[biome].fill, feather, ...biomeLook(biome, resolve) };
+function biomeFilled(biome: BiomeKind, outline: number[], feather: boolean, resolve: TextureResolver, water: WaterShading = {}): Filled {
+    return { outline, fill: biomeColour(biome, water), feather, ...biomeLook(biome, resolve, water) };
 }
 
 /**
@@ -187,10 +200,10 @@ function roleFilled(role: string, outline: number[], feather: boolean, resolve: 
 }
 
 /** Painted ground: in its own texture where the set has it, else its biome's. */
-function groundFilled(ground: { readonly biome: BiomeKind } & Textured, outline: number[], resolve: TextureResolver, feather: boolean): Filled {
+function groundFilled(ground: { readonly biome: BiomeKind } & Textured & WaterShading, outline: number[], resolve: TextureResolver, feather: boolean): Filled {
     const own = ground.texture !== null && resolve(ground.texture) !== null ? ground.texture : null;
     return own === null
-        ? biomeFilled(ground.biome, outline, feather, resolve)
+        ? biomeFilled(ground.biome, outline, feather, resolve, ground)
         : { ...roleFilled(own, outline, feather, resolve), fill: BIOME_STYLES[ground.biome].fill };
 }
 

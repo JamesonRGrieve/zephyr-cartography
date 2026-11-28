@@ -451,6 +451,17 @@
                         "type": "number",
                         "exclusiveMinimum": 0,
                         "maximum": 8
+                    },
+                    "shade": {
+                        "description": "A lake only: its water’s colour, as the river out of it takes (a black moat); omitted, open water’s own.",
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}$"
+                    },
+                    "tint": {
+                        "description": "A lake only: how far its texture is tinted toward its shade, 0–1, as its river’s (a black moat at 1); omitted, water’s own.",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
                     }
                 },
                 "required": [

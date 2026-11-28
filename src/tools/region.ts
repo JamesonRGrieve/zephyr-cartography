@@ -29,7 +29,17 @@ export interface RegionFeature extends FeatureCommon, Costed, Affected, Textured
     readonly sharp: boolean;
     /** How wide its soft edge blends, in squares; absent: the renderer's own narrow feather. */
     readonly blend?: number;
+    /**
+     * Open water only (a lake, a moat): its water's colour (0xRRGGBB), as a river's shade, so a lake and the river out
+     * of it are one water; absent, the biome's own.
+     */
+    readonly shade?: number;
+    /** Open water only: how far its texture is tinted toward its shade, 0–1, as a river's (a black moat at 1); absent, water's own. */
+    readonly tint?: number;
 }
+
+/** The largest colour a shade may be, 0xffffff. */
+const MAX_SHADE = 0xffffff;
 
 /** Build a committed region from a boundary point stream, or null if too small; `texture` null draws the biome's own. */
 export function makeRegion(id: string, biome: BiomeKind, points: readonly Point[], texture: string | null, sharp = false): RegionFeature | null {
@@ -70,5 +80,9 @@ export function parseRegion(v: unknown): RegionFeature | null {
     const region = makeRegion(v['id'], v['biome'], points, stringOrNull(v['texture']), v['sharp'] === true);
     const blend = v['blend'];
     const blended = typeof blend === 'number' && blend > 0 && blend <= MAX_BLEND_SQUARES ? { blend } : {};
-    return region && { ...region, ...blended, ...parseAreaFields(v), ...parseFeatureCommon(v) };
+    const shade = v['shade'];
+    const shaded = typeof shade === 'number' && Number.isInteger(shade) && shade >= 0 && shade <= MAX_SHADE ? { shade } : {};
+    const tint = v['tint'];
+    const tinted = typeof tint === 'number' && tint >= 0 && tint <= 1 ? { tint } : {};
+    return region && { ...region, ...blended, ...shaded, ...tinted, ...parseAreaFields(v), ...parseFeatureCommon(v) };
 }

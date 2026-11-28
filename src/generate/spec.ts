@@ -191,6 +191,13 @@ const regionSpec = z
             .max(MAX_BLEND_SQUARES)
             .optional()
             .describe('How wide its soft edge blends into what lies under it, in squares; unset: under a square.'),
+        shade: hexColour.optional().describe("Open water only (a lake, a moat): its water's colour, #rrggbb, as a river's shade (default: the biome's own)."),
+        tint: z
+            .number()
+            .min(0)
+            .max(1)
+            .optional()
+            .describe("Open water only: how far its texture is tinted toward its shade, 0–1, as a river's (default: water's own, 0.25). 1 for black water."),
         movementCost,
         effects: areaEffects,
         display: areaDisplay,

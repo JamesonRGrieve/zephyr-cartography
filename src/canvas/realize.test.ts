@@ -125,6 +125,29 @@ describe('realizeSpec', () => {
         expect(regions.find((f) => f.biome === 'forest')).not.toHaveProperty('blend');
     });
 
+    it('carries open water’s shade and tint onto the region it builds, and none when it has none', async () => {
+        const h = makeHarness();
+        const square = [
+            { x: 0, y: 0 },
+            { x: 2, y: 0 },
+            { x: 2, y: 2 },
+        ];
+        await realizeSpec(
+            h.c,
+            spec({
+                features: [
+                    { type: 'region', biome: 'water', points: square, shade: '#101010', tint: 1 },
+                    { type: 'region', biome: 'ocean', points: square },
+                ],
+            }),
+            { origin: ORIGIN, gridSize: GRID },
+        );
+        const regions = h.s.last().filter((f) => f.type === 'region');
+        expect(regions.find((f) => f.biome === 'water')).toMatchObject({ shade: 0x101010, tint: 1 });
+        expect(regions.find((f) => f.biome === 'ocean')).not.toHaveProperty('shade');
+        expect(regions.find((f) => f.biome === 'ocean')).not.toHaveProperty('tint');
+    });
+
     it('scales grid units, keeps px as given, and applies default widths', async () => {
         const h = makeHarness();
         await realizeSpec(

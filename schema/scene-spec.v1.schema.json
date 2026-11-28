@@ -533,6 +533,17 @@
                                 "exclusiveMinimum": 0,
                                 "maximum": 8
                             },
+                            "shade": {
+                                "description": "Open water only (a lake, a moat): its water's colour, #rrggbb, as a river's shade (default: the biome's own).",
+                                "type": "string",
+                                "pattern": "^#[0-9a-fA-F]{6}$"
+                            },
+                            "tint": {
+                                "description": "Open water only: how far its texture is tinted toward its shade, 0–1, as a river's (default: water's own, 0.25). 1 for black water.",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                            },
                             "movementCost": {
                                 "default": 1,
                                 "description": "Difficult ground: what crossing it on foot costs, times the distance (1 ordinary, 2 mud), as Foundry's Modify Movement Cost.",

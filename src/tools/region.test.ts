@@ -70,6 +70,25 @@ describe('parseRegion', () => {
         expect(parseRegion(base)?.blend).toBeUndefined();
     });
 
+    it('keeps open water’s shade and tint, and drops either out of range', () => {
+        const base = {
+            type: 'region',
+            id: 'a',
+            biome: 'water',
+            points: [
+                { x: 0, y: 0 },
+                { x: 1, y: 0 },
+                { x: 0, y: 1 },
+            ],
+        };
+        expect(parseRegion({ ...base, shade: 0x101010, tint: 1 })).toMatchObject({ shade: 0x101010, tint: 1 });
+        for (const bad of [{ shade: -1 }, { shade: 0x1000000 }, { shade: 1.5 }, { shade: '#101010' }, { tint: 2 }, { tint: -0.1 }, { tint: 'dark' }]) {
+            const parsed = parseRegion({ ...base, ...bad });
+            expect(parsed).not.toHaveProperty('shade');
+            expect(parsed).not.toHaveProperty('tint');
+        }
+    });
+
     it('rejects non-regions and unknown biomes', () => {
         expect(parseRegion({ type: 'path', id: 'x' })).toBeNull();
         expect(

@@ -771,6 +771,19 @@ describe('bridges and yard pieces', () => {
         expect(new Set(rocksOn('grassland'))).toEqual(new Set(['test:field-stones']));
     });
 
+    it('lays a lake’s water in its own shade and tint (a black moat), and the bed beneath it untouched', () => {
+        const moat = (shading: { shade?: string; tint?: number }) =>
+            composeMap(
+                crossing({ zones: [{ kind: 'lake', area: { shape: 'circle', centre: { x: 15, y: 10 }, radius: 3 }, ...shading }], paths: [], buildings: [] }),
+                TEST_ROLES,
+            ).spec.features.filter((f) => f.type === 'region' && f.biome === 'water');
+        expect(moat({ shade: '#101010', tint: 1 })).toEqual([expect.objectContaining({ shade: '#101010', tint: 1 })]);
+        const plain = moat({});
+        expect(plain).toHaveLength(1);
+        expect(plain[0]).not.toHaveProperty('shade');
+        expect(plain[0]).not.toHaveProperty('tint');
+    });
+
     it('runs a road round a lake in its way, never through the water', () => {
         const pond = crossing({
             zones: [{ kind: 'lake', area: { shape: 'circle', centre: { x: 15, y: 10 }, radius: 3 } }],
