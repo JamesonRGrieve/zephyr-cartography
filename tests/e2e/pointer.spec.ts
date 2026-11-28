@@ -519,6 +519,25 @@ test('the pin tool, with the Notes tools, places a native Note that opens a jour
     await expect.poll(notes).toEqual([]);
 });
 
+test('the pin panel searches the hosted icons the packs index, and the icon clicked becomes the native Note’s', async ({ world }) => {
+    await useTool(world, 'pin');
+    await holdView(world);
+    await clickScene(world, { x: 600, y: 400 });
+    const panel = world.locator(`#${MODULE_ID}-pin`);
+    await expect(panel).toBeVisible();
+    // The fixture pack indexes two icons, served from its own files by its template.
+    await panel.getByLabel('Search icons').fill('keep');
+    const keep = panel.getByRole('button', { name: 'keep', exact: true });
+    await expect(keep).toBeVisible();
+    await expect(keep).toHaveAttribute('title', 'keep · Fixture Icons (AGPL-3.0-or-later, zephyr-cartography)');
+    await keep.click();
+    const icons = async (): Promise<string[]> => world.evaluate(() => (canvas?.scene?.notes.contents ?? []).map((note) => note.texture.src ?? ''));
+    await expect.poll(icons).toEqual(['modules/zc-e2e-pack/icons/fixture/keep.svg']);
+    await expect(keep).toHaveAttribute('aria-pressed', 'true');
+    await panel.getByLabel('Search icons').fill('dragon');
+    await expect(panel.getByText('No icon matches.')).toBeVisible();
+});
+
 test('the label tool, with the Drawings tools, places a native text Drawing centred where the GM clicks, and erase removes it', async ({ world }) => {
     await useTool(world, 'label');
     await holdView(world);

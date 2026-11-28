@@ -3,9 +3,43 @@
  * A small demonstration catalog for stories: a few stamps across categories,
  * scales and perspectives, with multi-variant entries. Images are inline SVG
  * data URIs, so stories need no pack assets. It is loaded through the real
- * pack parser, so the fixtures are valid packs by construction.
+ * pack parser, so the fixtures are valid packs by construction. Its hosted
+ * icons are inline SVG too, so the icon picker's stories fetch nothing.
  */
+import type { IconCatalog } from '../tools/icon-catalog';
 import { type CatalogStamp, loadPacks } from './catalog';
+
+/**
+ * A data-URI icon template drawing `shape` in the icon's colour, its name as the SVG's title: each part escaped on its
+ * own, so `{color}` and `{name}` stay placeholders.
+ */
+function iconTemplate(shape: (fill: string) => string): string {
+    const [before = '', after = ''] = shape('\u0000').split('\u0000');
+    const head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><title>';
+    return `data:image/svg+xml,${encodeURIComponent(head)}{name}${encodeURIComponent(`</title>${before}`)}{color}${encodeURIComponent(`${after}</svg>`)}`;
+}
+
+/** Two demonstration icon sets: round icons and square ones, recoloured as Iconify recolours its icons. */
+export const DEMO_ICONS: IconCatalog = {
+    sets: [
+        {
+            id: 'game-icons',
+            title: 'Game Icons',
+            license: 'CC-BY-3.0',
+            attribution: 'GameIcons',
+            icons: ['castle', 'castle-ruins', 'old-castle', 'tower-flag', 'anvil', 'tavern-sign'],
+            urlTemplate: iconTemplate((fill) => `<circle cx="12" cy="12" r="9" fill="${fill}"/>`),
+        },
+        {
+            id: 'tabler',
+            title: 'Tabler Icons',
+            license: 'MIT',
+            attribution: null,
+            icons: ['castle', 'map-pin', 'building-church'],
+            urlTemplate: iconTemplate((fill) => `<rect x="4" y="4" width="16" height="16" rx="2" fill="${fill}"/>`),
+        },
+    ],
+};
 
 function swatch(fill: string, label: string): string {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="6" fill="${fill}"/><text x="32" y="38" font-size="12" text-anchor="middle" fill="#fff">${label}</text></svg>`;

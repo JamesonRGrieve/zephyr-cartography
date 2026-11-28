@@ -3141,6 +3141,11 @@
             },
             "additionalProperties": false
         },
+        "icons": {
+            "description": "A hosted-icon index (JSON, relative to the pack): sets of icon names, each with its licence, and the URL template serving any one (`{set}`, `{name}`, `{color}`), for map pins. Icons are linked, never copied.",
+            "type": "string",
+            "minLength": 1
+        },
         "tiles": {
             "default": [],
             "description": "Modular battlemap tiles.",

@@ -56,9 +56,17 @@ interface PackError {
     readonly issues: readonly PackIssue[];
 }
 
+/** A pack's hosted-icon index: where Foundry serves it, and the pack whose files its served template names. */
+export interface IconIndexRef {
+    readonly moduleId: string;
+    readonly url: string;
+}
+
 export interface LoadedPacks {
     readonly stamps: readonly CatalogStamp[];
     readonly textureSets: readonly CatalogTextureSet[];
+    /** Each valid pack's icon index, in load order. */
+    readonly iconIndexes: readonly IconIndexRef[];
     readonly errors: readonly PackError[];
 }
 
@@ -116,6 +124,7 @@ function servedVariant(variant: StampVariant, url: AssetUrl): StampVariant {
 export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
     const stamps: CatalogStamp[] = [];
     const textureSets: CatalogTextureSet[] = [];
+    const iconIndexes: IconIndexRef[] = [];
     const errors: PackError[] = [];
     const parsed = sources.flatMap(({ moduleId, manifest }) => {
         const result = parseStampPack(manifest);
@@ -127,6 +136,9 @@ export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
     });
     for (const { moduleId, pack, url } of parsed) {
         const { referenceGridSize } = pack;
+        if (pack.icons !== undefined) {
+            iconIndexes.push({ moduleId, url: url(pack.icons) });
+        }
         // Ambience reaches every pack's stamps (a pack of sounds alone gives a machine its hum): the stamp's own pack's
         // first, then the others' as loaded, each served from the pack that declares it.
         const ambiences = [...parsed.filter((p) => p.moduleId === moduleId), ...parsed.filter((p) => p.moduleId !== moduleId)];
@@ -171,7 +183,7 @@ export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
             });
         }
     }
-    return { stamps, textureSets, errors };
+    return { stamps, textureSets, iconIndexes, errors };
 }
 
 export interface CategoryCount {

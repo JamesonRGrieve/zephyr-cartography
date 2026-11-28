@@ -2,8 +2,8 @@
 /**
  * Foundry wiring for asset packs:
  *
- * - loading packs (stamps and terrain texture sets), and the texture-set and
- *   stamp settings;
+ * - loading packs (stamps, terrain texture sets and hosted-icon indexes), and
+ *   the texture-set and stamp settings;
  * - the stamp browser window, canvas drops, and the tile HUD variant bar;
  * - adopting GM edits to stamp tiles, and door state changes made in play.
  *
@@ -14,9 +14,10 @@ import type { CartographyController, StampCatalog } from '../canvas/controller';
 import type { Point } from '../geometry/spline';
 import { I18N } from '../i18n';
 import { MODULE_ID } from '../module-id';
-import { type CatalogStamp, loadPacks, resolveVariant } from '../stamps/catalog';
+import { type CatalogStamp, type IconIndexRef, loadPacks, moduleAssetUrl, resolveVariant } from '../stamps/catalog';
 import { parseStampDrop } from '../stamps/drop';
 import { isRecord, stringOrNull } from '../tools/guards';
+import { type IconCatalog, mergeIconCatalogs, NO_ICONS, parseIconIndex } from '../tools/icon-catalog';
 import {
     compressedTextures,
     pickTextureSet,
@@ -112,6 +113,24 @@ export interface PackRuntime {
     readonly onChange: (listener: () => void) => void;
     /** Resolves once the packs have loaded and every change in hand has rebuilt the draw layer. */
     readonly settled: () => Promise<void>;
+    /** The hosted icons the loaded packs index, for the pin panel's picker (none until their indexes arrive). */
+    readonly icons: () => IconCatalog;
+}
+
+/** A pack's icon index, fetched and read; nothing, logged, where it cannot be fetched: pins keep their typed and browsed icons. */
+async function fetchIconIndex({ moduleId, url }: IconIndexRef): Promise<IconCatalog> {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`HTTP ${String(response.status)}`);
+        }
+        // eslint-disable-next-line no-restricted-syntax -- boundary: the fetched index is untyped JSON, narrowed by parseIconIndex
+        const index: unknown = await response.json();
+        return parseIconIndex(index, (path) => moduleAssetUrl(moduleId, path));
+    } catch (error) {
+        console.warn(`${MODULE_ID} | icon index ${url} of ${moduleId} could not be read`, error);
+        return NO_ICONS;
+    }
 }
 
 function browserLabels(): BrowserLabels {
@@ -179,6 +198,7 @@ export function registerPackRuntime(controller: () => CartographyController | nu
     let stamps: readonly CatalogStamp[] = [];
     let byKey = new Map<string, CatalogStamp>();
     let textureSets: readonly TextureSetRef[] = [];
+    let icons: IconCatalog = NO_ICONS;
     const listeners: (() => void)[] = [];
     let firstLoaded = (): void => undefined;
     /**
@@ -255,6 +275,7 @@ export function registerPackRuntime(controller: () => CartographyController | nu
         stamps = loaded.stamps;
         byKey = new Map(stamps.map((s) => [s.key, s]));
         textureSets = loaded.textureSets;
+        icons = mergeIconCatalogs(await Promise.all(loaded.iconIndexes.map(fetchIconIndex)));
         setTileSquares(tileSquaresByUrl(textureSets));
         Object.assign(textureChoices, textureSetChoices(textureSets));
         for (const failure of fetched.failures) {
@@ -396,6 +417,7 @@ export function registerPackRuntime(controller: () => CartographyController | nu
 
     return {
         settled: async () => settling,
+        icons: () => icons,
         textures: () => textureResolver(activeSet(), patternImage, textureSets),
         previews: () => previewResolver(activeSet(), patternImage),
         textureRoles: () => Object.keys(activeSet()?.textures ?? {}),

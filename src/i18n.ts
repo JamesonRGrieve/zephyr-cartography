@@ -252,6 +252,8 @@ export const I18N = {
         browse: key('Pins.Browse'),
         readable: key('Pins.Readable'),
         hidden: key('Pins.Hidden'),
+        iconSearch: key('Pins.IconSearch'),
+        iconNone: key('Pins.IconNone'),
     },
     zones: {
         title: key('Zones.Title'),

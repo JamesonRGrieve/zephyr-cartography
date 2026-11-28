@@ -813,6 +813,11 @@ export const stampPackSchema = z
         stamps: z.array(stampSchema),
         textureSets: z.array(textureSetSchema).default([]),
         ambience: ambienceSchema.default({ sounds: {}, particles: {} }),
+        icons: text
+            .optional()
+            .describe(
+                'A hosted-icon index (JSON, relative to the pack): sets of icon names, each with its licence, and the URL template serving any one (`{set}`, `{name}`, `{color}`), for map pins. Icons are linked, never copied.',
+            ),
         tiles: z.array(modularTileSchema).default([]).describe('Modular battlemap tiles.'),
         tokens: z.array(tokenSchema).default([]).describe('Token art.'),
         characterArt: z.array(characterArtSchema).default([]).describe('Character portraits and figures.'),

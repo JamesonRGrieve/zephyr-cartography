@@ -5,7 +5,12 @@ import * as stories from './pin-panel-view.stories';
 
 function mount(story: { readonly args?: Partial<stories.PinPanelArgs> }): HTMLElement {
     const base = stories.default.args;
-    const el = stories.mountPinPanel({ settings: story.args?.settings ?? base?.settings ?? NEW_PIN, journal: story.args?.journal ?? base?.journal ?? [] });
+    const el = stories.mountPinPanel({
+        settings: story.args?.settings ?? base?.settings ?? NEW_PIN,
+        journal: story.args?.journal ?? base?.journal ?? [],
+        icons: story.args?.icons ?? base?.icons ?? null,
+        iconQuery: story.args?.iconQuery ?? base?.iconQuery ?? '',
+    });
     document.body.replaceChildren(el);
     return el;
 }
@@ -89,8 +94,46 @@ describe('map pin panel', () => {
         expect(select(root, 'zc-pin-page').value).toBe('');
     });
 
+    it('offers no icon search where no pack indexes hosted icons', () => {
+        expect(mount(stories.NewPin).querySelector('#zc-pin-icon-search')).toBeNull();
+    });
+
+    it('searches the hosted icons, each found one credited, and makes the one clicked the pin’s icon', () => {
+        const root = mount(stories.HostedIconSearch);
+        const found = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('button[data-zc-focus^="icon:"]')];
+        expect(found().map((b) => b.getAttribute('aria-label'))).toEqual(['castle', 'castle', 'castle-ruins', 'old-castle']);
+        expect(found()[0]?.title).toBe('castle · Game Icons (CC-BY-3.0, GameIcons)');
+        expect(found().every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+        found()[2]?.click();
+        expect(input(root, 'pin-icon').value).toBe(found()[2]?.querySelector('img')?.src);
+        expect(found()[2]?.getAttribute('aria-pressed')).toBe('true');
+        const search = root.querySelector<HTMLInputElement>('#zc-pin-icon-search');
+        if (!search) {
+            throw new Error('no icon search');
+        }
+        search.value = 'tabler:castle';
+        search.dispatchEvent(new Event('input'));
+        expect(found().map((b) => b.dataset['zcFocus'])).toEqual(['icon:tabler:castle']);
+    });
+
+    it('shows the icon already chosen as pressed, and says so when nothing matches', () => {
+        const chosen = mount(stories.HostedIconChosen);
+        expect([...chosen.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.getAttribute('aria-label'))).toEqual(['castle-ruins']);
+        const none = mount(stories.HostedIconNothingFound);
+        expect(none.querySelectorAll('button[data-zc-focus^="icon:"]')).toHaveLength(0);
+        expect(none.textContent).toContain('No icon matches.');
+    });
+
     it('renders every story', () => {
-        for (const story of [stories.NewPin, stories.ChapelPage, stories.ReadableSign, stories.EntryNoLongerInTheJournal]) {
+        for (const story of [
+            stories.NewPin,
+            stories.ChapelPage,
+            stories.ReadableSign,
+            stories.HostedIconSearch,
+            stories.HostedIconChosen,
+            stories.HostedIconNothingFound,
+            stories.EntryNoLongerInTheJournal,
+        ]) {
             expect(mount(story).querySelector('#zc-pin-entry')).not.toBeNull();
         }
     });

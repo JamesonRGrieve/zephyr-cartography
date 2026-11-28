@@ -1,0 +1,14 @@
+{
+    "urlTemplate": "icons/{set}/{name}.svg",
+    "sets": {
+        "fixture": {
+            "title": "Fixture Icons",
+            "license": "AGPL-3.0-or-later",
+            "attribution": "zephyr-cartography",
+            "icons": [
+                "keep",
+                "well"
+            ]
+        }
+    }
+}

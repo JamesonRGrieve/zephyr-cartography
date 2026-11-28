@@ -111,7 +111,7 @@ const materials = registerMaterialsRuntime(() => state?.controller ?? null, pack
 
 const effects = registerEffectsRuntime(() => state?.controller ?? null);
 
-const pins = registerPinRuntime(() => state?.controller ?? null);
+const pins = registerPinRuntime(() => state?.controller ?? null, packs.icons);
 
 const labels = registerLabelRuntime(() => state?.controller ?? null);
 

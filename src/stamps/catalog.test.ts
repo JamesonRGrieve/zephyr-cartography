@@ -126,6 +126,18 @@ describe('loadPacks', () => {
         ]);
     });
 
+    it('serves each pack’s hosted-icon index, in load order, and lists none for a pack without one', () => {
+        const loaded = loadPacks([
+            { moduleId: 'one', manifest: manifest([stampDef('a')], { icons: 'icons/iconify-index.json' }) },
+            { moduleId: 'two', manifest: manifest([stampDef('b')]) },
+            { moduleId: 'three', manifest: manifest([stampDef('c')], { icons: 'https://example.org/index.json' }) },
+        ]);
+        expect(loaded.iconIndexes).toEqual([
+            { moduleId: 'one', url: 'modules/one/icons/iconify-index.json' },
+            { moduleId: 'three', url: 'https://example.org/index.json' },
+        ]);
+    });
+
     it('serves the previews packs give their compressed art', () => {
         const loaded = loadPacks([
             {
