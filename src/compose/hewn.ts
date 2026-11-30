@@ -227,3 +227,79 @@ export function hewnFeatures(
     });
     return [...rooms, ...patches];
 }
+
+/** Squares a wall must lie inside another network's floor to open: clear of where two cuts' walls merely meet. */
+const JOIN_CLEARANCE = 0.1;
+/** Squares between the probes along a wall that find where it enters and leaves another network's floor. */
+const JOIN_STEP = 0.05;
+
+type RoomFeature = Extract<FeatureInput, { type: 'room' }>;
+
+/**
+ * Open the walls where one network's cut runs into another's on the same level (render 1130r29: the Kingsbarrow's
+ * expansion dig, a rough passage of its own, ran into the site office and the tomb's breach landing, and each kept its
+ * full wall, sealing the way down to the tomb). Every room's segments are split where they cross another network's
+ * floor, and the stretches inside it become openings, so overlapping cuts read and walk as one.
+ */
+export function joinNetworks(networks: readonly (readonly FeatureInput[])[]): FeatureInput[] {
+    const isRoom = (f: FeatureInput): f is RoomFeature => f.type === 'room';
+    const floors = networks.map((features) =>
+        features
+            .filter(isRoom)
+            .map((room) => ({ level: room.level, flat: room.points.flatMap((p) => [p.x, p.y]), ring: [...room.points, ...room.points.slice(0, 1)] })),
+    );
+    return networks.flatMap((features, n) =>
+        features.map((feature) => {
+            if (!isRoom(feature)) {
+                return feature;
+            }
+            const others = floors.flatMap((list, m) => (m === n ? [] : list.filter((f) => f.level === feature.level)));
+            return others.length === 0 ? feature : openInto(feature, others);
+        }),
+    );
+}
+
+function openInto(room: RoomFeature, others: readonly { readonly flat: readonly number[]; readonly ring: readonly Point[] }[]): RoomFeature {
+    const inside = (p: Point): boolean => others.some((o) => pointInPolygon(p, o.flat) && distanceToPolyline(p, o.ring) > JOIN_CLEARANCE);
+    const points: Point[] = [];
+    const opens: boolean[] = [];
+    const from: number[] = [];
+    const count = room.points.length;
+    let changed = false;
+    for (let i = 0; i < count; i++) {
+        const a = room.points[i];
+        const b = room.points[(i + 1) % count];
+        if (!a || !b) {
+            continue;
+        }
+        const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / JOIN_STEP));
+        const at = (t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        let state = inside(at(0.5 / steps));
+        points.push(a);
+        opens.push(state);
+        from.push(i);
+        for (let k = 1; k < steps; k++) {
+            const next = inside(at((k + 0.5) / steps));
+            if (next !== state) {
+                const cutAt = at(k / steps);
+                points.push({ x: Math.round(cutAt.x * 1000) / 1000, y: Math.round(cutAt.y * 1000) / 1000 });
+                opens.push(next);
+                from.push(i);
+                state = next;
+                changed = true;
+            }
+        }
+        changed ||= state;
+    }
+    if (!changed) {
+        return room;
+    }
+    // Doors already on a segment (the keyhole's bridges) carry to every piece it was split into.
+    const kept = room.doors ?? [];
+    const doors = [
+        ...kept.flatMap((door) => from.flatMap((source, j) => (source === door.segment ? [{ ...door, segment: j }] : []))),
+        ...opens.flatMap((isOpen, j) => (isOpen && !kept.some((d) => d.segment === from[j]) ? [{ ...BRIDGE, segment: j }] : [])),
+    ];
+    const remap = (segments: readonly number[] = []): number[] => segments.flatMap((s) => from.flatMap((source, j) => (source === s ? [j] : [])));
+    return { ...room, points, doors, windows: remap(room.windows), daylight: remap(room.daylight) };
+}

@@ -25,7 +25,7 @@ import { grown } from './detour';
 import { districtFeatures } from './district';
 import { composeExterior, type LaidPath } from './exterior';
 import { type Box, type ComposedStamp, furnishRoom, type RoomFloor } from './furnish';
-import { hewnFeatures } from './hewn';
+import { hewnFeatures, joinNetworks } from './hewn';
 import { type BuildingIntent, type FixtureIntent, type MapIntent, mapDepth, mapHeight, WALL_SIDES, type ZoneIntent } from './intent';
 import { type BuildingLayout, doorsOf } from './layout';
 import { type LinkPlaces, linkFeatures } from './links';
@@ -1118,7 +1118,11 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
             paths: exterior.paths,
         }),
     );
-    const hewn = [...intent.hewn.flatMap((network) => hewnFeatures(network, intent, random, levelOf(network.storey))), ...districts.flatMap((d) => d.features)];
+    // Networks cut on one level open into each other where they overlap (joinNetworks).
+    const hewn = [
+        ...joinNetworks(intent.hewn.map((network) => hewnFeatures(network, intent, random, levelOf(network.storey)))),
+        ...districts.flatMap((d) => d.features),
+    ];
     const streetBoxes = districts.flatMap((d) => d.boxed.map((piece) => ({ kind: 'placeholder' as const, piece, wantedIn: 'street' })));
     // Ways to other maps: over an edge a road runs off, over a place, or just inside a building's front door. The
     // intent's own check holds every place to one on the map, so only a way into a building left unbuilt (reported as

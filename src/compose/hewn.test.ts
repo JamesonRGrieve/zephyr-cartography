@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../generate/random';
 import { pointInPolygon } from '../geometry/hit';
-import { hewnFeatures } from './hewn';
+import { hewnFeatures, joinNetworks } from './hewn';
 import type { HewnIntent } from './intent';
 
 const MAP = { width: 30, height: 20 };
@@ -191,5 +191,67 @@ describe('hewn passages', () => {
         expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map((v) => Math.round(v))).toEqual([4, 21, 4, 16]);
         expect(pointInPolygon({ x: 12, y: 10 }, cut?.outline ?? [])).toBe(false);
         expect(pointInPolygon({ x: 12, y: 5 }, cut?.outline ?? [])).toBe(true);
+    });
+});
+
+describe('networks on one level', () => {
+    // The Kingsbarrow's -4 (render 1130r29): a ruled office whose east wall a rough dig ran into, each walled whole.
+    const office = network({ ruled: true, chambers: [{ centre: { x: 8, y: 10 }, width: 8, height: 8 }] });
+    const dig = network({
+        passages: [
+            {
+                points: [
+                    { x: 11, y: 10 },
+                    { x: 25, y: 10 },
+                ],
+                width: 4,
+            },
+        ],
+    });
+    const cut = (n: HewnIntent): ReturnType<typeof hewnFeatures> => hewnFeatures(n, MAP, seededRandom(5), { level: 'below' });
+
+    /** Openings on a room's walls, each as its segment's midpoint. */
+    const openings = (feature: ReturnType<typeof hewnFeatures>[number] | undefined): { x: number; y: number }[] => {
+        if (feature?.type !== 'room') {
+            return [];
+        }
+        return (feature.doors ?? []).flatMap((door) => {
+            const a = feature.points[door.segment];
+            const b = feature.points[(door.segment + 1) % feature.points.length];
+            return a && b ? [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }] : [];
+        });
+    };
+
+    it("opens each network's wall where it stands inside the other's floor, and nowhere else", () => {
+        const [officeRoom, digRoom] = joinNetworks([cut(office), cut(dig)]);
+        const officeOpen = openings(officeRoom);
+        // The office's east wall opens across the dig's mouth, and only there.
+        expect(officeOpen.length).toBeGreaterThan(0);
+        for (const p of officeOpen) {
+            expect(p.x).toBeCloseTo(12, 0);
+            expect(Math.abs(p.y - 10)).toBeLessThan(2.5);
+        }
+        // The dig's end inside the office opens too; its walls out in the rock stay.
+        const digOpen = openings(digRoom);
+        expect(digOpen.length).toBeGreaterThan(0);
+        expect(digOpen.every((p) => p.x < 12.2)).toBe(true);
+    });
+
+    it('leaves networks apart, or on other levels, as they were', () => {
+        const apart = network({
+            passages: [
+                {
+                    points: [
+                        { x: 15, y: 10 },
+                        { x: 25, y: 10 },
+                    ],
+                    width: 2,
+                },
+            ],
+        });
+        const [a, b] = [cut(office), cut(apart)];
+        expect(joinNetworks([a, b])).toEqual([...a, ...b]);
+        const elsewhere = hewnFeatures(dig, MAP, seededRandom(5), { level: 'other' });
+        expect(joinNetworks([cut(office), elsewhere])).toEqual([...cut(office), ...elsewhere]);
     });
 });
