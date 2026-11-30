@@ -11,6 +11,7 @@
  * whole texture.
  */
 import type { DrawSurface } from '../canvas/renderer';
+import { unkeyhole } from '../geometry/keyhole';
 import { blendPx, featherPx, isCompressedTexture, tileSize } from '../tools/texture';
 
 /** Room left round a feathered mask for its blur to spread into, as a multiple of the blur. */
@@ -201,11 +202,25 @@ function outlineKey(polygon: readonly number[]): string {
     return polygon.join(',');
 }
 
+/**
+ * The polygon drawn into `g`'s open fill with the holes a keyhole joined to it cut as holes:
+ * triangulated as one ring, a keyhole's fill can cover the rock it rings (render tomb1130z).
+ */
+function drawWithHoles(g: PIXI.Graphics, polygon: readonly number[]): void {
+    const { outline, holes } = unkeyhole(polygon);
+    g.drawPolygon(outline);
+    for (const hole of holes) {
+        g.beginHole();
+        g.drawPolygon(hole);
+        g.endHole();
+    }
+}
+
 /** The polygon's shape, filled white, as a mask draws it. */
 function maskShape(polygon: readonly number[]): PIXI.Graphics {
     const shape = new PIXI.Graphics();
     shape.beginFill(0xffffff);
-    shape.drawPolygon([...polygon]);
+    drawWithHoles(shape, polygon);
     shape.endFill();
     return shape;
 }
@@ -299,7 +314,7 @@ export function createPixiSurface(container: PIXI.Container, gridSize: number): 
             // A flat colour has no detail to smear, so its whole fill blurs and needs no mask.
             const g = new PIXI.Graphics();
             g.beginFill(color, alpha);
-            g.drawPolygon([...polygon]);
+            drawWithHoles(g, polygon);
             g.endFill();
             g.filters = feather ? [new PIXI.BlurFilter(blurPx)] : null;
             container.addChild(g);

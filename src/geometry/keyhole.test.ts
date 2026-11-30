@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { pointInPolygon } from './hit';
-import { keyhole } from './keyhole';
+import { keyhole, unkeyhole } from './keyhole';
 
 /** A square from (x, y), `size` across, clockwise as seen (screen coordinates), or the other way. */
 const square = (x: number, y: number, size: number, clockwise: boolean): { x: number; y: number }[] => {
@@ -51,6 +51,30 @@ describe('keyhole', () => {
         expect(pointInPolygon({ x: 5.5, y: 4.5 }, flat(points))).toBe(false);
         expect(pointInPolygon({ x: 10.5, y: 9.5 }, flat(points))).toBe(false);
         expect(pointInPolygon({ x: 15, y: 3 }, flat(points))).toBe(true);
+    });
+
+    it('splits a keyhole back into its outline and holes, for a fill to cut the holes as holes', () => {
+        const outline = square(0, 0, 20, true);
+        const holes = [square(9, 9, 2, false), square(4, 4, 2, false), square(14, 3, 3, false)];
+        const { points } = keyhole(outline, holes);
+        const split = unkeyhole(flat(points));
+        expect(split.outline).toHaveLength(8);
+        expect(split.holes).toHaveLength(3);
+        const area = (ring: number[]): number => {
+            let a = 0;
+            for (let i = 0; i < ring.length; i += 2) {
+                const j = (i + 2) % ring.length;
+                a += (ring[i] ?? 0) * (ring[j + 1] ?? 0) - (ring[j] ?? 0) * (ring[i + 1] ?? 0);
+            }
+            return Math.abs(a / 2);
+        };
+        expect(area(split.outline)).toBe(400);
+        expect(split.holes.map(area).sort((a, b) => a - b)).toEqual([4, 4, 9]);
+    });
+
+    it('leaves a polygon with no bridges whole', () => {
+        const ring = flat(square(0, 0, 10, true));
+        expect(unkeyhole(ring)).toEqual({ outline: ring, holes: [] });
     });
 
     it('leaves an outline with no holes as it is', () => {

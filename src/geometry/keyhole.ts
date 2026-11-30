@@ -61,6 +61,60 @@ function bridgeTo(points: readonly Point[], hole: readonly Point[], later: reado
     return clear ?? pairs[0] ?? { i: 0, j: 0 };
 }
 
+/** A ring's signed area, in the polygon's own units. */
+function ringArea(ring: readonly Point[]): number {
+    return (
+        ring.reduce((sum, p, i) => {
+            const q = ring[(i + 1) % ring.length] ?? p;
+            return sum + p.x * q.y - q.x * p.y;
+        }, 0) / 2
+    );
+}
+
+/**
+ * A flat polygon (x, y, x, y, …) split back into the outline and holes a keyhole joined: every
+ * bridge (two edges over the same two points, one each way) is dropped and the edges left are
+ * followed round into rings, the largest the outline. A polygon with no bridges is its own
+ * outline. A fill must be given the holes as holes: triangulating a keyhole as one ring
+ * (earcut, as Pixi does) can cover the holes it bridges (render tomb1130z, 2026-11-30: the
+ * crypts' floor drawn over the rock inside its inner ring, with a diagonal edge).
+ */
+export function unkeyhole(polygon: readonly number[]): { outline: number[]; holes: number[][] } {
+    const points: Point[] = [];
+    for (let i = 0; i + 1 < polygon.length; i += 2) {
+        points.push({ x: polygon[i] ?? 0, y: polygon[i + 1] ?? 0 });
+    }
+    const pointKey = (p: Point): string => `${p.x},${p.y}`;
+    const edges = edgesOf(points);
+    const directed = new Set(edges.map(([a, b]) => `${pointKey(a)}>${pointKey(b)}`));
+    const kept = edges.filter(([a, b]) => !directed.has(`${pointKey(b)}>${pointKey(a)}`));
+    if (kept.length === edges.length) {
+        return { outline: [...polygon], holes: [] };
+    }
+    const leaving = new Map<string, Point[]>();
+    for (const [a, b] of kept) {
+        leaving.set(pointKey(a), [...(leaving.get(pointKey(a)) ?? []), b]);
+    }
+    const rings: Point[][] = [];
+    for (const [start] of kept) {
+        const ring: Point[] = [];
+        let at = start;
+        let to = leaving.get(pointKey(at))?.shift();
+        while (to !== undefined) {
+            ring.push(at);
+            at = to;
+            to = leaving.get(pointKey(at))?.shift();
+        }
+        if (ring.length >= 3) {
+            rings.push(ring);
+        }
+    }
+    rings.sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)));
+    const flat = (ring: readonly Point[]): number[] => ring.flatMap((p) => [p.x, p.y]);
+    const [outline, ...holes] = rings;
+    return outline === undefined ? { outline: [...polygon], holes: [] } : { outline: flat(outline), holes: holes.map(flat) };
+}
+
 /**
  * `outline` with each of `holes` cut out: from a point of the outline across to the hole by the
  * shortest bridge cutting nothing, round the hole, and back. Holes must wind the other way from
