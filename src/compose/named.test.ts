@@ -306,6 +306,15 @@ describe('named pieces', () => {
         expect(namedBox({ ...vault, role: undefined })).toMatchObject({ flags });
         const art = namedArt(vault, pool);
         expect(art && standsAs(art, { x: 1, y: 1 }, 0)).toEqual([expect.objectContaining({ door: { secret: true, state: 'locked' }, flags })]);
+        // A run carries its flags on the one module read as the piece, never on each: one terminal, one menu.
+        const unit = desk('bank', ['bank']);
+        const board: RoleStamp = { ...unit, width: 4.5, run: { count: 3, module: unit } };
+        const run = standsAs({ ...board, flags, door: { state: 'locked' } }, { x: 10, y: 5 }, 0);
+        expect(run).toHaveLength(3);
+        // A door's every module is a door wall, locked: each carries the flags that say how it is opened.
+        expect(run.every((p) => p.door?.state === 'locked' && p.flags !== undefined)).toBe(true);
+        const terminal = standsAs({ ...board, flags }, { x: 10, y: 5 }, 0);
+        expect(terminal.filter((p) => p.flags !== undefined)).toHaveLength(1);
         // Nothing authored, nothing carried.
         expect(namedArt({ ...vault, door: undefined, flags: undefined }, pool)).not.toHaveProperty('flags');
     });

@@ -391,7 +391,13 @@ const FULL_TURN = 360;
  */
 export function standsAs(piece: RoleStamp, at: { readonly x: number; readonly y: number }, rotation: number): PlacedPiece[] {
     const hidden = piece.readsHidden === true ? { readsHidden: true as const } : {};
-    const one = (art: RoleStamp, x: number, y: number, reads: string | undefined, mirror = false): PlacedPiece => ({
+    // A door or a trap holds across the whole run. Its flags ride on the one module read as the piece, or a terminal
+    // drawn as two banks would be two terminals with one menu (render tomb1130r26's overseer terminal); but a door's
+    // ride on every module, as each is a door wall the game system must be able to open (a rubble obstacle drawn as
+    // three heaps, each locked).
+    const { flags, ...across } = authoredOf(piece);
+    const doorEverywhere = across.door !== undefined || piece.role === 'door';
+    const one = (art: RoleStamp, x: number, y: number, reads: string | undefined, mirror = false, carries = false): PlacedPiece => ({
         ...drawnAs(art),
         x,
         y,
@@ -399,10 +405,11 @@ export function standsAs(piece: RoleStamp, at: { readonly x: number; readonly y:
         ...(art.scale === undefined ? {} : { scale: art.scale }),
         ...(reads === undefined ? {} : { reads, ...hidden }),
         ...(mirror ? { mirror: true as const } : {}),
-        ...authoredOf(piece),
+        ...across,
+        ...((carries || doorEverywhere) && flags !== undefined ? { flags } : {}),
     });
     if (piece.run === undefined) {
-        return [one(piece, at.x, at.y, piece.reads)];
+        return [one(piece, at.x, at.y, piece.reads, false, true)];
     }
     const { count, module: unit, cap, open: openEnds = [] } = piece.run;
     // A run is read at its middle module.
@@ -415,7 +422,7 @@ export function standsAs(piece: RoleStamp, at: { readonly x: number; readonly y:
     const [capWidth, first] = [cap?.width ?? 0, cap === undefined || openEnds.includes('start') ? 0 : cap.width];
     const sections = Array.from({ length: count }, (_, i) => {
         const { x, y } = along(first + (i + 1 / 2) * unit.width);
-        return one(unit, x, y, i === middle ? piece.reads : undefined);
+        return one(unit, x, y, i === middle ? piece.reads : undefined, false, i === middle);
     });
     if (cap === undefined) {
         return sections;
