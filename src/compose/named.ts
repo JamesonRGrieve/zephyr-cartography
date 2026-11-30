@@ -7,8 +7,9 @@
  */
 import { OPPOSITE_SIDE, type Side } from '../generate/floor-plan';
 import type { StampRole } from '../stamps/schema';
+import type { ForeignFlags } from '../tools/foreign-flags';
 import { isPlaceholder, placeholder } from './placeholders';
-import { drawnAs, NO_GROUND, partsOf, type RoleIndex, type RoleStamp, type RunEnd } from './roles';
+import { drawnAs, NO_GROUND, partsOf, type PieceDoor, type RoleIndex, type RoleStamp, type RunEnd } from './roles';
 
 /** What a named piece asks for. */
 export interface NamedPiece {
@@ -21,6 +22,10 @@ export interface NamedPiece {
     readonly reads?: string | undefined;
     /** Its reading starts hidden from players, for the GM to reveal. */
     readonly readsHidden?: boolean | undefined;
+    /** Its door, over its picture's (door art): secret, or starting in a state. */
+    readonly door?: PieceDoor | undefined;
+    /** Other modules' flags written onto its documents. */
+    readonly flags?: ForeignFlags | undefined;
     /** The words of the variant state its art is drawn in (a locker `ajar`); omitted, as drawn. */
     readonly state?: string | undefined;
     /** Drawn flipped left to right, the other hand of its art; omitted, as drawn. */
@@ -40,9 +45,20 @@ export function runEnds(facing: Side, sides: readonly Side[]): RunEnd[] {
     return [...(sides.includes(start) ? ['start' as const] : []), ...(sides.includes(OPPOSITE_SIDE[start]) ? ['end' as const] : [])];
 }
 
-/** `stamp` carrying what `piece` reads, if anything. */
-const reading = (stamp: RoleStamp, piece: NamedPiece): RoleStamp =>
-    piece.reads === undefined ? stamp : { ...stamp, reads: piece.reads, ...(piece.readsHidden === true ? { readsHidden: true as const } : {}) };
+/** `stamp` carrying what `piece` reads, if anything, and the door and flags authored on it. */
+const reading = (stamp: RoleStamp, piece: NamedPiece): RoleStamp => ({
+    ...(piece.reads === undefined ? stamp : { ...stamp, reads: piece.reads, ...(piece.readsHidden === true ? { readsHidden: true as const } : {}) }),
+    ...authoredOf(piece),
+});
+
+/** The door and flags authored on a piece, only those said. */
+const authoredOf = (piece: {
+    readonly door?: PieceDoor | undefined;
+    readonly flags?: ForeignFlags | undefined;
+}): { door?: PieceDoor; flags?: ForeignFlags } => ({
+    ...(piece.door === undefined ? {} : { door: piece.door }),
+    ...(piece.flags === undefined ? {} : { flags: piece.flags }),
+});
 
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
 function hasState(art: RoleStamp, words: string): boolean {
@@ -353,6 +369,10 @@ export interface PlacedPiece {
     readonly mirror?: true;
     /** The variant of its art it is drawn in; omitted, its default. */
     readonly variant?: number;
+    /** Its door, over its picture's; omitted, as its art says. */
+    readonly door?: PieceDoor;
+    /** Other modules' flags on its documents; omitted, none. */
+    readonly flags?: ForeignFlags;
 }
 
 /** Degrees in a full turn. */
@@ -373,6 +393,7 @@ export function standsAs(piece: RoleStamp, at: { readonly x: number; readonly y:
         ...(art.scale === undefined ? {} : { scale: art.scale }),
         ...(reads === undefined ? {} : { reads, ...hidden }),
         ...(mirror ? { mirror: true as const } : {}),
+        ...authoredOf(piece),
     });
     if (piece.run === undefined) {
         return [one(piece, at.x, at.y, piece.reads)];

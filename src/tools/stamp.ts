@@ -15,7 +15,9 @@ import { boxCorners, boxPoint, type OrientedRectangle } from '../geometry/rectan
 import type { Point } from '../geometry/spline';
 import { type CatalogStamp, clampVariantIndex, computeTilePlacement, effectiveProperties, resolveVariant } from '../stamps/catalog';
 import { type PlacedBehaviour, placedBehaviourSchema } from '../stamps/schema';
+import type { DoorState } from './documents';
 import { NEW_FEATURE, parseFeatureCommon, type FeatureCommon } from './feature-common';
+import { type ForeignFlags, NO_FLAGS, parseForeignFlags } from './foreign-flags';
 import { isPoint, isRecord, numberOr, stringArray, stringOrNull } from './guards';
 import { parseSubmapLink, type SubmapLink } from './submap';
 import { parseSwitchTargets, type SwitchTarget } from './switch-targets';
@@ -45,6 +47,12 @@ export interface StampPlacement {
     readonly inert?: boolean;
     /** How many levels a way between levels reaches each way it goes; 1 (the next) by default. */
     readonly reach?: number;
+    /** A door stamp's door is a secret door (a wall to look at until found); a plain door by default. */
+    readonly secretDoor?: boolean;
+    /** A door stamp's door starts in this state, whatever its picture's (a shut slab locked); its picture's by default. */
+    readonly doorState?: DoorState;
+    /** Other modules' flags, written onto every document it generates (a door's lock and tests, a terminal's menu). */
+    readonly flags?: ForeignFlags;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -85,6 +93,10 @@ export interface StampFeature extends FeatureCommon {
     readonly mirror: boolean;
     /** How many levels its way between levels (a transition) reaches each way it goes: a spiral stair through a tower's every floor. */
     readonly reach: number;
+    /** Its door is a secret door: a wall to look at until found. */
+    readonly secretDoor: boolean;
+    /** Other modules' flags on every document it generates; the engine carries them and never reads them. */
+    readonly flags: ForeignFlags;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -185,6 +197,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
     const rotation = placement.rotation ?? 0;
     const mirror = placement.mirror === true;
     const anchor = boxPoint({ centre: { x: 0, y: 0 }, width: rect.width, height: rect.height, rotation }, anchorOf(image.anchor, mirror));
+    const behaviour = placement.inert === true ? NO_BEHAVIOUR : behaviourOf(stamp, variant);
     return {
         type: 'stamp',
         id,
@@ -199,7 +212,8 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         scale,
         elevation: placement.elevation ?? 0,
         gridSize,
-        behaviour: placement.inert === true ? NO_BEHAVIOUR : behaviourOf(stamp, variant),
+        // A door asked to start in another state than its picture's (a shut slab locked) starts so.
+        behaviour: behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour,
         silhouette: null,
         submap: null,
         pile: null,
@@ -209,6 +223,8 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         readsHidden: placement.readsHidden === true,
         mirror,
         reach: placement.reach ?? 1,
+        secretDoor: placement.secretDoor === true,
+        flags: placement.flags ?? NO_FLAGS,
         ...NEW_FEATURE,
     };
 }
@@ -337,6 +353,8 @@ export function parseStamp(v: unknown): StampFeature | null {
         mirror: v['mirror'] === true,
         // A stamp saved before reaches were kept reaches the next level.
         reach: Math.max(1, Math.trunc(numberOr(v['reach'], 1))),
+        secretDoor: v['secretDoor'] === true,
+        flags: parseForeignFlags(v['flags']),
         ...parseFeatureCommon(v),
     };
 }

@@ -298,6 +298,18 @@ describe('named pieces', () => {
         expect(placed).toEqual([expect.objectContaining({ reads: 'The Antler Inn', readsHidden: true })]);
     });
 
+    it('carries the door and flags authored on it onto its art, its box and what stands for it', () => {
+        const pool: RoleIndex = new Map([['desk', [desk('plain', ['desk'])]]]);
+        const flags = { 'wh40k-rpg': { tag: 'vault-door' } };
+        const vault = { name: 'vault door', role: 'desk', tags: [], width: 3, height: 1, door: { secret: true, state: 'locked' }, flags } as const;
+        expect(namedArt(vault, pool)).toMatchObject({ door: { secret: true, state: 'locked' }, flags });
+        expect(namedBox({ ...vault, role: undefined })).toMatchObject({ flags });
+        const art = namedArt(vault, pool);
+        expect(art && standsAs(art, { x: 1, y: 1 }, 0)).toEqual([expect.objectContaining({ door: { secret: true, state: 'locked' }, flags })]);
+        // Nothing authored, nothing carried.
+        expect(namedArt({ ...vault, door: undefined, flags: undefined }, pool)).not.toHaveProperty('flags');
+    });
+
     it('draws a piece in the variant whose state holds the words asked, a run’s modules with it; as drawn where none does', () => {
         const locker = {
             ...desk('locker', ['locker']),

@@ -10,6 +10,7 @@ import type { Point } from '../geometry/spline';
 import type { HazardKind, PlacedBehaviour, StampLight, StampTile } from '../stamps/schema';
 import type { AreaDisplay, AreaEffect } from './area-effects';
 import type { BiomeKind } from './biome';
+import type { ForeignFlags } from './foreign-flags';
 import type { ShapeBox, ShapeStyle } from './shape';
 import type { TokenDisposition } from './token';
 import type { ZoneShape } from './zone-shape';
@@ -101,6 +102,8 @@ export interface WallDoc {
      * itself (a table is seen over and climbed across), only graded as cover.
      */
     readonly cover?: number;
+    /** Other modules' flags on it (a door's lock and the tests that open it), written beside the engine's own. */
+    readonly flags?: ForeignFlags;
 }
 
 interface LightAnimation {
@@ -131,6 +134,8 @@ export interface LightDoc {
     readonly technique?: LightTechnique;
     readonly elevation: number;
     readonly level: string | null;
+    /** Other modules' flags on it, from the stamp that emits it. */
+    readonly flags?: ForeignFlags;
 }
 
 /** A stamp light's rendering and reach, beyond its radii, colour and animation (v14 AmbientLight). */
@@ -180,6 +185,8 @@ export interface TileDoc {
     readonly mirror?: true;
     /** How tall it stands for its drop shadow, a share of its shorter side; omitted: it casts none. */
     readonly shadow?: number;
+    /** Other modules' flags on it (a terminal's menu), written beside the engine's own. */
+    readonly flags?: ForeignFlags;
 }
 
 /**
@@ -255,6 +262,8 @@ export type RegionBehaviour =
 export interface RegionDoc {
     /** Fixed document id, for a region another scene must be able to point at; null lets the sink choose. */
     readonly id: string | null;
+    /** Other modules' flags on it, from the stamp that emits it (a menu waking its region finds it by them). */
+    readonly flags?: ForeignFlags;
     readonly label: RegionLabel;
     readonly polygon: readonly Point[];
     /** Elevation band (scene distance units); null is open-ended. */

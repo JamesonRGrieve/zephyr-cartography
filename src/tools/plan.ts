@@ -29,6 +29,7 @@ import {
 } from './documents';
 import { doorOpenings, OPENING_TOLERANCE, stampDoorState } from './doors';
 import type { Feature } from './feature';
+import { type ForeignFlags, hasFlags } from './foreign-flags';
 import { labelBox, labelPoint, labelSettingsOf } from './label';
 import { adjacentLevel, findLevel, levelElevation, type Level } from './levels';
 import { type CartographyPath, pathSpine } from './path';
@@ -145,6 +146,7 @@ function stampTile(stamp: StampFeature, floor: Floor, context: { readonly levels
         ...(stamp.behaviour.tile === null || stamp.behaviour.tile === undefined ? {} : { look: stamp.behaviour.tile }),
         ...(stamp.mirror ? { mirror: true } : {}),
         ...(stamp.behaviour.shadow === undefined ? {} : { shadow: stamp.behaviour.shadow }),
+        ...(hasFlags(stamp.flags) ? { flags: stamp.flags } : {}),
     };
 }
 
@@ -290,7 +292,18 @@ function stampDoorWall(stamp: StampFeature, floor: Floor): WallDoc | null {
     }
     const axis = stampDoorAxis(stamp);
     const look = { sound: door.sound ?? null, animation: door.animation ?? null };
-    const wall: WallDoc = { a: axis.a, b: axis.b, door: door.type, doorState: stampDoorState(stamp), look, blocks: BLOCKS_ALL, level: floor.level };
+    const wall: WallDoc = {
+        a: axis.a,
+        b: axis.b,
+        // A door asked to be secret is a wall to look at until found, whatever door its pack draws.
+        door: stamp.secretDoor && door.type === 'door' ? 'secret' : door.type,
+        doorState: stampDoorState(stamp),
+        look,
+        blocks: BLOCKS_ALL,
+        level: floor.level,
+        // What another module keeps on the door (its lock, the tests that open it) rides on its wall.
+        ...(hasFlags(stamp.flags) ? { flags: stamp.flags } : {}),
+    };
     // A light switch's wall only carries the door control players click; it blocks nothing.
     return door.switch === true ? { ...wall, blocks: SWITCH_BLOCKS, lightSwitch: true } : wall;
 }
@@ -573,6 +586,11 @@ function stampSound(stamp: StampFeature, floor: Floor): SoundDoc | null {
     };
 }
 
+/** A stamp's document carrying the flags authored on the stamp, for another module to find it by (a menu waking its region). */
+function withForeignFlags<T extends { readonly flags?: ForeignFlags }>(doc: T, stamp: StampFeature): T {
+    return hasFlags(stamp.flags) ? { ...doc, flags: stamp.flags } : doc;
+}
+
 function stampPlan(stamp: StampFeature, context: PlanContext): DocumentPlan {
     const floor = floorOf(stamp, context);
     const light = stampLight(stamp, floor);
@@ -582,7 +600,7 @@ function stampPlan(stamp: StampFeature, context: PlanContext): DocumentPlan {
         ...NO_PLAN,
         walls: [...(door ? [door] : []), ...stampWalls(stamp, floor), ...stampBodyWalls(stamp, floor), ...stampCoverWalls(stamp, floor)],
         tiles: [stampTile(stamp, floor, context)],
-        lights: light ? [light] : [],
+        lights: light ? [withForeignFlags(light, stamp)] : [],
         regions: [
             ...transitionRegions(stamp, context.levels),
             ...buildingStairs(stamp, context.levels),
@@ -593,7 +611,7 @@ function stampPlan(stamp: StampFeature, context: PlanContext): DocumentPlan {
                 stampTrapRegion(stamp, context.levels),
                 stampSurfaceRegion(stamp, context.levels, context.gridDistance, floor),
             ].filter((r): r is RegionDoc => r !== null),
-        ],
+        ].map((region) => withForeignFlags(region, stamp)),
         sounds: sound ? [sound] : [],
         notes: stampReading(stamp, floor),
     };

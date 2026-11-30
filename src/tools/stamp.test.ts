@@ -409,6 +409,20 @@ describe('a mirrored stamp', () => {
         expect(stampPoint(mirrored, { x: 0.25, y: 0.5 })).toEqual({ x: 512.5, y: 500 });
         expect(parseStamp(JSON.parse(JSON.stringify(mirrored)))?.mirror).toBe(true);
     });
+
+    it('keeps a secret door and the flags authored on it through a save, and through a variant change in play', () => {
+        const flags = { 'wh40k-rpg': { cogitator: { title: 'Litany terminal', menu: [{ label: 'Open the gate' }] } } };
+        const placed = stampOf(lamp, { secretDoor: true, flags });
+        expect(placed).toMatchObject({ secretDoor: true, flags });
+        expect(parseStamp(JSON.parse(JSON.stringify(placed)))).toMatchObject({ secretDoor: true, flags });
+        expect(lamp && withStampVariant(placed, lamp, 1, 50)).toMatchObject({ secretDoor: true, flags });
+        expect(stampOf(lamp)).toMatchObject({ secretDoor: false, flags: {} });
+        // Every document it emits carries them: its tile and its light.
+        const plan = planDocuments(placed);
+        expect(plan.tiles[0]?.flags).toEqual(flags);
+        expect(plan.lights[0]?.flags).toEqual(flags);
+        expect(planDocuments(stampOf(lamp)).lights[0]).not.toHaveProperty('flags');
+    });
 });
 
 describe('an inert stamp', () => {

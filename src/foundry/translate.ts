@@ -160,7 +160,11 @@ function wallFlags(wall: WallDoc): Pick<WallCreateData, 'flags'> {
         ...(wall.lightSwitch === true ? { lightSwitch: true as const } : {}),
         ...(wall.cover === undefined ? {} : { cover: wall.cover }),
     };
-    return Object.keys(own).length === 0 ? {} : { flags: { [MODULE_ID]: own } };
+    const foreign = wall.flags ?? {};
+    if (Object.keys(own).length === 0) {
+        return Object.keys(foreign).length === 0 ? {} : { flags: { ...foreign } };
+    }
+    return { flags: { ...foreign, [MODULE_ID]: own } };
 }
 
 /** A door's sound and animation, each left to Foundry's default when unset; nothing for a plain wall. */
@@ -275,6 +279,7 @@ export function lightCreateData(light: LightDoc, grid: SceneGrid, displayName: s
         vision: light.technique?.vision,
         hidden: light.technique?.hidden,
         ...levelsField(light.level),
+        ...(light.flags === undefined ? {} : { flags: { ...light.flags } }),
     };
 }
 
@@ -409,7 +414,8 @@ export function tileCreateData(tile: TileDoc): TileCreateData {
         height: tile.height,
         rotation: tile.rotation,
         elevation: tile.elevation,
-        flags: { [MODULE_ID]: { featureId: tile.featureId, ...(tile.shadow === undefined ? {} : { shadow: tile.shadow }) } },
+        // Other modules' flags beside the engine's own, which they can never replace.
+        flags: { ...tile.flags, [MODULE_ID]: { featureId: tile.featureId, ...(tile.shadow === undefined ? {} : { shadow: tile.shadow }) } },
         ...levelsField(tile.level, tile.seenFrom),
     };
 }
@@ -649,6 +655,7 @@ export function regionCreateData(regions: readonly RegionDoc[], ids: readonly st
         locked: region.label.kind !== 'exit',
         ...displayData(region),
         ...regionLevels(region),
+        ...(region.flags === undefined ? {} : { flags: { ...region.flags } }),
     }));
 }
 

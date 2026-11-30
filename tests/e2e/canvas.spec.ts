@@ -103,20 +103,18 @@ test('features saved to the scene by another writer are drawn: another client, o
     if (!first) {
         throw new Error('one feature saved');
     }
-    await world.evaluate(
-        async (features) => {
-            const scene = canvas?.scene;
-            const marker = scene?.getFlag('zephyr-cartography', 'featuresFile');
-            if (!scene || !marker) {
-                throw new Error('the features saved to a file');
-            }
-            const folder = marker.path.slice(0, marker.path.lastIndexOf('/'));
-            const file = new File([JSON.stringify(features)], 'written-elsewhere.json', { type: 'application/json' });
-            await foundry.applications.apps.FilePicker.implementation.upload('data', folder, file, {}, { notify: false });
-            await scene.setFlag('zephyr-cartography', 'featuresFile', { path: `${folder}/written-elsewhere.json`, rev: marker.rev + 1 });
-        },
-        [first, { ...first, id: 'written-elsewhere' }],
-    );
+    // Handed over as JSON text: a stamp's authored flags are recursive JSON, too deep for Playwright's argument types.
+    await world.evaluate(async (features) => {
+        const scene = canvas?.scene;
+        const marker = scene?.getFlag('zephyr-cartography', 'featuresFile');
+        if (!scene || !marker) {
+            throw new Error('the features saved to a file');
+        }
+        const folder = marker.path.slice(0, marker.path.lastIndexOf('/'));
+        const file = new File([features], 'written-elsewhere.json', { type: 'application/json' });
+        await foundry.applications.apps.FilePicker.implementation.upload('data', folder, file, {}, { notify: false });
+        await scene.setFlag('zephyr-cartography', 'featuresFile', { path: `${folder}/written-elsewhere.json`, rev: marker.rev + 1 });
+    }, JSON.stringify([first, { ...first, id: 'written-elsewhere' }]));
     await expect.poll(fills).toBe(2);
 });
 
@@ -153,12 +151,15 @@ test('a scene saved before files is drawn from its flag, then moved into a file 
     });
     const saved = await savedFeatures(world);
     // The scene as saved before files: its features in its flag, and no marker.
+    // As JSON text, for the same reason as above.
     await world.evaluate(async (features) => {
         const scene = canvas?.scene;
+        const data = {};
+        foundry.utils.setProperty(data, 'flags.zephyr-cartography.features', JSON.parse(features));
         await scene?.unsetFlag('zephyr-cartography', 'featuresFile');
-        await scene?.setFlag('zephyr-cartography', 'features', features);
+        await scene?.update(data);
         await canvas?.draw();
-    }, saved);
+    }, JSON.stringify(saved));
     const ids = saved.map((f) => f.id);
     const drawn = async (): Promise<number> =>
         world.evaluate((wanted) => {

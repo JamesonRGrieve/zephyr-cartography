@@ -88,6 +88,8 @@ const stampFeature = (s: ComposedStamp): FeatureInput => ({
     ...(s.readsHidden === true ? { readsHidden: true } : {}),
     ...(s.mirror === true ? { mirror: true } : {}),
     ...(s.variant === undefined ? {} : { variant: s.variant }),
+    ...(s.door === undefined ? {} : { door: s.door }),
+    ...(s.flags === undefined ? {} : { flags: s.flags }),
 });
 
 /**

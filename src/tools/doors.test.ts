@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalogStamps } from '../canvas/test-fakes';
 import { doorOpenings, isDoorStamp, snapDoorToRooms, stampDoorState } from './doors';
+import type { ForeignFlags } from './foreign-flags';
 import { planDocuments } from './plan';
 import { makeRoom } from './room';
 import { makeStamp, stampDoorAxis, type StampFeature } from './stamp';
@@ -38,7 +39,12 @@ const [door, crate, lightSwitch] = catalogStamps([
     },
 ]);
 
-function place(stampDef: typeof door, x: number, y: number, extra: { rotation?: number; variant?: number } = {}): StampFeature {
+function place(
+    stampDef: typeof door,
+    x: number,
+    y: number,
+    extra: { rotation?: number; variant?: number; secretDoor?: boolean; doorState?: 'closed' | 'open' | 'locked'; flags?: ForeignFlags } = {},
+): StampFeature {
     if (!stampDef) {
         throw new Error('missing fixture');
     }
@@ -74,6 +80,24 @@ describe('door stamps', () => {
     it('plan their own door wall in the variant state', () => {
         const [wall] = planDocuments(place(door, 200, 0)).walls;
         expect(wall).toMatchObject({ a: { x: 150, y: 0 }, b: { x: 250, y: 0 }, door: 'secret', doorState: 'locked' });
+    });
+
+    it('take a door asked of the piece over its picture: secret, starting in another state', () => {
+        // The plain door art's ajar picture says nothing of its state (closed); the piece asks for it locked and secret.
+        const plain = door ? { ...door, door: { type: 'door' as const } } : door;
+        const [wall] = planDocuments(place(plain, 200, 0, { variant: 1, secretDoor: true, doorState: 'locked' })).walls;
+        expect(wall).toMatchObject({ door: 'secret', doorState: 'locked' });
+        // A door its pack already draws secret stays secret; one never asked stays a plain door.
+        expect(planDocuments(place(plain, 200, 0, { variant: 1 })).walls[0]).toMatchObject({ door: 'door', doorState: 'closed' });
+    });
+
+    it('carry flags authored on the piece onto its door wall and its tile, for the game system to read', () => {
+        const flags = { 'wh40k-rpg': { door: { condition: 'cracked', lock: 'sealed', methods: [{ skill: 'techUse', modifier: -20 }] } } };
+        const plan = planDocuments(place(door, 200, 0, { flags }));
+        expect(plan.walls[0]?.flags).toEqual(flags);
+        expect(plan.tiles[0]?.flags).toEqual(flags);
+        // None authored, none written.
+        expect(planDocuments(place(door, 200, 0)).walls[0]).not.toHaveProperty('flags');
     });
 });
 

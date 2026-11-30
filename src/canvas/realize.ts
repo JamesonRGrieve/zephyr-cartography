@@ -11,6 +11,7 @@ import type { Point } from '../geometry/spline';
 import { type Affected, type AreaEffect, storedDisplay, storedEffects, withDisabled } from '../tools/area-effects';
 import { parseCssHex } from '../tools/colour';
 import type { Feature } from '../tools/feature';
+import { parseForeignFlags } from '../tools/foreign-flags';
 import { makeLabel } from '../tools/label';
 import type { LevelArt } from '../tools/levels';
 import { DEFAULT_HALF_WIDTH, LIQUID_LOOKS, makePath, type RiverLook } from '../tools/path';
@@ -213,6 +214,9 @@ function placement(spec: Extract<FeatureSpec, { type: 'stamp' }>, scale: Scale):
         ...(spec.mirror === true ? { mirror: true } : {}),
         ...(spec.inert === true ? { inert: true } : {}),
         ...(spec.reach === undefined ? {} : { reach: spec.reach }),
+        ...(spec.door?.secret === true ? { secretDoor: true } : {}),
+        ...(spec.door?.state === undefined ? {} : { doorState: spec.door.state }),
+        ...(spec.flags === undefined ? {} : { flags: parseForeignFlags(spec.flags) }),
     };
 }
 

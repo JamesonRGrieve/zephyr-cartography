@@ -2485,6 +2485,44 @@
                                 "minimum": 1,
                                 "maximum": 9007199254740991
                             },
+                            "door": {
+                                "type": "object",
+                                "properties": {
+                                    "secret": {
+                                        "description": "A secret door: a wall to look at until found.",
+                                        "type": "boolean"
+                                    },
+                                    "state": {
+                                        "description": "Its starting state, over its picture's (a shut slab locked).",
+                                        "type": "string",
+                                        "enum": [
+                                            "closed",
+                                            "open",
+                                            "locked"
+                                        ]
+                                    }
+                                },
+                                "additionalProperties": false,
+                                "description": "A door stamp's door, over what its picture shows."
+                            },
+                            "flags": {
+                                "type": "object",
+                                "propertyNames": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "additionalProperties": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "additionalProperties": {
+                                        "$ref": "#/$defs/__schema1"
+                                    }
+                                },
+                                "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                            },
                             "level": {
                                 "description": "Key of an entry in `levels`. Omitted: the feature shows on every level.",
                                 "type": "string",
@@ -3767,6 +3805,37 @@
                     },
                     "additionalProperties": {
                         "$ref": "#/$defs/__schema0"
+                    }
+                }
+            ]
+        },
+        "__schema1": {
+            "anyOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "type": "number"
+                },
+                {
+                    "type": "boolean"
+                },
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/__schema1"
+                    }
+                },
+                {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/__schema1"
                     }
                 }
             ]

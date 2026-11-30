@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { ROOM_CORNERS } from '../generate/floor-plan';
-import { sceneFlagsSpec, type SpecIssue, splatSpec } from '../generate/spec';
+import { pieceFlagsSpec, sceneFlagsSpec, type SpecIssue, splatSpec, stampDoorSpec } from '../generate/spec';
 import { STAMP_ROLES } from '../stamps/schema';
 import { BIOMES } from '../tools/biome';
 import { DOOR_ANIMATIONS } from '../tools/documents';
@@ -202,6 +202,8 @@ const namedPieceSize = {
     height: squares,
     reads: text.optional().describe("What players read on it by hovering over it: a sign's words, a plaque's inscription, a notice pinned to a board."),
     readsHidden: z.boolean().optional().describe("Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known)."),
+    door: stampDoorSpec.optional().describe("Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open."),
+    flags: pieceFlagsSpec.optional(),
     state: text
         .optional()
         .describe(

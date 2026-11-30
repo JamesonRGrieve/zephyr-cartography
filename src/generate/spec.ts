@@ -314,6 +314,23 @@ const interiorSpec = z
     ])
     .describe('Where an enterable stamp leads.');
 
+/** Flags a piece writes onto every document it generates, for another module or system to read. */
+export const pieceFlagsSpec = z
+    .record(text, z.record(text, z.json()))
+    .refine((flags) => !Object.hasOwn(flags, MODULE_ID), { message: `the ${MODULE_ID} scope is this module's own` })
+    .describe(
+        "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope.",
+    );
+
+/** How a door stamp's door starts, over what its picture shows. */
+export const stampDoorSpec = z
+    .object({
+        secret: z.boolean().optional().describe('A secret door: a wall to look at until found.'),
+        state: z.enum(['closed', 'open', 'locked']).optional().describe("Its starting state, over its picture's (a shut slab locked)."),
+    })
+    .strict()
+    .describe("A door stamp's door, over what its picture shows.");
+
 const stampSpec = z
     .object({
         type: z.literal('stamp'),
@@ -354,6 +371,8 @@ const stampSpec = z
             .describe(
                 "How many levels a way between levels reaches each way it goes from its own: a spiral stair climbing a tower's every floor from one spot, one way between them all. 1 (the next level) by default.",
             ),
+        door: stampDoorSpec.optional(),
+        flags: pieceFlagsSpec.optional(),
         level,
     })
     .strict()

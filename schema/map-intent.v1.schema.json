@@ -1182,6 +1182,44 @@
                                                 "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                                 "type": "boolean"
                                             },
+                                            "door": {
+                                                "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                                "type": "object",
+                                                "properties": {
+                                                    "secret": {
+                                                        "description": "A secret door: a wall to look at until found.",
+                                                        "type": "boolean"
+                                                    },
+                                                    "state": {
+                                                        "description": "Its starting state, over its picture's (a shut slab locked).",
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "closed",
+                                                            "open",
+                                                            "locked"
+                                                        ]
+                                                    }
+                                                },
+                                                "additionalProperties": false
+                                            },
+                                            "flags": {
+                                                "type": "object",
+                                                "propertyNames": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                },
+                                                "additionalProperties": {
+                                                    "type": "object",
+                                                    "propertyNames": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                    },
+                                                    "additionalProperties": {
+                                                        "$ref": "#/$defs/__schema0"
+                                                    }
+                                                },
+                                                "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                            },
                                             "state": {
                                                 "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                                 "type": "string",
@@ -1929,6 +1967,44 @@
                                                         "readsHidden": {
                                                             "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                                             "type": "boolean"
+                                                        },
+                                                        "door": {
+                                                            "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "secret": {
+                                                                    "description": "A secret door: a wall to look at until found.",
+                                                                    "type": "boolean"
+                                                                },
+                                                                "state": {
+                                                                    "description": "Its starting state, over its picture's (a shut slab locked).",
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "closed",
+                                                                        "open",
+                                                                        "locked"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        "flags": {
+                                                            "type": "object",
+                                                            "propertyNames": {
+                                                                "type": "string",
+                                                                "minLength": 1
+                                                            },
+                                                            "additionalProperties": {
+                                                                "type": "object",
+                                                                "propertyNames": {
+                                                                    "type": "string",
+                                                                    "minLength": 1
+                                                                },
+                                                                "additionalProperties": {
+                                                                    "$ref": "#/$defs/__schema0"
+                                                                }
+                                                            },
+                                                            "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                                                         },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -2692,6 +2768,44 @@
                                                         "readsHidden": {
                                                             "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                                             "type": "boolean"
+                                                        },
+                                                        "door": {
+                                                            "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "secret": {
+                                                                    "description": "A secret door: a wall to look at until found.",
+                                                                    "type": "boolean"
+                                                                },
+                                                                "state": {
+                                                                    "description": "Its starting state, over its picture's (a shut slab locked).",
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "closed",
+                                                                        "open",
+                                                                        "locked"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "additionalProperties": false
+                                                        },
+                                                        "flags": {
+                                                            "type": "object",
+                                                            "propertyNames": {
+                                                                "type": "string",
+                                                                "minLength": 1
+                                                            },
+                                                            "additionalProperties": {
+                                                                "type": "object",
+                                                                "propertyNames": {
+                                                                    "type": "string",
+                                                                    "minLength": 1
+                                                                },
+                                                                "additionalProperties": {
+                                                                    "$ref": "#/$defs/__schema0"
+                                                                }
+                                                            },
+                                                            "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                                                         },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -3537,6 +3651,44 @@
                         "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                         "type": "boolean"
                     },
+                    "door": {
+                        "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                        "type": "object",
+                        "properties": {
+                            "secret": {
+                                "description": "A secret door: a wall to look at until found.",
+                                "type": "boolean"
+                            },
+                            "state": {
+                                "description": "Its starting state, over its picture's (a shut slab locked).",
+                                "type": "string",
+                                "enum": [
+                                    "closed",
+                                    "open",
+                                    "locked"
+                                ]
+                            }
+                        },
+                        "additionalProperties": false
+                    },
+                    "flags": {
+                        "type": "object",
+                        "propertyNames": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "additionalProperties": {
+                            "type": "object",
+                            "propertyNames": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "additionalProperties": {
+                                "$ref": "#/$defs/__schema0"
+                            }
+                        },
+                        "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                    },
                     "state": {
                         "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                         "type": "string",
@@ -4014,6 +4166,44 @@
                                     "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                     "type": "boolean"
                                 },
+                                "door": {
+                                    "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                    "type": "object",
+                                    "properties": {
+                                        "secret": {
+                                            "description": "A secret door: a wall to look at until found.",
+                                            "type": "boolean"
+                                        },
+                                        "state": {
+                                            "description": "Its starting state, over its picture's (a shut slab locked).",
+                                            "type": "string",
+                                            "enum": [
+                                                "closed",
+                                                "open",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "flags": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                            "type": "string",
+                                            "minLength": 1
+                                        },
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/__schema0"
+                                        }
+                                    },
+                                    "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                     "type": "string",
@@ -4133,6 +4323,44 @@
                                 "readsHidden": {
                                     "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                     "type": "boolean"
+                                },
+                                "door": {
+                                    "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                    "type": "object",
+                                    "properties": {
+                                        "secret": {
+                                            "description": "A secret door: a wall to look at until found.",
+                                            "type": "boolean"
+                                        },
+                                        "state": {
+                                            "description": "Its starting state, over its picture's (a shut slab locked).",
+                                            "type": "string",
+                                            "enum": [
+                                                "closed",
+                                                "open",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "flags": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                            "type": "string",
+                                            "minLength": 1
+                                        },
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/__schema0"
+                                        }
+                                    },
+                                    "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                                 },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -4492,6 +4720,44 @@
                                     "description": "Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known).",
                                     "type": "boolean"
                                 },
+                                "door": {
+                                    "description": "Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open.",
+                                    "type": "object",
+                                    "properties": {
+                                        "secret": {
+                                            "description": "A secret door: a wall to look at until found.",
+                                            "type": "boolean"
+                                        },
+                                        "state": {
+                                            "description": "Its starting state, over its picture's (a shut slab locked).",
+                                            "type": "string",
+                                            "enum": [
+                                                "closed",
+                                                "open",
+                                                "locked"
+                                            ]
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                },
+                                "flags": {
+                                    "type": "object",
+                                    "propertyNames": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "additionalProperties": {
+                                        "type": "object",
+                                        "propertyNames": {
+                                            "type": "string",
+                                            "minLength": 1
+                                        },
+                                        "additionalProperties": {
+                                            "$ref": "#/$defs/__schema0"
+                                        }
+                                    },
+                                    "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                     "type": "string",
@@ -4801,7 +5067,7 @@
                     "minLength": 1
                 },
                 "additionalProperties": {
-                    "$ref": "#/$defs/__schema0"
+                    "$ref": "#/$defs/__schema1"
                 }
             },
             "description": "Flags merged onto the scene a build is made on, `{ scope: { key: value } }`, for other modules and systems to find it by (a game system's record of the place it is). The engine never reads them; other scopes and keys already on the scene stay. Never this module's own scope."
@@ -4913,6 +5179,37 @@
                     },
                     "additionalProperties": {
                         "$ref": "#/$defs/__schema0"
+                    }
+                }
+            ]
+        },
+        "__schema1": {
+            "anyOf": [
+                {
+                    "type": "string"
+                },
+                {
+                    "type": "number"
+                },
+                {
+                    "type": "boolean"
+                },
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/__schema1"
+                    }
+                },
+                {
+                    "type": "object",
+                    "propertyNames": {
+                        "type": "string"
+                    },
+                    "additionalProperties": {
+                        "$ref": "#/$defs/__schema1"
                     }
                 }
             ]

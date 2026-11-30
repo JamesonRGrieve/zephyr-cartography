@@ -7,8 +7,15 @@
  */
 import type { CatalogStamp } from '../stamps/catalog';
 import type { StampAnchor, StampBack, StampHabitat, StampRole, StampTransitionDirection, StampTransitionKind } from '../stamps/schema';
+import type { ForeignFlags } from '../tools/foreign-flags';
 import { type MapScale, ROOM_PURPOSES, type RoomPurpose } from './intent';
 import { habitatsOf, placementOf, roleFromTags, suitsScale } from './role-tags';
+
+/** A named piece's door over what its door art shows: a secret door, or one starting in a state. */
+export interface PieceDoor {
+    readonly secret?: boolean | undefined;
+    readonly state?: DoorState | undefined;
+}
 
 /** A door's state as a pack's variants name it. */
 type DoorState = NonNullable<CatalogStamp['variants'][number]['doorState']>;
@@ -61,6 +68,10 @@ export interface RoleStamp {
     readonly reads?: string;
     /** Its reading starts hidden from players, for the GM to reveal. */
     readonly readsHidden?: true;
+    /** A named piece's door over its picture's: secret, or starting in a state. */
+    readonly door?: PieceDoor;
+    /** Other modules' flags a named piece writes onto its documents. */
+    readonly flags?: ForeignFlags;
     /** Each of its art's variants' state, in the words of its pack (`ajar`, `lit`), by variant; omitted where none says. */
     readonly states?: readonly string[];
     /** Each variant's image resolution (its long side in pixels), by variant; omitted where none says. */

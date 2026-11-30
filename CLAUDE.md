@@ -494,6 +494,15 @@ tool; an auto `AmbientLightDocument` per room at its centroid.
 - **Doors:** a door stamp emits its door wall along its long axis in the
   variant's state and cuts collinear room walls; placing it snaps it onto the
   nearest room wall. A door opened in play switches the stamp's variant.
+  A placement (scene spec `door`, an intent fixture's `door`) can make its
+  door secret or start it in another state than its picture's (operator,
+  2026-11-30: a vault's secret way, a shut slab locked).
+- **Other modules' flags** (`flags`, scene spec and intent fixture): flags
+  by scope, written onto every document the piece emits (tile, walls,
+  light, regions) beside the module's own, never its own scope. The engine
+  carries them and never reads them: the game system's door locks and
+  tests, a terminal's menu (`tools/foreign-flags.ts`).
+  `tests/e2e/door-flags.spec.ts` proves both in Foundry.
 - **Terrain texture sets** come from packs (world `textureSet` setting).
 - **Containers:** with Item Piles active (optional, `recommends`), a
   `container` stamp is backed by an Item Piles `container` pile over its
