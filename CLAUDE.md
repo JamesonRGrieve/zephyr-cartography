@@ -496,7 +496,8 @@ tool; an auto `AmbientLightDocument` per room at its centroid.
   nearest room wall. A door opened in play switches the stamp's variant.
   A placement (scene spec `door`, an intent fixture's `door`) can make its
   door secret or start it in another state than its picture's (operator,
-  2026-11-30: a vault's secret way, a shut slab locked).
+  2026-11-30: a vault's secret way, a shut slab locked). A secret door's
+  tile is hidden from players, so its art never gives it away.
 - **Other modules' flags** (`flags`, scene spec and intent fixture): flags
   by scope, written onto every document the piece emits (tile, walls,
   light, regions) beside the module's own, never its own scope. The engine

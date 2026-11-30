@@ -31,6 +31,7 @@ test('a stamp’s door asked secret and locked, and the flags authored on it, la
             ds: wall?.ds,
             wallFlags: wall?.toObject().flags ?? null,
             tileFlags: tile?.toObject().flags ?? null,
+            tileHidden: tile?.hidden,
         };
     });
     const flags = { door: { condition: 'cracked', lock: 'sealed', methods: [{ skill: 'techUse', modifier: -20 }] } };
@@ -38,6 +39,8 @@ test('a stamp’s door asked secret and locked, and the flags authored on it, la
         door: await world.evaluate(() => CONST.WALL_DOOR_TYPES.SECRET),
         ds: await world.evaluate(() => CONST.WALL_DOOR_STATES.LOCKED),
         wallFlags: { 'wh40k-rpg': flags },
+        // A secret door's art is the GM's alone, or it would give the secret away.
+        tileHidden: true,
         // Beside the module's own, which they never replace.
         tileFlags: { 'wh40k-rpg': flags, 'zephyr-cartography': expect.objectContaining({ featureId: expect.any(String) }) },
     });

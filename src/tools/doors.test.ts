@@ -87,6 +87,9 @@ describe('door stamps', () => {
         const plain = door ? { ...door, door: { type: 'door' as const } } : door;
         const [wall] = planDocuments(place(plain, 200, 0, { variant: 1, secretDoor: true, doorState: 'locked' })).walls;
         expect(wall).toMatchObject({ door: 'secret', doorState: 'locked' });
+        // Its art hidden from players, so the wall reads as plain wall until the GM shows it.
+        expect(planDocuments(place(plain, 200, 0, { variant: 1, secretDoor: true })).tiles[0]?.look?.hidden).toBe(true);
+        expect(planDocuments(place(plain, 200, 0, { variant: 1 })).tiles[0]?.look?.hidden).not.toBe(true);
         // A door its pack already draws secret stays secret; one never asked stays a plain door.
         expect(planDocuments(place(plain, 200, 0, { variant: 1 })).walls[0]).toMatchObject({ door: 'door', doorState: 'closed' });
     });

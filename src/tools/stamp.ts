@@ -169,6 +169,15 @@ function armed(behaviour: PlacedBehaviour, trap: boolean): PlacedBehaviour {
     return trap ? { ...behaviour, trap: true, tile: { ...behaviour.tile, hidden: true } } : behaviour;
 }
 
+/**
+ * `behaviour` with its tile hidden from players when `secret`: a secret door's art would show where the wall should
+ * read as plain wall (render tomb1130r24: a bulkhead half drawn on the gallery's side). Its wall stays the native
+ * secret door; the GM sees the art and shows it when the door is found.
+ */
+function concealed(behaviour: PlacedBehaviour, secret: boolean): PlacedBehaviour {
+    return secret ? { ...behaviour, tile: { ...behaviour.tile, hidden: true } } : behaviour;
+}
+
 /** The tag that names a stamp a trap (a pressure plate, a spike pit, a tripwire). */
 const TRAP_TAG = 'trap';
 
@@ -223,9 +232,9 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         gridSize,
         // A door asked to start in another state than its picture's (a shut slab locked) starts so; a piece asked to be
         // a trap is armed (and hidden) whatever its pack says.
-        behaviour: armed(
-            behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour,
-            placement.trap === true,
+        behaviour: concealed(
+            armed(behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour, placement.trap === true),
+            placement.secretDoor === true,
         ),
         silhouette: null,
         submap: null,
@@ -276,7 +285,7 @@ export function withStampVariant(feature: StampFeature, stamp: CatalogStamp, ind
         width: placed.width,
         height: placed.height,
         gridSize: placed.gridSize,
-        behaviour: armed(placed.behaviour, feature.trapped),
+        behaviour: concealed(armed(placed.behaviour, feature.trapped), feature.secretDoor),
         silhouette: placed.silhouette,
     };
 }
