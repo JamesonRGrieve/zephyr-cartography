@@ -284,13 +284,31 @@ export function withoutGaps(segment: { readonly a: Point; readonly b: Point }, g
     return pieces;
 }
 
-/** A door stamp's own door wall, along its axis, in the state its variant shows. */
+/**
+ * How far a door's wall runs on past each end of its art, in grid squares: a door picture fitted to its box by its
+ * own proportions stops a little short of the walls either side, and the slit left let tokens, sight and light past a
+ * locked door (render tomb1130r26: gaps of up to 15 px at 100 px squares). Overlapping the walls either side closes it.
+ */
+const DOOR_WALL_REACH = 0.25;
+
+/** `axis` run on by `reach` px past each end. */
+function reaching(axis: { readonly a: Point; readonly b: Point }, reach: number): { a: Point; b: Point } {
+    const span = Math.hypot(axis.b.x - axis.a.x, axis.b.y - axis.a.y);
+    if (span === 0) {
+        return { a: axis.a, b: axis.b };
+    }
+    const [ux, uy] = [(axis.b.x - axis.a.x) / span, (axis.b.y - axis.a.y) / span];
+    return { a: { x: axis.a.x - ux * reach, y: axis.a.y - uy * reach }, b: { x: axis.b.x + ux * reach, y: axis.b.y + uy * reach } };
+}
+
+/** A door stamp's own door wall, along its axis and on into the walls either side, in the state its variant shows. */
 function stampDoorWall(stamp: StampFeature, floor: Floor): WallDoc | null {
     const door = stamp.behaviour.door;
     if (!door) {
         return null;
     }
-    const axis = stampDoorAxis(stamp);
+    // A light switch's wall is only its control; it closes no gap.
+    const axis = door.switch === true ? stampDoorAxis(stamp) : reaching(stampDoorAxis(stamp), DOOR_WALL_REACH * stamp.gridSize);
     const look = { sound: door.sound ?? null, animation: door.animation ?? null };
     const wall: WallDoc = {
         a: axis.a,

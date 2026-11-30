@@ -44,6 +44,35 @@ describe('chartMarks', () => {
         expect(marks).toEqual([{ type: 'pin', x: 30, y: 24, text: 'Market Square', global: true, readable: true, size: 3, hidden: false, level: 'ground' }]);
     });
 
+    it('stands a label given a storey on that storey’s level: a GM’s hidden hover note on a room below ground', () => {
+        const levels = (storey: number): { level: string } => ({ level: storey === 0 ? 'ground' : `cellar${String(-storey)}` });
+        const marks = chartMarks(
+            {
+                orbits: [],
+                labels: [
+                    {
+                        text: 'THE ARMOURY: racked gauss flayers',
+                        at: { x: 4, y: 4 },
+                        size: 36,
+                        colour: '#000000',
+                        font: '',
+                        hidden: true,
+                        pin: true,
+                        storey: -5,
+                    },
+                    { text: 'Gate', at: { x: 1, y: 1 }, size: 36, colour: '#000000', font: '', hidden: false, pin: true },
+                ],
+                fixtures: [],
+            },
+            { level: 'ground' },
+            levels,
+        );
+        expect(marks).toEqual([
+            expect.objectContaining({ type: 'pin', text: 'THE ARMOURY: racked gauss flayers', hidden: true, readable: true, level: 'cellar5' }),
+            expect.objectContaining({ type: 'pin', text: 'Gate', level: 'ground' }),
+        ]);
+    });
+
     it('breaks an orbit round each world standing on it, never across it, and keeps the star at its centre off it', () => {
         const parsed = parseMapIntent({
             schemaVersion: 1,

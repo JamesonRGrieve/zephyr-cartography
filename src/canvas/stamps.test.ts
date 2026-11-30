@@ -232,7 +232,8 @@ describe('CartographyController door stamps', () => {
         expect(c.getFeature('p2')?.points).toEqual([{ x: 200, y: 0 }]);
         // One write: the door wall, then the room's walls re-synced around it.
         const [doorWall, ...resynced] = d.walls[1] ?? [];
-        expect(doorWall).toEqual(expect.objectContaining({ a: { x: 150, y: 0 }, b: { x: 250, y: 0 }, door: 'door', doorState: 'closed' }));
+        // The door's wall runs a quarter square on past its art each way, over the cut room wall's ends, leaving no slit.
+        expect(doorWall).toEqual(expect.objectContaining({ a: { x: 125, y: 0 }, b: { x: 275, y: 0 }, door: 'door', doorState: 'closed' }));
         expect(resynced).toHaveLength(5);
         expect(c.getFeature('p1')?.docs.walls).toEqual(['w5', 'w6', 'w7', 'w8', 'w9']);
         expect(d.deletedIds()).toEqual(['w0', 'w1', 'w2', 'w3', 'L0']);

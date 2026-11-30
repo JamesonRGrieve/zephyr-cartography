@@ -804,6 +804,13 @@ const mapLabel = z
             .describe(
                 'Read on hover over a map pin (a native Note shown to everyone) instead of written over the art: a town quarter’s name, kept off the map (operator 2026-11-03). Its size, colour and font are then unused.',
             ),
+        storey: z
+            .number()
+            .int()
+            .optional()
+            .describe(
+                "The storey it stands on, where the map has levels (0 the ground, -1 the top cellar or cave level): a GM's hover note on each room of a dungeon's every level, hidden (operator 2026-11-30). Omitted, the ground.",
+            ),
     })
     .strict();
 

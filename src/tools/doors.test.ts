@@ -77,9 +77,11 @@ describe('door stamps', () => {
         expect(stampDoorAxis(tall)).toEqual({ a: { x: 0, y: 100 }, b: { x: 0, y: 200 } });
     });
 
-    it('plan their own door wall in the variant state', () => {
+    it('plan their own door wall in the variant state, run a quarter square on into the walls either side', () => {
+        // The art spans 150 to 250; its wall runs on 25 px (a quarter of a 100 px square) past each end, so a picture
+        // fitted a little short of its doorway leaves no slit beside a locked door.
         const [wall] = planDocuments(place(door, 200, 0)).walls;
-        expect(wall).toMatchObject({ a: { x: 150, y: 0 }, b: { x: 250, y: 0 }, door: 'secret', doorState: 'locked' });
+        expect(wall).toMatchObject({ a: { x: 125, y: 0 }, b: { x: 275, y: 0 }, door: 'secret', doorState: 'locked' });
     });
 
     it('take a door asked of the piece over its picture: secret, starting in another state', () => {
@@ -92,6 +94,14 @@ describe('door stamps', () => {
         expect(planDocuments(place(plain, 200, 0, { variant: 1 })).tiles[0]?.look?.hidden).not.toBe(true);
         // A door its pack already draws secret stays secret; one never asked stays a plain door.
         expect(planDocuments(place(plain, 200, 0, { variant: 1 })).walls[0]).toMatchObject({ door: 'door', doorState: 'closed' });
+    });
+
+    it('make art that is no door into one when a door is asked of it: a collapse across a tunnel, locked until cleared', () => {
+        const rubble = place(crate, 200, 0, { doorState: 'locked' });
+        expect(rubble.behaviour.door).toEqual({ type: 'door' });
+        expect(planDocuments(rubble).walls.find((w) => w.door !== 'none')).toMatchObject({ door: 'door', doorState: 'locked' });
+        // Never asked, it stays what its pack says.
+        expect(place(crate, 200, 0).behaviour.door).toBeNull();
     });
 
     it('carry flags authored on the piece onto its door wall and its tile, for the game system to read', () => {

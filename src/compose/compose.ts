@@ -1136,7 +1136,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         // The woods' edges, which hide what is in a wood and beyond it from line of sight, never each tree on its own.
         ...woodEdges(exterior.crowns, intent.width, intent.height, levelOf(0)),
         // Its names and orbits over it all.
-        ...chartMarks(intent, levelOf(0)),
+        ...chartMarks(intent, levelOf(0), levelOf),
         // And who stands on it.
         ...tokenFeatures(intent, levelOf),
     ]);

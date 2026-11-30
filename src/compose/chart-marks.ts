@@ -74,8 +74,15 @@ function orbitLines(orbit: Orbit, bodies: readonly Body[], onLevel: { readonly l
  */
 const LABEL_PIN_SPOT = 3;
 
-/** The intent's labels and orbits as spec features, on `onLevel` (a map's ground). */
-export function chartMarks(intent: Pick<MapIntent, 'labels' | 'orbits' | 'fixtures'>, onLevel: { readonly level?: string }): FeatureInput[] {
+/**
+ * The intent's labels and orbits as spec features, on `onLevel` (a map's ground); a label given a storey stands on
+ * that storey's level (`levelOf`), as a room's GM note on a cave or cellar level does.
+ */
+export function chartMarks(
+    intent: Pick<MapIntent, 'labels' | 'orbits' | 'fixtures'>,
+    onLevel: { readonly level?: string },
+    levelOf: (storey: number) => { readonly level?: string } = () => onLevel,
+): FeatureInput[] {
     const bodies = bodiesOf(intent.fixtures);
     return [
         ...intent.orbits.flatMap((orbit) => orbitLines(orbit, bodies, onLevel)),
@@ -91,7 +98,7 @@ export function chartMarks(intent: Pick<MapIntent, 'labels' | 'orbits' | 'fixtur
                           readable: true,
                           size: LABEL_PIN_SPOT,
                           hidden: label.hidden,
-                          ...onLevel,
+                          ...(label.storey === undefined ? onLevel : levelOf(label.storey)),
                       }
                     : {
                           type: 'label',
@@ -102,7 +109,7 @@ export function chartMarks(intent: Pick<MapIntent, 'labels' | 'orbits' | 'fixtur
                           colour: label.colour,
                           fontFamily: label.font,
                           ...(label.hidden ? { hidden: true } : {}),
-                          ...onLevel,
+                          ...(label.storey === undefined ? onLevel : levelOf(label.storey)),
                       },
         ),
     ];

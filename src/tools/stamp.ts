@@ -215,7 +215,12 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
     const rotation = placement.rotation ?? 0;
     const mirror = placement.mirror === true;
     const anchor = boxPoint({ centre: { x: 0, y: 0 }, width: rect.width, height: rect.height, rotation }, anchorOf(image.anchor, mirror));
-    const behaviour = placement.inert === true ? NO_BEHAVIOUR : behaviourOf(stamp, variant);
+    const drawn = placement.inert === true ? NO_BEHAVIOUR : behaviourOf(stamp, variant);
+    // A door asked of art that is no door (a rubble heap across a collapsed tunnel) makes it one: its wall across its
+    // long axis, opened in play once the way is cleared (operator 2026-11-30: "A collapsed tunnel that needs to be
+    // cleared").
+    const asked = placement.secretDoor === true || placement.doorState !== undefined;
+    const behaviour = asked && !drawn.door && placement.inert !== true ? { ...drawn, door: { type: 'door' as const } } : drawn;
     return {
         type: 'stamp',
         id,
