@@ -1220,6 +1220,10 @@
                                                 },
                                                 "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                                             },
+                                            "trap": {
+                                                "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                                "type": "boolean"
+                                            },
                                             "state": {
                                                 "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                                 "type": "string",
@@ -2005,6 +2009,10 @@
                                                                 }
                                                             },
                                                             "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                                        },
+                                                        "trap": {
+                                                            "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                                            "type": "boolean"
                                                         },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -2806,6 +2814,10 @@
                                                                 }
                                                             },
                                                             "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                                        },
+                                                        "trap": {
+                                                            "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                                            "type": "boolean"
                                                         },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -3689,6 +3701,10 @@
                         },
                         "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                     },
+                    "trap": {
+                        "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                        "type": "boolean"
+                    },
                     "state": {
                         "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                         "type": "string",
@@ -4204,6 +4220,10 @@
                                     },
                                     "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                                 },
+                                "trap": {
+                                    "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                    "type": "boolean"
+                                },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                     "type": "string",
@@ -4361,6 +4381,10 @@
                                         }
                                     },
                                     "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                },
+                                "trap": {
+                                    "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                    "type": "boolean"
                                 },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -4757,6 +4781,10 @@
                                         }
                                     },
                                     "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
+                                },
+                                "trap": {
+                                    "description": "Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).",
+                                    "type": "boolean"
                                 },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",

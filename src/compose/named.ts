@@ -26,6 +26,8 @@ export interface NamedPiece {
     readonly door?: PieceDoor | undefined;
     /** Other modules' flags written onto its documents. */
     readonly flags?: ForeignFlags | undefined;
+    /** Armed as a trap whatever its art: hidden, the game paused when a token moves onto it. */
+    readonly trap?: boolean | undefined;
     /** The words of the variant state its art is drawn in (a locker `ajar`); omitted, as drawn. */
     readonly state?: string | undefined;
     /** Drawn flipped left to right, the other hand of its art; omitted, as drawn. */
@@ -51,13 +53,15 @@ const reading = (stamp: RoleStamp, piece: NamedPiece): RoleStamp => ({
     ...authoredOf(piece),
 });
 
-/** The door and flags authored on a piece, only those said. */
+/** The door, flags and trap authored on a piece, only those said. */
 const authoredOf = (piece: {
     readonly door?: PieceDoor | undefined;
     readonly flags?: ForeignFlags | undefined;
-}): { door?: PieceDoor; flags?: ForeignFlags } => ({
+    readonly trap?: boolean | undefined;
+}): { door?: PieceDoor; flags?: ForeignFlags; trap?: true } => ({
     ...(piece.door === undefined ? {} : { door: piece.door }),
     ...(piece.flags === undefined ? {} : { flags: piece.flags }),
+    ...(piece.trap === true ? { trap: true as const } : {}),
 });
 
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
@@ -373,6 +377,8 @@ export interface PlacedPiece {
     readonly door?: PieceDoor;
     /** Other modules' flags on its documents; omitted, none. */
     readonly flags?: ForeignFlags;
+    /** Armed as a trap; omitted, as its art says. */
+    readonly trap?: true;
 }
 
 /** Degrees in a full turn. */

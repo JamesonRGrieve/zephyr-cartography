@@ -503,6 +503,11 @@ tool; an auto `AmbientLightDocument` per room at its centroid.
   carries them and never reads them: the game system's door locks and
   tests, a terminal's menu (`tools/foreign-flags.ts`).
   `tests/e2e/door-flags.spec.ts` proves both in Foundry.
+- **Traps by placement** (`trap`, scene spec and intent fixture): any piece
+  armed as a trap whatever its pack says, its tile hidden and a region
+  pausing the game the first time a token moves in, kept armed through
+  variant changes (operator, 2026-11-30: traps where no art is a trap; an
+  encounter's trigger is one too).
 - **Terrain texture sets** come from packs (world `textureSet` setting).
 - **Containers:** with Item Piles active (optional, `recommends`), a
   `container` stamp is backed by an Item Piles `container` pile over its

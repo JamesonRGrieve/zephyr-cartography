@@ -217,6 +217,7 @@ function placement(spec: Extract<FeatureSpec, { type: 'stamp' }>, scale: Scale):
         ...(spec.door?.secret === true ? { secretDoor: true } : {}),
         ...(spec.door?.state === undefined ? {} : { doorState: spec.door.state }),
         ...(spec.flags === undefined ? {} : { flags: parseForeignFlags(spec.flags) }),
+        ...(spec.trap === true ? { trap: true } : {}),
     };
 }
 

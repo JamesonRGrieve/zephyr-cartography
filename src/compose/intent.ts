@@ -204,6 +204,12 @@ const namedPieceSize = {
     readsHidden: z.boolean().optional().describe("Its reading starts hidden from players, for the GM to reveal (a building's name, a place not yet known)."),
     door: stampDoorSpec.optional().describe("Drawn in door art, its door over its picture's: secret (a vault's hidden way), or starting locked or open."),
     flags: pieceFlagsSpec.optional(),
+    trap: z
+        .boolean()
+        .optional()
+        .describe(
+            'Armed as a trap whatever its art: hidden from players, the game paused the first time a token moves onto it (a pit, a plate, a nest that wakes).',
+        ),
     state: text
         .optional()
         .describe(

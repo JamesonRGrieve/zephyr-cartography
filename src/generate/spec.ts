@@ -373,6 +373,10 @@ const stampSpec = z
             ),
         door: stampDoorSpec.optional(),
         flags: pieceFlagsSpec.optional(),
+        trap: z
+            .boolean()
+            .optional()
+            .describe('Armed as a trap whatever its pack says: hidden from players, the game paused the first time a token moves onto it.'),
         level,
     })
     .strict()

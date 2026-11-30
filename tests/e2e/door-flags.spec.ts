@@ -42,3 +42,17 @@ test('a stamp’s door asked secret and locked, and the flags authored on it, la
         tileFlags: { 'wh40k-rpg': flags, 'zephyr-cartography': expect.objectContaining({ featureId: expect.any(String) }) },
     });
 });
+
+test('a piece asked to be a trap is hidden from players over a region that pauses the game the first time a token steps on it', async ({ world }) => {
+    const trap = await world.evaluate(async () => {
+        await game.modules?.get('zephyr-cartography').api.buildSpec({
+            schemaVersion: 1,
+            units: 'px',
+            features: [{ type: 'stamp', stamp: 'zc-e2e-pack:door', x: 400, y: 300, trap: true }],
+        });
+        const tile = canvas?.scene?.tiles.contents[0];
+        const region = canvas?.scene?.regions.contents.find((r) => r.behaviors.contents.some((b) => b.type === 'pauseGame'));
+        return { hidden: tile?.hidden, paused: region !== undefined };
+    });
+    expect(trap).toEqual({ hidden: true, paused: true });
+});

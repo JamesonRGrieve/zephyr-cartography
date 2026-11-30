@@ -53,6 +53,8 @@ export interface StampPlacement {
     readonly doorState?: DoorState;
     /** Other modules' flags, written onto every document it generates (a door's lock and tests, a terminal's menu). */
     readonly flags?: ForeignFlags;
+    /** Armed as a trap whatever its pack says: hidden from players, the game paused the first time a token moves onto it. */
+    readonly trap?: boolean;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -97,6 +99,8 @@ export interface StampFeature extends FeatureCommon {
     readonly secretDoor: boolean;
     /** Other modules' flags on every document it generates; the engine carries them and never reads them. */
     readonly flags: ForeignFlags;
+    /** Armed as a trap by its placement, whatever its pack says; kept armed through variant changes. */
+    readonly trapped: boolean;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -160,6 +164,11 @@ function shadowOf(stamp: CatalogStamp, role: ReturnType<typeof composedRole>): n
     return stamp.shadow === undefined ? shadowStandOf(role, stamp.tags) : stamp.shadow ?? 0;
 }
 
+/** `behaviour` armed as a trap, its tile hidden from players until sprung, when `trap`; else as it is. */
+function armed(behaviour: PlacedBehaviour, trap: boolean): PlacedBehaviour {
+    return trap ? { ...behaviour, trap: true, tile: { ...behaviour.tile, hidden: true } } : behaviour;
+}
+
 /** The tag that names a stamp a trap (a pressure plate, a spike pit, a tripwire). */
 const TRAP_TAG = 'trap';
 
@@ -212,8 +221,12 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         scale,
         elevation: placement.elevation ?? 0,
         gridSize,
-        // A door asked to start in another state than its picture's (a shut slab locked) starts so.
-        behaviour: behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour,
+        // A door asked to start in another state than its picture's (a shut slab locked) starts so; a piece asked to be
+        // a trap is armed (and hidden) whatever its pack says.
+        behaviour: armed(
+            behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour,
+            placement.trap === true,
+        ),
         silhouette: null,
         submap: null,
         pile: null,
@@ -225,6 +238,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         reach: placement.reach ?? 1,
         secretDoor: placement.secretDoor === true,
         flags: placement.flags ?? NO_FLAGS,
+        trapped: placement.trap === true,
         ...NEW_FEATURE,
     };
 }
@@ -262,7 +276,7 @@ export function withStampVariant(feature: StampFeature, stamp: CatalogStamp, ind
         width: placed.width,
         height: placed.height,
         gridSize: placed.gridSize,
-        behaviour: placed.behaviour,
+        behaviour: armed(placed.behaviour, feature.trapped),
         silhouette: placed.silhouette,
     };
 }
@@ -355,6 +369,7 @@ export function parseStamp(v: unknown): StampFeature | null {
         reach: Math.max(1, Math.trunc(numberOr(v['reach'], 1))),
         secretDoor: v['secretDoor'] === true,
         flags: parseForeignFlags(v['flags']),
+        trapped: v['trapped'] === true,
         ...parseFeatureCommon(v),
     };
 }

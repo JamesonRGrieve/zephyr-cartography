@@ -423,6 +423,17 @@ describe('a mirrored stamp', () => {
         expect(plan.lights[0]?.flags).toEqual(flags);
         expect(planDocuments(stampOf(lamp)).lights[0]).not.toHaveProperty('flags');
     });
+
+    it('arms a piece asked to be a trap, whatever its pack says: hidden, a region pausing the game, kept through a variant change', () => {
+        const trap = stampOf(lamp, { trap: true });
+        expect(trap).toMatchObject({ trapped: true, behaviour: { trap: true, tile: { hidden: true } } });
+        const plan = planDocuments(trap);
+        expect(plan.tiles[0]?.look?.hidden).toBe(true);
+        expect(plan.regions.find((r) => r.label.kind === 'stamp-trap')?.effects).toEqual([{ kind: 'pause', once: true }]);
+        expect(lamp && withStampVariant(trap, lamp, 1, 50)).toMatchObject({ trapped: true, behaviour: { trap: true } });
+        expect(parseStamp(JSON.parse(JSON.stringify(trap)))?.trapped).toBe(true);
+        expect(stampOf(lamp)).toMatchObject({ trapped: false, behaviour: { trap: false } });
+    });
 });
 
 describe('an inert stamp', () => {
