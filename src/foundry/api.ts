@@ -16,6 +16,7 @@ import type { CatalogStamp } from '../stamps/catalog';
 import { parseSun } from '../tools/sun';
 import { buildOnScene, type ComposeOutcome, composeOnScene } from './build-spec';
 import { terrainImagesLoading } from './pixi-surface';
+import { gmNotesModeOn, setGmNotesMode } from './readable-note';
 import { migrateFeatureFlags } from './scene-store';
 import { SUN_FLAG } from './shadow-layer';
 import { spawnInto, type SpawnResult } from './spawner';
@@ -74,6 +75,14 @@ interface CartographyApi {
      */
     // eslint-disable-next-line no-restricted-syntax -- boundary: a macro, module or system passes any value; it is validated as a sun
     readonly setSun: (sun: unknown, sceneId?: string) => Promise<boolean>;
+    /**
+     * GM notes mode for this client: on, the GM's hidden Notes (room reminders) are drawn and the Notes layer takes
+     * the cursor; off, they are gone so they never cover a token. A game system's toolbar tool turns it on when picked
+     * and off when left. Players never see hidden Notes either way.
+     */
+    readonly setGmNotesMode: (on: boolean) => void;
+    /** Whether GM notes mode is on for this client. */
+    readonly gmNotesMode: () => boolean;
 }
 
 declare global {
@@ -130,6 +139,10 @@ export function registerApi(controller: () => CartographyController | null, stam
         terrainImagesLoading,
         exportUvtt: async (options = {}) => exportViewedLevel(options),
         migrateFeatures: migrateFeatureFlags,
+        setGmNotesMode: (on) => {
+            setGmNotesMode(on);
+        },
+        gmNotesMode: gmNotesModeOn,
         setSun: async (sun, sceneId) => {
             const scene = sceneId === undefined ? canvas?.scene : game.scenes?.get(sceneId);
             const user = game.user;

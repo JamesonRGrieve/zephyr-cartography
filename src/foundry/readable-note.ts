@@ -14,7 +14,7 @@
 import type { CartographyController } from '../canvas/controller';
 import { I18N } from '../i18n';
 import { MODULE_ID } from '../module-id';
-import { changesHidden, noteMarked } from '../tools/note-marks';
+import { changesHidden, noteMarked, noteShown } from '../tools/note-marks';
 import { localize } from './localize';
 
 declare global {
@@ -24,13 +24,37 @@ declare global {
     }
 }
 
+/** Whether GM notes mode is on for this client: the GM's hidden Notes show, and the Notes layer takes the cursor. */
+let gmNotesMode = false;
+
+/** GM notes mode: this client's state. */
+export function gmNotesModeOn(): boolean {
+    return gmNotesMode;
+}
+
+/**
+ * Turn GM notes mode on or off for this client (a game system's toolbar tool calls it through the API): on, the
+ * GM's hidden Notes are drawn and the Notes layer is activated, so the cursor reaches only them; off, they are gone
+ * and the tokens beneath take the cursor again. Every Note redraws.
+ */
+export function setGmNotesMode(on: boolean): void {
+    gmNotesMode = on;
+    if (on && game.user?.isGM === true) {
+        canvas?.notes?.activate();
+    }
+    for (const note of canvas?.notes?.placeables ?? []) {
+        note.renderFlags.set({ refreshVisibility: true, refreshState: true });
+    }
+}
+
 /** Install the readable Note over the configured Note class; call once, at setup, after other modules' init. */
 export function registerReadableNote(): void {
     const Base = CONFIG.Note.objectClass;
     class ReadableNote extends Base {
         override get isVisible(): boolean {
-            // Hidden until the GM reveals it: no player sees it, however near their tokens stand.
-            return noteMarked(this.document.flags, 'hidden') && game.user?.isGM !== true ? false : super.isVisible;
+            // Hidden until the GM reveals it: no player sees it, however near their tokens stand, and the GM only in GM
+            // notes mode, so it never stands over a token the GM means to click.
+            return noteShown(noteMarked(this.document.flags, 'hidden'), game.user?.isGM === true, gmNotesMode, super.isVisible);
         }
 
         protected override _refreshState(): void {

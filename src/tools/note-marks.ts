@@ -24,3 +24,16 @@ export function changesHidden(changedFlags: unknown): boolean {
     const own = isRecord(changedFlags) ? changedFlags[MODULE_ID] : undefined;
     return isRecord(own) && ('hidden' in own || '-=hidden' in own);
 }
+
+/**
+ * Whether a Note shows to this user (operator 2026-12-01: GM notes hid the tokens under them, "I cant click the dead
+ * corpse crawler under the note"; a GM-notes cursor mode instead). A `hidden` Note is the GM's alone, and even the GM
+ * sees it only in GM notes mode, so outside it the GM's notes never stand over a token. Every other Note shows as
+ * Foundry decides (`shown`).
+ */
+export function noteShown(hidden: boolean, isGM: boolean, gmNotesMode: boolean, shown: boolean): boolean {
+    if (!hidden) {
+        return shown;
+    }
+    return isGM && gmNotesMode && shown;
+}

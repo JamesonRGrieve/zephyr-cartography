@@ -1183,6 +1183,15 @@ These make everything after them cheaper and safer, so they come first.
       client redraws a Note whose flag changed, and the active GM records it
       on the pin or stamp (`followNoteHidden`), so a re-sync keeps it as
       left. Proven in `tests/e2e/structures.spec.ts`.
+    - **GM notes mode** (operator 2026-12-01: GM notes "hiding the stuff
+      underneath, I cant click the dead corpse crawler under the note").
+      Notes are drawn above tokens, so a hidden Note's hover spot took the
+      click meant for the token beneath. A hidden Note now shows even to the
+      GM only in GM notes mode (`noteShown`), a per-client state the API's
+      `setGmNotesMode(on)` sets: on, the GM's hidden Notes are drawn and the
+      Notes layer is activated, so the cursor reaches only them; off, they
+      are gone. A game system's toolbar tool turns it on when picked and off
+      when left (the wh40k-rpg system's WH40K group).
     - **Global pins are authorless too**, so a pin shown to everyone with
       no journal (a town quarter's name) is seen by players, not only the
       GM. An intent label with `pin: true` is such a pin at its point,
