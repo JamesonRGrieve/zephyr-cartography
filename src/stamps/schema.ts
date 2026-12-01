@@ -377,6 +377,36 @@ const waySchema = z
     })
     .strict();
 
+const hexColour = z.string().regex(/^#[0-9a-f]{6}$/i, 'a #rrggbb colour');
+
+/**
+ * How a stamp's masked part is recoloured (operator 2026-12-01: "the crystals
+ * should be able to have different colour crystals and a degree of randomized
+ * colour variance"). Applies only through a variant's `tintMask`; a variant
+ * without one is never recoloured. Each placement draws one colour from the
+ * palette (or keeps the art's own when it is empty), then jitters it within
+ * the variance, seeded by the feature so it stays stable across reloads.
+ * A palette colour colourises: it replaces hue and saturation through the
+ * mask and keeps the art's own lightness, so pale quartz and white ice take
+ * it too (a hue rotation leaves grey grey); jitter alone rotates hue.
+ */
+const tintSchema = z
+    .object({
+        palette: z
+            .array(hexColour)
+            .default([])
+            .describe('Colours a placement draws one of for its masked part; empty keeps the art’s own colour and only varies it.'),
+        variance: z
+            .object({
+                hue: z.number().min(0).max(180).default(0).describe('± degrees of hue jitter per placement.'),
+                saturation: z.number().min(0).max(1).default(0).describe('± share of saturation jitter per placement.'),
+                lightness: z.number().min(0).max(1).default(0).describe('± share of lightness jitter per placement.'),
+            })
+            .strict()
+            .default({ hue: 0, saturation: 0, lightness: 0 }),
+    })
+    .strict();
+
 const variantSchema = z
     .object({
         ways: z.array(waySchema).nullable().optional().describe('Overrides the stamp’s ways in; null for none in this variant (its ramps raised).'),
@@ -417,6 +447,12 @@ const variantSchema = z
         terrain: terrainSchema.nullable().optional().describe('Overrides the stamp terrain; null means none (e.g. rubble only when "destroyed").'),
         hazard: hazardSchema.nullable().optional().describe('Overrides the stamp hazard; null means none (a brazier only when "lit").'),
         trap: z.boolean().optional().describe('Overrides whether the stamp is an armed trap (false for a "sprung" variant).'),
+        tintMask: text
+            .optional()
+            .describe(
+                'A greyscale image the same size as the variant image, path relative to the pack module root: its luminance is how much of each pixel the tint recolours (white the crystal facets, black the rock they grow from). Without one, the variant is never tinted.',
+            ),
+        tint: tintSchema.nullable().optional().describe('Overrides the stamp tint; null means this variant keeps its own colour.'),
     })
     .strict();
 
@@ -589,6 +625,9 @@ const stampSchema = z
         surface: surfaceSchema.optional(),
         terrain: terrainSchema.optional(),
         hazard: hazardSchema.optional(),
+        tint: tintSchema
+            .optional()
+            .describe('How the masked part of its variants (each variant’s `tintMask`) is recoloured per placement: a palette and a random variance.'),
         trap: z
             .boolean()
             .optional()

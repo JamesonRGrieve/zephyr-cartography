@@ -114,6 +114,7 @@ function servedVariant(variant: StampVariant, url: AssetUrl): StampVariant {
         ...variant,
         image: url(variant.image),
         ...(variant.preview === undefined ? {} : { preview: url(variant.preview) }),
+        ...(variant.tintMask === undefined ? {} : { tintMask: url(variant.tintMask) }),
         ...(variant.particles === undefined || variant.particles === null ? {} : { particles: servedEmitters(variant.particles, url) }),
         ...(variant.sound === undefined || variant.sound === null ? {} : { sound: servedSound(variant.sound, url) }),
         ...(variant.container === undefined ? {} : { container: servedContainer(variant.container, url) }),

@@ -244,6 +244,25 @@ describe('parseStampPack', () => {
         expect(parseStampPack(pack([{ ...crate, variants: [{ ...variant, resolution: '190' }] }])).ok).toBe(false);
     });
 
+    it('takes a tint for the masked part of its variants, defaulting its variance, a variant overriding or dropping it', () => {
+        const crystal = {
+            ...crate,
+            id: 'crystal',
+            tint: { palette: ['#3a7bd5', '#9b4dca'], variance: { hue: 20 } },
+            variants: [
+                { ...variant, tintMask: 'stamps/interior/crystal.mask.png' },
+                { ...variant, state: 'dark', tint: null },
+            ],
+        };
+        const result = parseStampPack(pack([crystal]));
+        const stamp = result.ok ? result.pack.stamps[0] : undefined;
+        expect(stamp?.tint).toEqual({ palette: ['#3a7bd5', '#9b4dca'], variance: { hue: 20, saturation: 0, lightness: 0 } });
+        expect(stamp?.variants[0]?.tintMask).toBe('stamps/interior/crystal.mask.png');
+        expect(stamp?.variants[1]?.tint).toBeNull();
+        expect(parseStampPack(pack([{ ...crystal, tint: { palette: ['blue'] } }])).ok).toBe(false);
+        expect(parseStampPack(pack([{ ...crystal, tint: { variance: { hue: 270 } } }])).ok).toBe(false);
+    });
+
     it('rejects a wrong schema version', () => {
         expect(parseStampPack({ ...pack([crate]), schemaVersion: 2 }).ok).toBe(false);
     });
