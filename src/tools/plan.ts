@@ -43,6 +43,7 @@ import { stampCentre, stampCorners, stampDoorAxis, stampPoint, type StampFeature
 import type { StrokeFeature } from './stroke';
 import { SWITCH_BLOCKS } from './switches';
 import { type Costed, movementCostOf, NORMAL_COST } from './terrain-cost';
+import { tileTint, type TileTint } from './tint';
 import { tokenPoint, tokenSettingsOf } from './token';
 import { type PresetWall, presetWall, type WallPreset } from './wall-presets';
 import { type ZoneFeature, zonePoint } from './zone';
@@ -146,8 +147,14 @@ function stampTile(stamp: StampFeature, floor: Floor, context: { readonly levels
         ...(stamp.behaviour.tile === null || stamp.behaviour.tile === undefined ? {} : { look: stamp.behaviour.tile }),
         ...(stamp.mirror ? { mirror: true } : {}),
         ...(stamp.behaviour.shadow === undefined ? {} : { shadow: stamp.behaviour.shadow }),
+        ...tintField(tileTint(stamp.behaviour.tint, stamp.id, stamp.tintColour)),
         ...(hasFlags(stamp.flags) ? { flags: stamp.flags } : {}),
     };
+}
+
+/** A tile's tint, left out where it has none. */
+function tintField(tint: TileTint | null): Pick<TileDoc, 'tint'> {
+    return tint === null ? {} : { tint };
 }
 
 /** A pack light's rendering and reach; nothing when it declares none. */

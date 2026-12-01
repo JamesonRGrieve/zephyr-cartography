@@ -6,7 +6,18 @@ import { NO_DOCS } from './generated-docs';
 import { featureHit } from './hit';
 import { type Level, NO_LEVEL_ART } from './levels';
 import { nthEntranceId, planDocuments, wayGaps, withoutGaps } from './plan';
-import { behaviourOf, makeStamp, parseStamp, stampCorners, stampPoint, withReadsHidden, withStampFrame, withStampReads, withStampVariant } from './stamp';
+import {
+    behaviourOf,
+    makeStamp,
+    parseStamp,
+    stampCorners,
+    stampPoint,
+    withReadsHidden,
+    withStampFrame,
+    withStampReads,
+    withStampVariant,
+    withTintColour,
+} from './stamp';
 import { DEFAULT_TRAVEL } from './submap';
 
 const [lamp, crate] = catalogStamps([
@@ -565,5 +576,61 @@ describe('parseStamp', () => {
         expect(parseStamp({ ...s, width: 0 })).toBeNull();
         expect(parseStamp({ ...s, points: [] })).toBeNull();
         expect(parseStamp({ ...s, type: 'room' })).toBeNull();
+    });
+});
+
+describe('a tinted stamp', () => {
+    const [crystal] = catalogStamps([
+        {
+            id: 'crystal',
+            name: 'Crystal Cluster',
+            category: 'Nature',
+            scale: 'interior',
+            perspective: 'top-down',
+            tint: { palette: ['#4aa8ff', '#9b5cf0'], variance: { hue: 12 } },
+            variants: [
+                { state: 'bright', image: 'stamps/crystal.png', tintMask: 'stamps/crystal.mask.png', width: 100, height: 100 },
+                { state: 'dead', image: 'stamps/dead.png', width: 100, height: 100, tint: null },
+                { state: 'unmasked', image: 'stamps/plain.png', width: 100, height: 100 },
+            ],
+        },
+    ]);
+
+    it('carries its variant’s tint and served mask, and none where the variant drops it or has no mask', () => {
+        if (!crystal) {
+            throw new Error('missing fixture');
+        }
+        expect(behaviourOf(crystal, 0).tint).toEqual({
+            palette: ['#4aa8ff', '#9b5cf0'],
+            variance: { hue: 12, saturation: 0, lightness: 0 },
+            mask: 'modules/pack/stamps/crystal.mask.png',
+        });
+        expect(behaviourOf(crystal, 1)).not.toHaveProperty('tint');
+        expect(behaviourOf(crystal, 2)).not.toHaveProperty('tint');
+    });
+
+    it('plans its tile with its seeded tint, or the GM’s colour, and drops it in a variant without one', () => {
+        const placed = stampOf(crystal);
+        const tint = planDocuments(placed).tiles[0]?.tint;
+        expect(['#4aa8ff', '#9b5cf0']).toContain(tint?.colour);
+        expect(tint?.mask).toBe('modules/pack/stamps/crystal.mask.png');
+        expect(planDocuments(stampOf(crystal, { tintColour: '#FF0000' })).tiles[0]?.tint?.colour).toBe('#ff0000');
+        expect(planDocuments(withTintColour(placed, '#00ff00')).tiles[0]?.tint?.colour).toBe('#00ff00');
+        expect(planDocuments(withTintColour(withTintColour(placed, '#00ff00'), null)).tiles[0]?.tint).toEqual(tint);
+        expect(planDocuments(withTintColour(placed, 'green')).tiles[0]?.tint).toEqual(tint);
+        if (!crystal) {
+            throw new Error('missing fixture');
+        }
+        const dead = withStampVariant(withTintColour(placed, '#00ff00'), crystal, 1, 50);
+        expect(planDocuments(dead).tiles[0]).not.toHaveProperty('tint');
+        // The GM's colour is the piece's, kept through variants for when it shines again.
+        expect(dead.tintColour).toBe('#00ff00');
+    });
+
+    it('keeps the GM’s colour through a save, and reads a stamp saved before tints as its palette’s pick', () => {
+        const chosen = withTintColour(stampOf(crystal), '#123456');
+        expect(parseStamp(JSON.parse(JSON.stringify(chosen)))?.tintColour).toBe('#123456');
+        const { tintColour: _omitted, ...legacy } = chosen;
+        expect(parseStamp(legacy)?.tintColour).toBeNull();
     });
 });

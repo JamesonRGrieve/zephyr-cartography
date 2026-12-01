@@ -895,6 +895,8 @@ export const placedBehaviourSchema = z.object({
     ways: z.array(waySchema).optional(),
     /** How tall it stands for its drop shadow, a share of its footprint's shorter side; 0 or omitted: none. */
     shadow: z.number().min(0).optional(),
+    /** Its variant's tint and the served mask it is drawn through; omitted: never tinted. */
+    tint: tintSchema.extend({ mask: text }).optional(),
 });
 
 export type PlacedBehaviour = z.infer<typeof placedBehaviourSchema>;

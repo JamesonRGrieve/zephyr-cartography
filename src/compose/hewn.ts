@@ -272,7 +272,7 @@ export function openIntoBuildings(features: readonly FeatureInput[], footprints:
             { x: x + w, y: y + h },
             { x, y: y + h },
         ];
-        return { flat: ring.flatMap((p) => [p.x, p.y]), ring: [...ring, ring[0] as Point] };
+        return { flat: ring.flatMap((p) => [p.x, p.y]), ring: [...ring, { x, y }] };
     });
     if (others.length === 0) {
         return [...features];

@@ -415,7 +415,11 @@ export function tileCreateData(tile: TileDoc): TileCreateData {
         rotation: tile.rotation,
         elevation: tile.elevation,
         // Other modules' flags beside the engine's own, which they can never replace.
-        flags: { ...tile.flags, [MODULE_ID]: { featureId: tile.featureId, ...(tile.shadow === undefined ? {} : { shadow: tile.shadow }) } },
+        // A tint is always said (null for none): an update merges flags, so one left out would keep a tint a variant dropped.
+        flags: {
+            ...tile.flags,
+            [MODULE_ID]: { featureId: tile.featureId, ...(tile.shadow === undefined ? {} : { shadow: tile.shadow }), tint: tile.tint ?? null },
+        },
         ...levelsField(tile.level, tile.seenFrom),
     };
 }

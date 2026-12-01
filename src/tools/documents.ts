@@ -12,6 +12,7 @@ import type { AreaDisplay, AreaEffect } from './area-effects';
 import type { BiomeKind } from './biome';
 import type { ForeignFlags } from './foreign-flags';
 import type { ShapeBox, ShapeStyle } from './shape';
+import type { TileTint } from './tint';
 import type { TokenDisposition } from './token';
 import type { ZoneShape } from './zone-shape';
 
@@ -185,6 +186,8 @@ export interface TileDoc {
     readonly mirror?: true;
     /** How tall it stands for its drop shadow, a share of its shorter side; omitted: it casts none. */
     readonly shadow?: number;
+    /** How its image is recoloured through its tint mask, written to its module flag; omitted: drawn as it is. */
+    readonly tint?: TileTint;
     /** Other modules' flags on it (a terminal's menu), written beside the engine's own. */
     readonly flags?: ForeignFlags;
 }

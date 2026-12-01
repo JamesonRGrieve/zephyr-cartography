@@ -444,3 +444,47 @@ describe('CartographyController stamps', () => {
         expect(d.tileUpdates[0]?.[0]?.tile).toMatchObject({ x: 100, y: 0 });
     });
 });
+
+describe('CartographyController stamp tints', () => {
+    const tinted = catalogStamps([
+        {
+            id: 'crystal',
+            name: 'Crystal Cluster',
+            category: 'Nature',
+            scale: 'interior',
+            perspective: 'top-down',
+            tint: { palette: ['#4aa8ff'] },
+            variants: [
+                { state: 'bright', image: 'crystal.png', tintMask: 'crystal.mask.png', width: 100, height: 100 },
+                { state: 'dead', image: 'dead.png', width: 100, height: 100, tint: null },
+            ],
+        },
+    ]);
+
+    it('colours a tinted stamp as the GM picks, as an undo step, and gives it back its palette’s pick', async () => {
+        const { c } = makeHarness(tinted);
+        c.grid = { size: 100, originX: 0, originY: 0 };
+        await c.placeStamp({ stamp: 'pack:crystal', x: 50, y: 50 });
+        const colour = (): string | null | undefined => {
+            const f = c.getFeature('p1');
+            return f?.type === 'stamp' ? f.tintColour : undefined;
+        };
+        expect(await c.setStampTint('p1', '#ff0000')).toBe(true);
+        expect(colour()).toBe('#ff0000');
+        // Already so: nothing to do.
+        expect(await c.setStampTint('p1', '#ff0000')).toBe(false);
+        await c.undo();
+        expect(colour()).toBeNull();
+        expect(await c.setStampTint('p1', '#00ff00')).toBe(true);
+        expect(await c.setStampTint('p1', null)).toBe(true);
+        expect(colour()).toBeNull();
+    });
+
+    it('refuses a colour for a stamp shown in a variant with no tint, or for no stamp', async () => {
+        const { c } = makeHarness(tinted);
+        c.grid = { size: 100, originX: 0, originY: 0 };
+        await c.placeStamp({ stamp: 'pack:crystal', x: 50, y: 50, variant: 1 });
+        expect(await c.setStampTint('p1', '#ff0000')).toBe(false);
+        expect(await c.setStampTint('nothing', '#ff0000')).toBe(false);
+    });
+});

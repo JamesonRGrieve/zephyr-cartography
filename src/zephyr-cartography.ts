@@ -47,6 +47,7 @@ import { registerSubmapRuntime } from './foundry/submap-runtime';
 import { registerSwitchDoorControl } from './foundry/switch-door-control';
 import { createSwitchLinker, type SwitchLinker } from './foundry/switch-linker';
 import { createTerrainLayer } from './foundry/terrain-layer';
+import { followTints } from './foundry/tint-texture';
 import { followTokens } from './foundry/token-runtime';
 import { tokenCreateData } from './foundry/tokens';
 import { registerZoneRuntime } from './foundry/zone-runtime';
@@ -121,6 +122,7 @@ followPileStates(() => state?.controller ?? null);
 followNoteReveals(() => state?.controller ?? null);
 followTokens(() => state?.controller ?? null);
 followShadows();
+followTints();
 
 registerAdvisorSettings();
 const generator = registerGeneratorRuntime(() => state?.controller ?? null, materials.forNewRooms, packs.stamps, packs.settled);

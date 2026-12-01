@@ -15,6 +15,7 @@ import { boxCorners, boxPoint, type OrientedRectangle } from '../geometry/rectan
 import type { Point } from '../geometry/spline';
 import { type CatalogStamp, clampVariantIndex, computeTilePlacement, effectiveProperties, resolveVariant } from '../stamps/catalog';
 import { type PlacedBehaviour, placedBehaviourSchema } from '../stamps/schema';
+import { parseCssHex } from './colour';
 import type { DoorState } from './documents';
 import { NEW_FEATURE, parseFeatureCommon, type FeatureCommon } from './feature-common';
 import { type ForeignFlags, NO_FLAGS, parseForeignFlags } from './foreign-flags';
@@ -55,6 +56,8 @@ export interface StampPlacement {
     readonly flags?: ForeignFlags;
     /** Armed as a trap whatever its pack says: hidden from players, the game paused the first time a token moves onto it. */
     readonly trap?: boolean;
+    /** The `#rrggbb` its tinted part takes, whatever its palette would pick (a tint mask's stamps only). */
+    readonly tintColour?: string;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -101,6 +104,8 @@ export interface StampFeature extends FeatureCommon {
     readonly flags: ForeignFlags;
     /** Armed as a trap by its placement, whatever its pack says; kept armed through variant changes. */
     readonly trapped: boolean;
+    /** The `#rrggbb` the GM chose for its tinted part, or null for its palette's seeded pick (`tools/tint.ts`). */
+    readonly tintColour: string | null;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -156,7 +161,14 @@ export function behaviourOf(stamp: CatalogStamp, index: number): PlacedBehaviour
         trap,
         ways: [...props.ways],
         ...(shadow > 0 ? { shadow } : {}),
+        ...tintOf(stamp, variant),
     };
+}
+
+/** A variant's tint and the mask it is drawn through; nothing without a mask, or where the variant says `tint: null`. */
+function tintOf(stamp: CatalogStamp, variant: ReturnType<typeof resolveVariant>): Pick<PlacedBehaviour, 'tint'> {
+    const tint = variant.tint === undefined ? stamp.tint : variant.tint;
+    return tint === undefined || tint === null || variant.tintMask === undefined ? {} : { tint: { ...tint, mask: variant.tintMask } };
 }
 
 /** How tall a stamp stands for its drop shadow: its pack's own word (null: flat), else as its role and tags say. */
@@ -190,6 +202,17 @@ function readsOf(v: unknown): string | null {
 /** The same stamp with `reads` for players to read on hover, or nothing to read. */
 export function withStampReads(stamp: StampFeature, reads: string | null): StampFeature {
     return { ...stamp, reads: readsOf(reads) };
+}
+
+/** A `#rrggbb` colour, or null for anything else. */
+// eslint-disable-next-line no-restricted-syntax -- boundary: a persisted or asked-for colour, validated here
+function tintColourOf(v: unknown): string | null {
+    return typeof v === 'string' && parseCssHex(v) !== null ? v.toLowerCase() : null;
+}
+
+/** The same stamp with its tinted part in `colour`, or back to its palette's pick (null). */
+export function withTintColour(stamp: StampFeature, colour: string | null): StampFeature {
+    return { ...stamp, tintColour: tintColourOf(colour) };
 }
 
 /** The same stamp with its reading hidden from players, or revealed. */
@@ -253,6 +276,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         secretDoor: placement.secretDoor === true,
         flags: placement.flags ?? NO_FLAGS,
         trapped: placement.trap === true,
+        tintColour: tintColourOf(placement.tintColour),
         ...NEW_FEATURE,
     };
 }
@@ -384,6 +408,7 @@ export function parseStamp(v: unknown): StampFeature | null {
         secretDoor: v['secretDoor'] === true,
         flags: parseForeignFlags(v['flags']),
         trapped: v['trapped'] === true,
+        tintColour: tintColourOf(v['tintColour']),
         ...parseFeatureCommon(v),
     };
 }

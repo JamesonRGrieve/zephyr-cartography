@@ -195,14 +195,17 @@ describe('tileCreateData', () => {
             elevation: 5,
             // Shown, said outright: an update in place clears a hidden it leaves behind (a trap sprung).
             hidden: false,
-            flags: { 'zephyr-cartography': { featureId: 'f1' } },
+            // A tint is always said, null for none, so an update clears one a variant dropped.
+            flags: { 'zephyr-cartography': { featureId: 'f1', tint: null } },
             levels: ['L1'],
         });
         // Shown on the levels that see its own as well.
         const seen = { name: 'Lamp', src: 'a.png', x: 10, y: 20, width: 30, height: 40, rotation: 0, elevation: 0, level: 'L1', featureId: 'f1' };
         expect(tileCreateData({ ...seen, seenFrom: ['L2'] }).levels).toEqual(['L1', 'L2']);
         // A piece that stands carries how tall in its flag, for its drop shadow.
-        expect(tileCreateData({ ...seen, shadow: 0.6 }).flags).toEqual({ 'zephyr-cartography': { featureId: 'f1', shadow: 0.6 } });
+        expect(tileCreateData({ ...seen, shadow: 0.6 }).flags).toEqual({ 'zephyr-cartography': { featureId: 'f1', shadow: 0.6, tint: null } });
+        const tint = { mask: 'm.png', colour: '#4aa8ff', hue: 2, saturation: 0, lightness: 0 };
+        expect(tileCreateData({ ...seen, tint }).flags).toEqual({ 'zephyr-cartography': { featureId: 'f1', tint } });
     });
 });
 

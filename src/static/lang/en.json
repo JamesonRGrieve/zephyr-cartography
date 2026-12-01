@@ -433,7 +433,9 @@
             "CardHint": "Click to select for placing, double-click to place at the view centre, or drag onto the canvas."
         },
         "Hud": {
-            "Variant": "Variant: {state}"
+            "Variant": "Variant: {state}",
+            "Tint": "Colour",
+            "TintReset": "Back to its own colour"
         },
         "Notifications": {
             "PackInvalid": "Stamp pack {module} failed validation ({count} issues); see the console.",

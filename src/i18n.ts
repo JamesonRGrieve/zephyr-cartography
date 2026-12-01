@@ -416,6 +416,8 @@ export const I18N = {
     },
     hud: {
         variant: key('Hud.Variant'),
+        tint: key('Hud.Tint'),
+        tintReset: key('Hud.TintReset'),
     },
     notifications: {
         packInvalid: key('Notifications.PackInvalid'),

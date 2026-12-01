@@ -219,6 +219,19 @@
     opacity: 1;
 }
 
+/* A tinted stamp's colour (its HUD's left column): the colour input and the way back to its palette's pick. */
+.placeable-hud .zephyr-cartography-hud-tint {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: all;
+}
+
+.placeable-hud .zephyr-cartography-hud-tint input[type='color'] {
+    padding: 2px;
+    cursor: pointer;
+}
+
 .zephyr-cartography-hud-variants [aria-pressed='true'],
 .zc-paint-swatch[aria-pressed='true'] {
     outline: 2px solid var(--color-border-highlight, #ff6400);

@@ -80,7 +80,16 @@ import {
     stackChannelFor,
 } from '../tools/splat';
 import { stackedElevation } from '../tools/stacking';
-import { makeStamp, stampCentre, withReadsHidden, withStampFrame, withStampVariant, type StampFeature, type StampPlacement } from '../tools/stamp';
+import {
+    makeStamp,
+    stampCentre,
+    withReadsHidden,
+    withStampFrame,
+    withStampVariant,
+    withTintColour,
+    type StampFeature,
+    type StampPlacement,
+} from '../tools/stamp';
 import { DEFAULT_BRUSH_RADIUS, makeStroke } from '../tools/stroke';
 import { DEFAULT_TRAVEL, exitRegion, exitSquare, type SceneFrame, type SubmapLink } from '../tools/submap';
 import { sameTarget, type SwitchTarget, toggleTarget } from '../tools/switch-targets';
@@ -1040,6 +1049,24 @@ export class CartographyController {
         // The pile's state is the game's, followed as it changes: never a GM's undo step, or undoing a composed map would
         // undo the look its chests took on instead.
         return this.switchVariant(feature.id, index, false);
+    }
+
+    /**
+     * Colour a placed stamp's tinted part `colour` (`#rrggbb`), or give it back
+     * its palette's seeded pick (null), as an undo step. False when it is not a
+     * stamp, its variant has no tint, or it already stands so.
+     */
+    async setStampTint(id: string, colour: string | null): Promise<boolean> {
+        const feature = this.getFeature(id);
+        if (feature?.type !== 'stamp' || feature.behaviour.tint === undefined) {
+            return false;
+        }
+        const next = withTintColour(feature, colour);
+        if (next.tintColour === feature.tintColour) {
+            return false;
+        }
+        await this.replaceFeature(id, next);
+        return true;
     }
 
     /** Step a placed stamp to its next (or previous) variant, wrapping. */

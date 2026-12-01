@@ -14,11 +14,12 @@
  */
 import { MODULE_ID } from '../module-id';
 import { DEFAULT_SUN, parseSun, type Sun, shadowOpacity, shadowShift } from '../tools/sun';
+import type { TileTint } from '../tools/tint';
 
 declare global {
     interface FlagConfig {
-        /** A placed tile's marks: the feature it belongs to, and how tall it stands for its drop shadow. */
-        Tile: { 'zephyr-cartography': { featureId?: string; shadow?: number } };
+        /** A placed tile's marks: the feature it belongs to, how tall it stands for its drop shadow, and its tint. */
+        Tile: { 'zephyr-cartography': { featureId?: string; shadow?: number; tint?: TileTint | null } };
     }
 }
 

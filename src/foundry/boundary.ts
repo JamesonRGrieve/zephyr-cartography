@@ -4,6 +4,7 @@
  * Foundry `Scene` satisfies {@link FoundryScene} structurally; the entry seam is
  * the single place that adapts the live document to this shape.
  */
+import type { TileTint } from '../tools/tint';
 
 /** Native Level membership (absent means every level). */
 interface OnLevels {
@@ -97,8 +98,8 @@ export interface TileCreateData extends OnLevels {
     readonly elevation: number;
     /** Its place in the draw order among tiles at its elevation: higher draws above. */
     readonly sort?: number;
-    /** The module's marks: the feature it belongs to, and how tall it stands for its drop shadow where it casts one. */
-    readonly flags: Readonly<Record<string, { readonly featureId: string; readonly shadow?: number }>>;
+    /** The module's marks: the feature it belongs to, how tall it stands for its drop shadow where it casts one, and its tint (null: none). */
+    readonly flags: Readonly<Record<string, { readonly featureId: string; readonly shadow?: number; readonly tint?: TileTint | null }>>;
     // The pack's tile behaviour. Undefined keys are dropped on the way to Foundry, which then applies its defaults.
     readonly alpha?: number | undefined;
     readonly hidden?: boolean | undefined;

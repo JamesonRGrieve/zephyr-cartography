@@ -29,6 +29,7 @@ import {
     type TextureResolver,
     type TextureSetRef,
 } from '../tools/texture';
+import { tileTint } from '../tools/tint';
 import type { BrowserLabels } from '../ui/stamp-browser-view';
 import { format, localize } from './localize';
 import { fetchPacks } from './packs';
@@ -60,6 +61,45 @@ function hudScreenScale(): number {
 
 function fitHudVariants(bar: HTMLElement): void {
     bar.style.setProperty('--zc-hud-scale', String(hudScreenScale()));
+}
+
+const HUD_TINT_CLASS = `${MODULE_ID}-hud-tint`;
+
+/** What a tint control shows where the piece keeps its own colour: white, which reads as none. */
+const NO_TINT = '#ffffff';
+
+/**
+ * A tinted stamp's colour control: a labelled colour input (its colour now,
+ * the GM's pick or its palette's), and a button giving it back its palette's
+ * own pick. Built from nodes, as every view is.
+ */
+function tintControl(colour: string | null, choose: (colour: string | null) => void): HTMLElement {
+    const row = document.createElement('div');
+    row.className = HUD_TINT_CLASS;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.className = 'control-icon';
+    input.value = colour ?? NO_TINT;
+    input.setAttribute('aria-label', localize(I18N.hud.tint));
+    input.title = localize(I18N.hud.tint);
+    input.addEventListener('change', () => {
+        choose(input.value);
+    });
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'control-icon';
+    reset.setAttribute('aria-label', localize(I18N.hud.tintReset));
+    reset.title = localize(I18N.hud.tintReset);
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid fa-rotate-left';
+    icon.setAttribute('aria-hidden', 'true');
+    reset.append(icon);
+    reset.addEventListener('click', (clickEvent) => {
+        clickEvent.preventDefault();
+        choose(null);
+    });
+    row.append(input, reset);
+    return row;
 }
 
 /** How long to wait for a tile's redraw before giving up on it (a tile deleted meanwhile is never drawn). */
@@ -367,6 +407,23 @@ export function registerPackRuntime(controller: () => CartographyController | nu
             bar.append(button);
         });
         column.append(bar);
+    });
+
+    // A tinted stamp's colour, chosen on its HUD: a colour input and a way back to its palette's own pick.
+    Hooks.on('renderTileHUD', (hud, html) => {
+        const active = controller();
+        const tile = hud.document;
+        const featureId = tile && active ? tileOwner(active, tile) : null;
+        const feature = featureId !== null && active ? active.getFeature(featureId) : null;
+        const column = html.querySelector('.col.left');
+        if (!active || feature?.type !== 'stamp' || feature.behaviour.tint === undefined || !column) {
+            return;
+        }
+        column.append(
+            tintControl(feature.tintColour ?? tileTint(feature.behaviour.tint, feature.id, null)?.colour ?? null, (colour) => {
+                void active.setStampTint(feature.id, colour);
+            }),
+        );
     });
 
     // Zooming rescales the open HUD; the variant picker keeps its size on screen.
