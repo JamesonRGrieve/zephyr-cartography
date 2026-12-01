@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../generate/random';
 import { pointInPolygon } from '../geometry/hit';
-import { hewnFeatures, joinNetworks } from './hewn';
+import { hewnFeatures, joinNetworks, openIntoBuildings } from './hewn';
 import type { HewnIntent } from './intent';
 
 const MAP = { width: 30, height: 20 };
@@ -253,5 +253,27 @@ describe('networks on one level', () => {
         expect(joinNetworks([a, b])).toEqual([...a, ...b]);
         const elsewhere = hewnFeatures(dig, MAP, seededRandom(5), { level: 'other' });
         expect(joinNetworks([cut(office), elsewhere])).toEqual([...cut(office), ...elsewhere]);
+    });
+
+    it("stops a cut at a building's walls: nothing of it is walled inside the footprint", () => {
+        // The Kingsbarrow's arrival passage (operator 2026-11-30) ran on through the ossuary's doorway and walled a loop
+        // in the room. A building from x 18 stands across the dig's far end.
+        const building = { x: 18, y: 5, w: 12, h: 10 };
+        const before = cut(dig);
+        const [room] = openIntoBuildings(before, [building], 'below');
+        if (room?.type !== 'room') {
+            throw new Error('no room');
+        }
+        const inside = (p: { x: number; y: number }): boolean =>
+            p.x > building.x + 0.15 && p.x < building.x + building.w && p.y > building.y && p.y < building.y + building.h;
+        const opened = new Set((room.doors ?? []).map((d) => d.segment));
+        const walled = room.points.flatMap((a, i) => {
+            const b = room.points[(i + 1) % room.points.length];
+            return b && !opened.has(i) ? [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }] : [];
+        });
+        expect(walled.filter(inside)).toEqual([]);
+        // Out in the rock the walls stay, and another level's cut is left as it was.
+        expect(walled.some((p) => p.x < building.x - 1)).toBe(true);
+        expect(openIntoBuildings(before, [building], 'other')).toEqual(before);
     });
 });

@@ -11,7 +11,7 @@
  * running past the map's edge open off it.
  * Seeded and pure.
  */
-import { outlineRoomSpec, type RoomBuild } from '../generate/floor-plan';
+import { outlineRoomSpec, type Rect, type RoomBuild } from '../generate/floor-plan';
 import type { Random } from '../generate/random';
 import type { SceneSpecInput } from '../generate/spec';
 import { distanceToPolyline, pointInPolygon } from '../geometry/hit';
@@ -257,6 +257,27 @@ export function joinNetworks(networks: readonly (readonly FeatureInput[])[]): Fe
             return others.length === 0 ? feature : openInto(feature, others);
         }),
     );
+}
+
+/**
+ * Open the walls of rooms cut on `level` where they run inside a building's footprint (operator 2026-11-30, the
+ * Kingsbarrow: the caves' passage into the ossuary ran on through its doorway and walled a loop inside the room, which
+ * the operator cut away by hand). The building stands on its own walls; the cut meets them and stops.
+ */
+export function openIntoBuildings(features: readonly FeatureInput[], footprints: readonly Rect[], level: string | undefined): FeatureInput[] {
+    const others = footprints.map(({ x, y, w, h }) => {
+        const ring = [
+            { x, y },
+            { x: x + w, y },
+            { x: x + w, y: y + h },
+            { x, y: y + h },
+        ];
+        return { flat: ring.flatMap((p) => [p.x, p.y]), ring: [...ring, ring[0] as Point] };
+    });
+    if (others.length === 0) {
+        return [...features];
+    }
+    return features.map((feature) => (feature.type === 'room' && feature.level === level ? openInto(feature, others) : feature));
 }
 
 function openInto(room: RoomFeature, others: readonly { readonly flat: readonly number[]; readonly ring: readonly Point[] }[]): RoomFeature {
