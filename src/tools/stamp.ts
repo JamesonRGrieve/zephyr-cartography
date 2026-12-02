@@ -54,7 +54,7 @@ export interface StampPlacement {
     readonly doorState?: DoorState;
     /** Other modules' flags, written onto every document it generates (a door's lock and tests, a terminal's menu). */
     readonly flags?: ForeignFlags;
-    /** Armed as a trap whatever its pack says: hidden from players, the game paused the first time a token moves onto it. */
+    /** Armed as a trap whatever its pack says: hidden from players, a card whispered to the GMs the first time a token moves onto it. */
     readonly trap?: boolean;
     /** The `#rrggbb` its tinted part takes, whatever its palette would pick (a tint mask's stamps only). */
     readonly tintColour?: string;

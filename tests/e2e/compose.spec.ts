@@ -128,16 +128,36 @@ test('a two-storey building: native levels, outer walls stacked on the same peri
         const levels = (scene?.levels.contents ?? []).map((l) => ({ id: l.id, name: l.name }));
         const box = { x0: house.x * grid, y0: house.y * grid, x1: (house.x + house.w) * grid, y1: (house.y + house.h) * grid };
         const near = (a: number, b: number): boolean => Math.abs(a - b) < 1;
-        /** Wall length lying on the footprint's outline, on each level. */
+        /**
+         * Length of the footprint's outline covered by wall, on each level: overlaps counted once, as a door's wall runs a
+         * quarter square past its art over the cut wall's ends (no slit beside a locked door).
+         */
         const perimeter = Object.fromEntries(
             levels.map((level) => {
-                const walled = (scene?.walls.contents ?? [])
-                    .filter((w) => [...w.levels].includes(level.id))
-                    .reduce((sum, w) => {
-                        const [ax = 0, ay = 0, bx = 0, by = 0] = w.c;
-                        const onEdge = (near(ax, bx) && (near(ax, box.x0) || near(ax, box.x1))) || (near(ay, by) && (near(ay, box.y0) || near(ay, box.y1)));
-                        return onEdge ? sum + Math.hypot(bx - ax, by - ay) : sum;
-                    }, 0);
+                const spans = new Map<string, [number, number][]>();
+                for (const w of scene?.walls.contents ?? []) {
+                    if (![...w.levels].includes(level.id)) {
+                        continue;
+                    }
+                    const [ax = 0, ay = 0, bx = 0, by = 0] = w.c;
+                    const edge =
+                        near(ax, bx) && (near(ax, box.x0) || near(ax, box.x1))
+                            ? { key: `x${String(Math.round(ax))}`, from: Math.max(box.y0, Math.min(ay, by)), to: Math.min(box.y1, Math.max(ay, by)) }
+                            : near(ay, by) && (near(ay, box.y0) || near(ay, box.y1))
+                            ? { key: `y${String(Math.round(ay))}`, from: Math.max(box.x0, Math.min(ax, bx)), to: Math.min(box.x1, Math.max(ax, bx)) }
+                            : null;
+                    if (edge) {
+                        spans.set(edge.key, [...(spans.get(edge.key) ?? []), [edge.from, edge.to]]);
+                    }
+                }
+                let walled = 0;
+                for (const list of spans.values()) {
+                    let end = -Infinity;
+                    for (const [from, to] of list.sort((a, b) => a[0] - b[0])) {
+                        walled += Math.max(0, to - Math.max(from, end));
+                        end = Math.max(end, to);
+                    }
+                }
                 return [level.name, Math.round(walled)];
             }),
         );
