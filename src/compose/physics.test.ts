@@ -68,6 +68,21 @@ describe('physicsOf', () => {
         expect(physicsOf('tree', ['oak']).tile).toEqual({ occlusion: { modes: ['radial'], alpha: 0.25 } });
     });
 
+    it('hangs a chandelier or a hanging lantern over what stands beneath it, fading over a token, with no weather to keep off', () => {
+        for (const [role, tags] of [
+            ['light', ['candle', 'chandelier']],
+            ['fitting', ['chandelier']],
+            ['light', ['hanging', 'lantern']],
+        ] as const) {
+            const lit = physicsOf(role, tags);
+            expect(lit.tile).toEqual({ occlusion: { modes: ['fade'], alpha: 0.25 } });
+            expect(lit.physical).toEqual({ height: 3 });
+        }
+        // A lantern on the floor or a hanging herb rack is not a hung light.
+        expect(physicsOf('light', ['lantern']).tile).toBeUndefined();
+        expect(physicsOf('fitting', ['hanging', 'herb', 'rack']).tile).toBeUndefined();
+    });
+
     it('makes rubble and fallen timber hard going, and leaves what neither hides, bars nor slows alone', () => {
         expect(physicsOf('debris', ['rubble']).terrain).toEqual({ difficulty: { walk: 2 } });
         expect(physicsOf('log', ['fallen']).physical).toMatchObject({ cover: 0.5 });

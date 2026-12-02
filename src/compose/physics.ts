@@ -44,10 +44,20 @@ const ROOF_TAGS: readonly string[] = ['roof', 'canopy', 'awning', 'tarp'];
 /** How much of an overhead tile still shows while a token is beneath it. */
 const SHOWS_BENEATH = 0.25;
 
+/**
+ * A light hung from the ceiling: a chandelier, a candle-wheel, a hanging lantern. It hangs over what stands beneath it
+ * (2026-12-02, the Bishop's Tomb: the candle-wheel drawn on the floor hid the bier it hangs over).
+ */
+const hangsAsLight = (tags: readonly string[]): boolean => tags.includes('chandelier') || (tags.includes('hanging') && tags.includes('lantern'));
+
 /** An overhead piece that gives way to a token beneath it: a roof fades and keeps the weather off; a tree's crown cuts away round it. */
 function overheadOf(role: StampRole, tags: readonly string[]): DerivedPhysics {
     if (tags.some((tag) => ROOF_TAGS.includes(tag))) {
         return { physical: { height: OVERHEAD }, tile: { occlusion: { modes: ['fade'], alpha: SHOWS_BENEATH }, restrictions: { weather: true } } };
+    }
+    // Indoors: it fades over a token beneath, and has no weather to keep off.
+    if (hangsAsLight(tags)) {
+        return { physical: { height: OVERHEAD }, tile: { occlusion: { modes: ['fade'], alpha: SHOWS_BENEATH } } };
     }
     if (role === 'tree') {
         return { physical: { height: OVERHEAD }, tile: { occlusion: { modes: ['radial'], alpha: SHOWS_BENEATH } } };
