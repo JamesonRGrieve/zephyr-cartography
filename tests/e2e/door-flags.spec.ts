@@ -54,8 +54,8 @@ test('a piece asked to be a trap is hidden from players over a region that pause
             features: [{ type: 'stamp', stamp: 'zc-e2e-pack:door', x: 400, y: 300, trap: true }],
         });
         const tile = canvas?.scene?.tiles.contents[0];
-        const region = canvas?.scene?.regions.contents.find((r) => r.behaviors.contents.some((b) => b.type === 'pauseGame'));
-        return { hidden: tile?.hidden, paused: region !== undefined };
+        const region = canvas?.scene?.regions.contents.find((r) => r.behaviors.contents.some((b) => b.type === 'zephyr-cartography.trapAlert'));
+        return { hidden: tile?.hidden, armed: region !== undefined };
     });
-    expect(trap).toEqual({ hidden: true, paused: true });
+    expect(trap).toEqual({ hidden: true, armed: true });
 });

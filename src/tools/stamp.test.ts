@@ -11,6 +11,7 @@ import {
     makeStamp,
     parseStamp,
     stampCorners,
+    squareDistance,
     stampPoint,
     withReadsHidden,
     withStampFrame,
@@ -435,12 +436,16 @@ describe('a mirrored stamp', () => {
         expect(planDocuments(stampOf(lamp)).lights[0]).not.toHaveProperty('flags');
     });
 
-    it('arms a piece asked to be a trap, whatever its pack says: hidden, a region pausing the game, kept through a variant change', () => {
-        const trap = stampOf(lamp, { trap: true });
+    it('arms a piece asked to be a trap, whatever its pack says: hidden, a region carding the GM, kept through a variant change', () => {
+        const trap = stampOf(lamp, { trap: true, trapNote: 'Dodge (-10) or 1d10 I.' });
         expect(trap).toMatchObject({ trapped: true, behaviour: { trap: true, tile: { hidden: true } } });
         const plan = planDocuments(trap);
         expect(plan.tiles[0]?.look?.hidden).toBe(true);
-        expect(plan.regions.find((r) => r.label.kind === 'stamp-trap')?.effects).toEqual([{ kind: 'pause', once: true }]);
+        const region = plan.regions.find((r) => r.label.kind === 'stamp-trap');
+        // A card to the GM, never the game paused (operator 2026-12-01).
+        expect(region?.behaviour).toEqual({ kind: 'trap', name: 'Lamp', note: 'Dodge (-10) or 1d10 I.' });
+        expect(region?.effects).toBeUndefined();
+        expect(parseStamp(JSON.parse(JSON.stringify(trap)))?.trapNote).toBe('Dodge (-10) or 1d10 I.');
         expect(lamp && withStampVariant(trap, lamp, 1, 50)).toMatchObject({ trapped: true, behaviour: { trap: true } });
         expect(parseStamp(JSON.parse(JSON.stringify(trap)))?.trapped).toBe(true);
         expect(stampOf(lamp)).toMatchObject({ trapped: false, behaviour: { trap: false } });
@@ -576,6 +581,14 @@ describe('parseStamp', () => {
         expect(parseStamp({ ...s, width: 0 })).toBeNull();
         expect(parseStamp({ ...s, points: [] })).toBeNull();
         expect(parseStamp({ ...s, type: 'room' })).toBeNull();
+    });
+});
+
+describe('squareDistance', () => {
+    it('is the art’s square at its true size: 1.524 m for 5 ft art on a 66 px, 1 m grid', () => {
+        const placed = { ...stampOf(lamp), gridSize: 100.58 };
+        expect(squareDistance(placed, 66, 1)).toBeCloseTo(1.524, 3);
+        expect(squareDistance(placed, 0, 1)).toBe(1);
     });
 });
 

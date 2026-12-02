@@ -2524,8 +2524,13 @@
                                 "description": "Other modules' and systems' flags, `{ scope: { key: value } }`, written onto every document the piece generates: its tile, its walls (a door's lock and the tests that open it, a terminal's menu). The engine never reads them. Never this module's own scope."
                             },
                             "trap": {
-                                "description": "Armed as a trap whatever its pack says: hidden from players, the game paused the first time a token moves onto it.",
+                                "description": "Armed as a trap whatever its pack says: hidden from players, a card whispered to the GM the first time a token moves onto it.",
                                 "type": "boolean"
+                            },
+                            "trapNote": {
+                                "description": "What the GM's card says when the trap is set off: what it does and the test to call for.",
+                                "type": "string",
+                                "minLength": 1
                             },
                             "level": {
                                 "description": "Key of an entry in `levels`. Omitted: the feature shows on every level.",

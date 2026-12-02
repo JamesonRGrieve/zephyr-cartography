@@ -39,7 +39,7 @@ import { roomDoorLook, roomLight, roomWalls, type RoomDoor, type RoomFeature } f
 import { shapeBox, shapeDrawn, type ShapeFeature } from './shape';
 import { customSpawn, spawnOf } from './spawn';
 import { stableId } from './stable-id';
-import { stampCentre, stampCorners, stampDoorAxis, stampPoint, type StampFeature } from './stamp';
+import { squareDistance, stampCentre, stampCorners, stampDoorAxis, stampPoint, type StampFeature } from './stamp';
 import type { StrokeFeature } from './stroke';
 import { SWITCH_BLOCKS } from './switches';
 import { type Costed, movementCostOf, NORMAL_COST } from './terrain-cost';
@@ -70,6 +70,8 @@ export interface PlanContext {
     readonly terrainRegions: boolean;
     /** Scene distance units per grid square, turning stamp heights (grid units) into elevations; 0: unknown. */
     readonly gridDistance: number;
+    /** Scene px per grid square, so a stamp's heights are its art's squares at their true size; 0 or omitted: unknown. */
+    readonly gridSize?: number;
 }
 
 const NO_CONTEXT: PlanContext = { features: [], levels: [], terrainRegions: false, gridDistance: 0 };
@@ -121,13 +123,13 @@ function shapeWalls(shape: ShapeFeature, floor: Floor): WallDoc[] {
  * cuts round a tile only over a token below its elevation, so a tile that
  * gives way to tokens must hang above them; anything else lies at its base.
  */
-function overhead(stamp: StampFeature, gridDistance: number): number {
+function overhead(stamp: StampFeature, context: Pick<PlanContext, 'gridDistance' | 'gridSize'>): number {
     const modes = stamp.behaviour.tile?.occlusion?.modes ?? [];
-    return modes.length === 0 ? 0 : (stamp.behaviour.physical?.height ?? 0) * gridDistance;
+    return modes.length === 0 ? 0 : (stamp.behaviour.physical?.height ?? 0) * squareDistance(stamp, context.gridSize ?? 0, context.gridDistance);
 }
 
 /** A stamp's own tile, as its unrotated top-left, rotated about its centre (the boundary anchors it for v14). */
-function stampTile(stamp: StampFeature, floor: Floor, context: { readonly levels: readonly Level[]; readonly gridDistance: number }): TileDoc {
+function stampTile(stamp: StampFeature, floor: Floor, context: Pick<PlanContext, 'levels' | 'gridDistance' | 'gridSize'>): TileDoc {
     const c = stampCentre(stamp);
     // Foundry draws a tile only on its own levels: it shows too on those that see its level below them.
     const own = floor.level;
@@ -140,7 +142,7 @@ function stampTile(stamp: StampFeature, floor: Floor, context: { readonly levels
         width: stamp.width,
         height: stamp.height,
         rotation: stamp.rotation,
-        elevation: floor.elevation + stamp.elevation + overhead(stamp, context.gridDistance),
+        elevation: floor.elevation + stamp.elevation + overhead(stamp, context),
         level: floor.level,
         ...(seenFrom.length > 0 ? { seenFrom } : {}),
         featureId: stamp.id,
@@ -489,8 +491,10 @@ function stampHazardRegion(stamp: StampFeature, levels: readonly Level[]): Regio
 
 /**
  * An armed trap (a pressure plate, a spike pit): a region over its footprint
- * that pauses the game the first time a token moves in, for the GM to spring
- * it; its tile is hidden from players until then (see `behaviourOf`).
+ * that whispers the GMs a card the first time a token moves in, naming it, who
+ * set it off, where, and what it does, for the GM to spring it (operator
+ * 2026-12-01: a GM-only card, never the game paused); its tile is hidden from
+ * players until then (see `behaviourOf`).
  */
 function stampTrapRegion(stamp: StampFeature, levels: readonly Level[]): RegionDoc | null {
     if (stamp.behaviour.trap !== true) {
@@ -503,8 +507,7 @@ function stampTrapRegion(stamp: StampFeature, levels: readonly Level[]): RegionD
         ...levelBand(stamp, levels),
         level: stamp.level,
         spans: [],
-        behaviour: null,
-        effects: [{ kind: 'pause', once: true }],
+        behaviour: { kind: 'trap', name: stamp.name, note: stamp.trapNote },
     };
 }
 
@@ -567,14 +570,14 @@ function stampCoverWalls(stamp: StampFeature, floor: Floor): WallDoc[] {
  * band, putting a roof at the level's ceiling. A stamp with neither has no
  * band to put a surface on, and gets none.
  */
-function stampSurfaceRegion(stamp: StampFeature, levels: readonly Level[], gridDistance: number, floor: Floor): RegionDoc | null {
+function stampSurfaceRegion(stamp: StampFeature, levels: readonly Level[], perSquare: number, floor: Floor): RegionDoc | null {
     const surface = stamp.behaviour.surface;
     if (!surface) {
         return null;
     }
     const height = stamp.behaviour.physical?.height;
     const base = floor.elevation + stamp.elevation;
-    const band = height !== undefined && gridDistance > 0 ? { bottom: base, top: base + height * gridDistance } : levelBand(stamp, levels);
+    const band = height !== undefined && perSquare > 0 ? { bottom: base, top: base + height * perSquare } : levelBand(stamp, levels);
     if (band.bottom === null || band.top === null) {
         return null;
     }
@@ -634,7 +637,7 @@ function stampPlan(stamp: StampFeature, context: PlanContext): DocumentPlan {
                 stampTerrainRegion(stamp, context.levels),
                 stampHazardRegion(stamp, context.levels),
                 stampTrapRegion(stamp, context.levels),
-                stampSurfaceRegion(stamp, context.levels, context.gridDistance, floor),
+                stampSurfaceRegion(stamp, context.levels, squareDistance(stamp, context.gridSize ?? 0, context.gridDistance), floor),
             ].filter((r): r is RegionDoc => r !== null),
         ].map((region) => withForeignFlags(region, stamp)),
         sounds: sound ? [sound] : [],

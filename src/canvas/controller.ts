@@ -11,6 +11,7 @@ import { nearestVertex } from '../geometry/hit';
 import { RIBBON_SAMPLES } from '../geometry/ribbon';
 import { snapToGrid, type Grid } from '../geometry/snap';
 import type { Handle, Point } from '../geometry/spline';
+import { squarePx } from '../geometry/units';
 import { centroid, nearestSegment } from '../geometry/wall';
 import { type CatalogStamp, cycleVariantIndex, effectiveProperties } from '../stamps/catalog';
 import { storedDisplay, storedEffects } from '../tools/area-effects';
@@ -385,6 +386,8 @@ export class CartographyController {
      * heights unknown.
      */
     gridDistance = 0;
+    /** The unit of `gridDistance` (`m`, `ft`, …); blank where the scene names none, and art keeps the scene's square. */
+    gridUnits = '';
 
     private readonly renderer: FeatureRenderer;
     private readonly splatStore: SplatStore;
@@ -538,7 +541,7 @@ export class CartographyController {
 
     /** What plans read besides the feature: the scene's features (by default the live ones), levels and options. */
     private planContext(features: readonly Feature[] = this.features): PlanContext {
-        return { features, levels: this.levelList, terrainRegions: this.terrainRegions, gridDistance: this.gridDistance };
+        return { features, levels: this.levelList, terrainRegions: this.terrainRegions, gridDistance: this.gridDistance, gridSize: this.grid?.size ?? 0 };
     }
 
     /** Whether terrain is mirrored as Scene Regions. */
@@ -744,9 +747,13 @@ export class CartographyController {
         return { ...stamp, silhouette: await this.silhouettes.trace(stamp.src) };
     }
 
-    /** Scene px per grid square for stamp footprints; a gridless scene uses the pack's own reference grid. */
+    /**
+     * Scene px across the square a stamp's art was drawn at, so it stands at its true size whatever the grid (operator
+     * 2026-12-01: battle maps at 1 m a square, the art downscaled to fit): 5 ft art is 100 px on a 66 px, 1 m grid. A
+     * grid whose units cannot be measured keeps the scene's square; a gridless scene uses the pack's own reference grid.
+     */
     private stampGrid(stamp: CatalogStamp): number {
-        return this.grid?.size ?? stamp.referenceGridSize;
+        return this.grid ? squarePx(this.grid.size, { distance: this.gridDistance, units: this.gridUnits }, stamp.referenceSquare) : stamp.referenceGridSize;
     }
 
     /** Place a catalog stamp; returns the new feature id, or null if the stamp is not in any loaded pack. */
@@ -770,7 +777,7 @@ export class CartographyController {
             const listed = this.catalog.get(f.stamp);
             return listed !== null && isSurface(listed.role, listed.tags);
         };
-        const elevation = stackedElevation(stamp, stamps, surface, this.gridDistance);
+        const elevation = stackedElevation(stamp, stamps, surface, this.gridDistance, this.grid?.size ?? 0);
         return elevation === null ? stamp : { ...stamp, elevation };
     }
 

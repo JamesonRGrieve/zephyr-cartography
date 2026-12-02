@@ -308,6 +308,32 @@ describe('CartographyController stacked stamps', () => {
         const held = await c.placeStamp({ stamp: 'pack:tankard', x: 440, y: 500, elevation: 0 });
         expect(elevationOf(held)).toBe(0);
     });
+    it('measures a bar’s height in its art’s 5 ft squares on a 1 m grid, so the tankard stands 0.76 m up', async () => {
+        const { c } = makeHarness(furniture);
+        c.grid = { size: 66, originX: 0, originY: 0 };
+        c.gridDistance = 1;
+        c.gridUnits = 'm';
+        await c.placeStamp({ stamp: 'pack:bar', x: 500, y: 500 });
+        const onBar = await c.placeStamp({ stamp: 'pack:tankard', x: 540, y: 500 });
+        const placed = onBar === null ? null : c.getFeature(onBar);
+        expect(placed?.type === 'stamp' ? placed.elevation : undefined).toBeCloseTo(0.762, 3);
+    });
+});
+
+describe('CartographyController stamps at their true size', () => {
+    it('draws 5 ft art 5 ft across on a 1 m grid, and at the scene’s square where its units say nothing', async () => {
+        const { c, d } = makeHarness(stamps);
+        c.grid = { size: 66, originX: 0, originY: 0 };
+        c.gridDistance = 1;
+        c.gridUnits = 'm';
+        await c.placeStamp({ stamp: 'pack:door', x: 250, y: 250 });
+        expect(d.tiles.flat()[0]?.width).toBeCloseTo(100.58, 1);
+        const unmeasured = makeHarness(stamps);
+        unmeasured.c.grid = { size: 66, originX: 0, originY: 0 };
+        unmeasured.c.gridDistance = 1;
+        await unmeasured.c.placeStamp({ stamp: 'pack:door', x: 250, y: 250 });
+        expect(unmeasured.d.tiles.flat()[0]?.width).toBe(66);
+    });
 });
 
 describe('CartographyController stamps', () => {

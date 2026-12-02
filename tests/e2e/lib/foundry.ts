@@ -145,13 +145,21 @@ export interface SceneSize {
     readonly width: number;
     readonly height: number;
     readonly gridSize: number;
+    /** How far a square is, and in what; omitted, the system's default. */
+    readonly distance?: number;
+    readonly units?: string;
 }
 
 export async function freshScene(page: Page, sceneTitle: string, size: SceneSize = SCENE, id: string | null = null): Promise<void> {
     await page.evaluate(
         async ({ sceneName, scene, sceneId }) => {
             // Made under a given id where the test names one (a map whose ways other maps name by its id).
-            const data = { name: sceneName, width: scene.width, height: scene.height, padding: 0, grid: { size: scene.gridSize } };
+            const grid = {
+                size: scene.gridSize,
+                ...(scene.distance === undefined ? {} : { distance: scene.distance }),
+                ...(scene.units === undefined ? {} : { units: scene.units }),
+            };
+            const data = { name: sceneName, width: scene.width, height: scene.height, padding: 0, grid };
             const created = sceneId === null ? await Scene.create(data) : await Scene.create({ ...data, _id: sceneId }, { keepId: true });
             await created?.view();
         },

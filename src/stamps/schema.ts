@@ -849,6 +849,16 @@ export const stampPackSchema = z
         name: text,
         license: text.optional(),
         referenceGridSize: z.number().int().positive().default(100).describe('Grid size (px per square) the stamp pixel sizes were authored at.'),
+        referenceSquare: z
+            .object({
+                distance: z.number().positive().describe('How far that square is in the real world.'),
+                units: text.describe('Its unit, as a Foundry grid names one: `ft`, `m`, `km`, `mi`, `au`.'),
+            })
+            .strict()
+            .default({ distance: 5, units: 'ft' })
+            .describe(
+                'How far the square the art was drawn at is, so the art stands at its true size on any grid (a 5 ft crate on a 1 m grid). Omitted: 5 ft, Foundry’s own square.',
+            ),
         stamps: z.array(stampSchema),
         textureSets: z.array(textureSetSchema).default([]),
         ambience: ambienceSchema.default({ sounds: {}, particles: {} }),

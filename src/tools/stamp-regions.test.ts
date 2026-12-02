@@ -211,7 +211,7 @@ describe('stamp regions', () => {
         const armed = place(plate, {}, 'g');
         expect(armed.behaviour.tile).toMatchObject({ hidden: true });
         expect(regions(armed)).toEqual([
-            expect.objectContaining({ label: { kind: 'stamp-trap', name: 'Pressure Plate' }, effects: [{ kind: 'pause', once: true }] }),
+            expect.objectContaining({ label: { kind: 'stamp-trap', name: 'Pressure Plate' }, behaviour: { kind: 'trap', name: 'Pressure Plate', note: null } }),
         ]);
         const sprung = place(plate, { variant: 1 }, 'g');
         expect(sprung.behaviour.tile).toBeNull();

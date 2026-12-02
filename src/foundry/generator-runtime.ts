@@ -139,6 +139,9 @@ function problemLine(problem: ComposeProblem): string {
     if (problem.kind === 'no-stairwell') {
         return format(p.noStairwell, { building: problem.building });
     }
+    if (problem.kind === 'off-standard') {
+        return format(p.offStandard, { scale: problem.scale, standard: problem.standard, grid: problem.grid });
+    }
     if (problem.kind === 'borrowed') {
         return format(p.borrowed, { wantedIn: problem.wantedIn, used: localize(ACCESS_NAMES[problem.used]) });
     }

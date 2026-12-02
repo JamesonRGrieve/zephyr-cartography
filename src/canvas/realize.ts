@@ -33,8 +33,13 @@ import type { CartographyController } from './controller';
 export interface RealizeOptions {
     /** Scene point the spec's (0, 0) lands on. */
     readonly origin: Point;
-    /** Scene px per grid square, for specs in grid units. */
+    /** Scene px per grid square: a zone's grid spaces, and a spec's grid units unless `square` says otherwise. */
     readonly gridSize: number;
+    /**
+     * Scene px per square of a spec in grid units, where its squares are not the scene's: a composed battlemap is laid
+     * out in its art's squares (5 ft), drawn on a scene gridded at 1 m. Omitted: the scene's own square.
+     */
+    readonly square?: number;
 }
 
 /** What could not be built; `splat` is indexed in the spec's splats, the rest in its features. */
@@ -64,7 +69,7 @@ interface Scale {
 }
 
 function scaleOf(spec: SceneSpec, options: RealizeOptions): Scale {
-    const unit = spec.units === 'grid' ? options.gridSize : 1;
+    const unit = spec.units === 'grid' ? options.square ?? options.gridSize : 1;
     return {
         point: (p) => ({ x: options.origin.x + p.x * unit, y: options.origin.y + p.y * unit }),
         length: (v) => v * unit,
@@ -218,6 +223,7 @@ function placement(spec: Extract<FeatureSpec, { type: 'stamp' }>, scale: Scale):
         ...(spec.door?.state === undefined ? {} : { doorState: spec.door.state }),
         ...(spec.flags === undefined ? {} : { flags: parseForeignFlags(spec.flags) }),
         ...(spec.trap === true ? { trap: true } : {}),
+        ...(spec.trapNote === undefined ? {} : { trapNote: spec.trapNote }),
     };
 }
 

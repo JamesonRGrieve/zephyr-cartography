@@ -50,6 +50,7 @@ import { createTerrainLayer } from './foundry/terrain-layer';
 import { followTints } from './foundry/tint-texture';
 import { followTokens } from './foundry/token-runtime';
 import { tokenCreateData } from './foundry/tokens';
+import { registerTrapAlert } from './foundry/trap-alert';
 import { registerZoneRuntime } from './foundry/zone-runtime';
 import { distance, type Point } from './geometry/spline';
 import { I18N } from './i18n';
@@ -790,7 +791,7 @@ function setupDrawLayer(): void {
     const renderer = withParticles(
         new LevelRoutedRenderer(new GraphicsFeatureRenderer(createPixiSurface(terrain, gridSize), packs.textures(), wallBand), viewed, seenSurface),
         viewed,
-        () => (built ? { levels: built.levels, gridDistance: built.gridDistance } : null),
+        () => (built ? { levels: built.levels, gridDistance: built.gridDistance, gridSize: built.grid?.size ?? 0 } : null),
     );
     const makeId = (): string => foundry.utils.randomID();
     const controller = new CartographyController({
@@ -822,6 +823,7 @@ function setupDrawLayer(): void {
     });
     controller.grid = gridSize > 0 ? { size: gridSize, originX: 0, originY: 0 } : null;
     controller.gridDistance = canvas.scene?.grid.distance ?? 0;
+    controller.gridUnits = canvas.scene?.grid.units ?? '';
     controller.brushRadius = paint.current().radius;
     controller.movementCost = paint.current().movementCost;
     controller.paintTexture = paint.current().texture;
@@ -952,6 +954,9 @@ Hooks.once('init', () => {
 // After every module's init, so a light switch's control extends whatever door control another module configured.
 Hooks.once('setup', registerSwitchDoorControl);
 // Likewise, a readable Note extends whatever Note class another module configured.
+// The trap alert is a region behaviour sub-type, so its data model is wanted before any scene's regions load.
+Hooks.once('init', registerTrapAlert);
+
 Hooks.once('setup', registerReadableNote);
 
 type Tool = foundry.applications.ui.SceneControls.Tool;

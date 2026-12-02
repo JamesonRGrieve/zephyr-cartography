@@ -4,6 +4,7 @@
  * one from the langpack. Pure.
  */
 import type { StampRole, StampTransitionKind } from '../stamps/schema';
+import type { MapScale } from './intent';
 
 /** A way between levels a building asks for: its stairs, its ladder, or storm doors down into its cellar from outside. */
 export type Access = 'stairs' | 'ladder' | 'storm-door';
@@ -26,7 +27,9 @@ export type ComposeProblem =
     /** A room's named fixture with no room left where it was asked (other pieces, a doorway's approach), so it is not on the map. */
     | { readonly kind: 'no-room'; readonly piece: string; readonly wantedIn: string }
     /** A building of several floors whose floors could not agree on a place for the stair, which goes without one. */
-    | { readonly kind: 'no-stairwell'; readonly building: string };
+    | { readonly kind: 'no-stairwell'; readonly building: string }
+    /** The scene is gridded off its kind's universal standard (`scale-standard.ts`): a battlemap whose square is not 1 m. */
+    | { readonly kind: 'off-standard'; readonly scale: MapScale; readonly standard: string; readonly grid: string };
 
 /** Each problem once, in the order first met. */
 export function distinctProblems(problems: readonly ComposeProblem[]): ComposeProblem[] {

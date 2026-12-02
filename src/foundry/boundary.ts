@@ -4,6 +4,7 @@
  * Foundry `Scene` satisfies {@link FoundryScene} structurally; the entry seam is
  * the single place that adapts the live document to this shape.
  */
+import type { TRAP_ALERT_TYPE } from '../module-id';
 import type { TileTint } from '../tools/tint';
 
 /** Native Level membership (absent means every level). */
@@ -254,6 +255,8 @@ export interface RegionCreateData extends OnLevels {
         | { readonly type: 'modifyMovementCost'; readonly system: { readonly difficulties: Readonly<Record<string, number>> } }
         /** A hazard's warning, scrolled over a token coming in; Foundry chooses its id, as nothing names it. */
         | { readonly type: 'displayScrollingText'; readonly system: ScrollingTextSystem }
+        /** The module's own behaviour: a GM-whispered card when a token sets the trap off (`foundry/trap-alert.ts`). */
+        | { readonly type: typeof TRAP_ALERT_TYPE; readonly system: { readonly trap: string; readonly note: string; readonly once: boolean } }
         | AreaEffectBehaviour
     )[];
     readonly locked: boolean;

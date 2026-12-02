@@ -12,7 +12,7 @@
 import type { Point } from '../geometry/spline';
 import type { StampParticleEmitter } from '../stamps/schema';
 import { levelElevation, type Level } from './levels';
-import { stampCorners, stampPoint, type StampFeature } from './stamp';
+import { squareDistance, stampCorners, stampPoint, type StampFeature } from './stamp';
 
 /** A number, or a `[min, max]` range to pick from, as the pack gives it and Foundry takes it. */
 export type ParticleRange = number | readonly [number, number];
@@ -72,7 +72,8 @@ function emitterArea(stamp: StampFeature, area: StampParticleEmitter['area']): E
  * turns an emitter's elevation (grid units) into distance units; with no
  * grid (0) it counts for nothing.
  */
-export function stampEmitters(stamp: StampFeature, levels: readonly Level[], gridDistance: number): EmitterSpec[] {
+export function stampEmitters(stamp: StampFeature, levels: readonly Level[], gridDistance: number, gridSize = 0): EmitterSpec[] {
+    const perSquare = squareDistance(stamp, gridSize, gridDistance);
     const base = levelElevation(levels, stamp.level) + stamp.elevation;
     return (stamp.behaviour.particles ?? []).map((emitter, i) => ({
         key: `${stamp.id}:${String(i)}`,
@@ -88,7 +89,7 @@ export function stampEmitters(stamp: StampFeature, levels: readonly Level[], gri
         rotationSpeed: emitter.rotationSpeed ?? 0,
         fade: { in: emitter.fade?.in ?? 0, out: emitter.fade?.out ?? 0 },
         blend: emitter.blend ?? 'normal',
-        elevation: base + (emitter.elevation ?? 0) * gridDistance,
+        elevation: base + (emitter.elevation ?? 0) * perSquare,
         level: stamp.level,
     }));
 }

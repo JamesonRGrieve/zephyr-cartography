@@ -11,7 +11,9 @@ import { composeMap } from '../compose/compose';
 import type { MapIntent } from '../compose/intent';
 import type { ComposeProblem } from '../compose/problems';
 import { roleIndex } from '../compose/roles';
+import { onStandard, SCALE_STANDARD } from '../compose/scale-standard';
 import { parseSceneSpec, type SceneSpec, type SpecIssue } from '../generate/spec';
+import { ART_SQUARE, squarePx } from '../geometry/units';
 import type { CatalogStamp } from '../stamps/catalog';
 
 /**
@@ -24,10 +26,10 @@ export function followViewedLevel(controller: CartographyController): void {
     }
 }
 
-export async function buildOnScene(controller: CartographyController, spec: SceneSpec): Promise<RealizeReport> {
+export async function buildOnScene(controller: CartographyController, spec: SceneSpec, square?: number): Promise<RealizeReport> {
     const sceneTopLeft = { x: canvas?.dimensions?.sceneX ?? 0, y: canvas?.dimensions?.sceneY ?? 0 };
     const gridSize = controller.grid?.size ?? canvas?.dimensions?.size ?? 1;
-    const report = await realizeSpec(controller, spec, { origin: sceneTopLeft, gridSize });
+    const report = await realizeSpec(controller, spec, { origin: sceneTopLeft, gridSize, ...(square === undefined ? {} : { square }) });
     // A spec that made the scene's floors leaves the map on the one in view.
     followViewedLevel(controller);
     return report;
@@ -57,5 +59,23 @@ export async function composeOnScene(
     if (!parsed.ok) {
         return { ok: false, issues: parsed.issues };
     }
-    return { ok: true, report: await buildOnScene(controller, parsed.spec), problems: composed.problems, advised };
+    // A battlemap is laid out in its art's squares, at their true size on the scene's grid (66 px a 5 ft square at 1 m and
+    // 100 px); a chart's squares are the scene's own.
+    const gridSize = controller.grid?.size ?? canvas?.dimensions?.size ?? 1;
+    const square =
+        intent.scale === 'battlemap' ? squarePx(gridSize, { distance: controller.gridDistance, units: controller.gridUnits }, ART_SQUARE) : undefined;
+    // A scene gridded off its kind's standard is still built, the art at its true size, and the GM told.
+    const grid = { distance: controller.gridDistance, units: controller.gridUnits };
+    const standard = SCALE_STANDARD[intent.scale];
+    const offStandard: ComposeProblem[] = onStandard(intent.scale, grid)
+        ? []
+        : [
+              {
+                  kind: 'off-standard',
+                  scale: intent.scale,
+                  standard: `${String(standard.distance)} ${standard.units}`,
+                  grid: `${String(grid.distance)} ${grid.units}`.trim(),
+              },
+          ];
+    return { ok: true, report: await buildOnScene(controller, parsed.spec, square), problems: [...offStandard, ...composed.problems], advised };
 }

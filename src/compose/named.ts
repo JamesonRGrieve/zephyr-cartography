@@ -26,8 +26,10 @@ export interface NamedPiece {
     readonly door?: PieceDoor | undefined;
     /** Other modules' flags written onto its documents. */
     readonly flags?: ForeignFlags | undefined;
-    /** Armed as a trap whatever its art: hidden, the game paused when a token moves onto it. */
+    /** Armed as a trap whatever its art: hidden, a card whispered to the GM when a token moves onto it. */
     readonly trap?: boolean | undefined;
+    /** What the GM's card says when the trap is set off. */
+    readonly trapNote?: string | undefined;
     /** The words of the variant state its art is drawn in (a locker `ajar`); omitted, as drawn. */
     readonly state?: string | undefined;
     /** Drawn flipped left to right, the other hand of its art; omitted, as drawn. */
@@ -58,10 +60,11 @@ const authoredOf = (piece: {
     readonly door?: PieceDoor | undefined;
     readonly flags?: ForeignFlags | undefined;
     readonly trap?: boolean | undefined;
-}): { door?: PieceDoor; flags?: ForeignFlags; trap?: true } => ({
+    readonly trapNote?: string | undefined;
+}): { door?: PieceDoor; flags?: ForeignFlags; trap?: true; trapNote?: string } => ({
     ...(piece.door === undefined ? {} : { door: piece.door }),
     ...(piece.flags === undefined ? {} : { flags: piece.flags }),
-    ...(piece.trap === true ? { trap: true as const } : {}),
+    ...(piece.trap === true ? { trap: true as const, ...(piece.trapNote === undefined ? {} : { trapNote: piece.trapNote }) } : {}),
 });
 
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
@@ -379,6 +382,8 @@ export interface PlacedPiece {
     readonly flags?: ForeignFlags;
     /** Armed as a trap; omitted, as its art says. */
     readonly trap?: true;
+    /** What the GM's card says when the trap is set off. */
+    readonly trapNote?: string;
 }
 
 /** Degrees in a full turn. */

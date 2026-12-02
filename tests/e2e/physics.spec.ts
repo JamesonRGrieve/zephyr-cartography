@@ -3,13 +3,13 @@
  * A stamp's place in the scene's physics, in Foundry: a burning piece's
  * hazard region scrolling its warning over a token coming in, a low wall's
  * cover walls (blocking nothing, flagged with the cover they give), an armed
- * trap's hidden tile over a region that pauses the game, sprung by its
- * variant; and a hinged variant (a ramp lowered from its hinge) keeping its
+ * trap's hidden tile over a region that whispers the GMs a card when a token
+ * sets it off, sprung by its variant; and a hinged variant (a ramp lowered from its hinge) keeping its
  * hinge where it stands as the variants switch.
  */
 import { expect, test } from './lib/foundry';
 
-test('a burning stamp warns in a hazard region, a low wall gives flagged cover, and an armed trap hides over a pausing region until sprung', async ({
+test('a burning stamp warns in a hazard region, a low wall gives flagged cover, and an armed trap hides over a region that cards the GM until sprung', async ({
     world,
 }) => {
     const placed = await world.evaluate(async () => {
@@ -36,10 +36,32 @@ test('a burning stamp warns in a hazard region, a low wall gives flagged cover, 
     expect(placed.sounds).toEqual([{ path: expect.stringContaining('sounds/silence.wav'), radius: 25 }]);
     const byName = Object.fromEntries(placed.regions.map((r) => [r.name, r]));
     expect(byName['Fire Pit hazard']).toMatchObject({ behaviors: [{ type: 'displayScrollingText', system: { text: 'Fire!', events: ['tokenAnimateIn'] } }] });
-    expect(byName['Pressure Plate trap']).toMatchObject({ behaviors: [{ type: 'pauseGame', system: { once: true } }] });
+    // A card to the GMs the first time it is set off, never the game paused (operator 2026-12-01).
+    expect(byName['Pressure Plate trap']).toMatchObject({
+        behaviors: [{ type: 'zephyr-cartography.trapAlert', system: { trap: 'Pressure Plate', once: true } }],
+    });
     // Four walls round the low wall, restricting nothing (CONST.EDGE_SENSE_TYPES.NONE, no movement), each saying its cover.
     expect(placed.cover).toEqual(Array.from({ length: 4 }, () => ({ cover: 0.5, move: 0, sight: 0 })));
     expect(placed.hidden).toEqual([expect.stringContaining('crate.svg')]);
+
+    // A token walking onto the plate: the GMs get the card, whispered, and the trap is spent; the game never pauses.
+    const pausedBefore = await world.evaluate(async () => {
+        const before = game.paused;
+        const [token] = (await canvas?.scene?.createEmbeddedDocuments('Token', [{ name: 'Walker', x: 100, y: 700 }])) ?? [];
+        await token?.update({ x: 300, y: 700 });
+        return before;
+    });
+    const card = async (): Promise<{ text: string; whispered: boolean } | null> =>
+        world.evaluate(() => {
+            const message = game.messages?.contents.find((m) => m.content.includes('Pressure Plate'));
+            return message ? { text: message.content, whispered: message.whisper.length > 0 } : null;
+        });
+    await expect.poll(card).toEqual({ text: expect.stringContaining('Walker'), whispered: true });
+    const after = await world.evaluate(() => ({
+        paused: game.paused,
+        spent: canvas?.scene?.regions.contents.find((r) => r.name === 'Pressure Plate trap')?.behaviors.contents[0]?.disabled,
+    }));
+    expect(after).toEqual({ paused: pausedBefore, spent: true });
 
     const sprung = await world.evaluate(async (plate) => {
         await game.modules?.get('zephyr-cartography').api.controller()?.setStampVariant(plate, 1);

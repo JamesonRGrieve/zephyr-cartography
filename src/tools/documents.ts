@@ -259,7 +259,13 @@ export type RegionBehaviour =
     /** Foundry's Modify Movement Cost: a cost multiplier per movement action (walk, fly, ...). */
     | { readonly kind: 'terrain'; readonly difficulties: Readonly<Record<string, number>> }
     /** A hazard: a warning scrolls up over a token coming into it, naming the harm; the GM adds what the game system deals. */
-    | { readonly kind: 'hazard'; readonly hazard: HazardKind };
+    | { readonly kind: 'hazard'; readonly hazard: HazardKind }
+    /**
+     * An armed trap: the first time a token moves in, a card is whispered to the GMs naming the trap, where it is, who set
+     * it off and `note` (what it does, the test to call for); then it is spent (operator 2026-12-01: "A GM only card
+     * should pop up in chat", in place of pausing the game, which left the table wondering why).
+     */
+    | { readonly kind: 'trap'; readonly name: string; readonly note: string | null };
 
 /** A native Scene Region. The sink turns its targets into region UUIDs. */
 export interface RegionDoc {

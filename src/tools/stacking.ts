@@ -9,7 +9,7 @@
  */
 import { pointInPolygon } from '../geometry/hit';
 import { onLevel } from './levels';
-import { stampCorners, type StampFeature } from './stamp';
+import { squareDistance, stampCorners, type StampFeature } from './stamp';
 
 /** Grid squares a surface stands above its floor when its pack gives it no height: a table's, about 2.5 ft at 5 ft squares. */
 const SURFACE_HEIGHT_SQUARES = 0.5;
@@ -29,9 +29,11 @@ export function stackedElevation(
     others: readonly StampFeature[],
     isSurface: (stamp: StampFeature) => boolean,
     gridDistance: number,
+    gridSize = 0,
 ): number | null {
     const corners = stampCorners(placed);
-    const perSquare = gridDistance > 0 ? gridDistance : UNKNOWN_GRID_DISTANCE;
+    // A surface's height is in its art's squares, at their true size on the grid.
+    const perSquare = (other: StampFeature): number => (gridDistance > 0 ? squareDistance(other, gridSize, gridDistance) : UNKNOWN_GRID_DISTANCE);
     const tops = others
         .filter((other) => other.id !== placed.id && isSurface(other) && area(other) > area(placed))
         .filter((other) => onLevel(other.level, placed.level))
@@ -39,6 +41,6 @@ export function stackedElevation(
             const outline = stampCorners(other).flatMap((p) => [p.x, p.y]);
             return corners.every((c) => pointInPolygon(c, outline));
         })
-        .map((other) => other.elevation + (other.behaviour.physical?.height ?? SURFACE_HEIGHT_SQUARES) * perSquare);
+        .map((other) => other.elevation + (other.behaviour.physical?.height ?? SURFACE_HEIGHT_SQUARES) * perSquare(other));
     return tops.length > 0 ? Math.max(...tops) : null;
 }

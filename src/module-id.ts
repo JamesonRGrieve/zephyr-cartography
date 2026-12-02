@@ -4,3 +4,9 @@
  * scene-flag scope, the settings namespace, and the served `modules/<id>/` root.
  */
 export const MODULE_ID = 'zephyr-cartography';
+
+/**
+ * The module's own region behaviour sub-type: a trap's card to the GMs (`foundry/trap-alert.ts`), declared under
+ * `documentTypes.RegionBehavior` in module.json, so Foundry names it `<module id>.<type>`.
+ */
+export const TRAP_ALERT_TYPE = `${MODULE_ID}.trapAlert` as const;

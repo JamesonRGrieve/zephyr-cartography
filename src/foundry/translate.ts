@@ -8,7 +8,7 @@
 import type { TileFrame } from '../canvas/controller';
 import { rectangleOf } from '../geometry/rectangle';
 import type { Point } from '../geometry/spline';
-import { MODULE_ID } from '../module-id';
+import { MODULE_ID, TRAP_ALERT_TYPE } from '../module-id';
 import type { HazardKind } from '../stamps/schema';
 import { type AreaEffect, DARKNESS_MODES, type RegionVisibility, TEXT_VISIBILITIES } from '../tools/area-effects';
 import type {
@@ -519,6 +519,10 @@ export function behaviourData(behaviour: RegionBehaviour | null, hazardText: (ki
     }
     if (behaviour.kind === 'changeLevel') {
         return [{ type: 'changeLevel', system: { movementActions: behaviour.movement } }];
+    }
+    if (behaviour.kind === 'trap') {
+        // A card to the GMs the first time it is set off, then spent; the GM pauses by hand if the moment needs it.
+        return [{ type: TRAP_ALERT_TYPE, system: { trap: behaviour.name, note: behaviour.note ?? '', once: true } }];
     }
     if (behaviour.kind === 'surface') {
         return [

@@ -128,6 +128,7 @@ export const I18N = {
             placeholder: key('Generator.ComposeProblems.Placeholder'),
             noRoom: key('Generator.ComposeProblems.NoRoom'),
             noStairwell: key('Generator.ComposeProblems.NoStairwell'),
+            offStandard: key('Generator.ComposeProblems.OffStandard'),
             borrowed: key('Generator.ComposeProblems.Borrowed'),
             standIn: key('Generator.ComposeProblems.StandIn'),
             borrowedArt: key('Generator.ComposeProblems.BorrowedArt'),
@@ -413,6 +414,11 @@ export const I18N = {
         stamps: key('Browser.Stamps'),
         status: key('Browser.Status'),
         cardHint: key('Browser.CardHint'),
+    },
+    trap: {
+        title: key('Trap.Title'),
+        where: key('Trap.Where'),
+        whereOnLevel: key('Trap.WhereOnLevel'),
     },
     hud: {
         variant: key('Hud.Variant'),

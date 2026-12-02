@@ -16,6 +16,10 @@ describe('parseStampPack', () => {
         expect(result.ok).toBe(true);
         const parsed = result.ok ? result.pack : null;
         expect(parsed?.referenceGridSize).toBe(100);
+        // Drawn at Foundry's own 5 ft square unless the pack says another.
+        expect(parsed?.referenceSquare).toEqual({ distance: 5, units: 'ft' });
+        expect(parseStampPack(pack([crate], { referenceSquare: { distance: 1, units: 'm' } })).ok).toBe(true);
+        expect(parseStampPack(pack([crate], { referenceSquare: { distance: 0, units: 'm' } })).ok).toBe(false);
         expect(parsed?.textureSets).toEqual([]);
         expect(parsed?.stamps[0]?.tags).toEqual([]);
         expect(parsed?.stamps[0]?.defaultVariant).toBe(0);

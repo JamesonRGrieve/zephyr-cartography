@@ -233,6 +233,27 @@ plus a link flag. It never rewrites content the plugin did not create.
 
 ---
 
+## Map scale — one universal standard per class (operator, binding)
+
+"ALL BATTLE MAPS MUST BE 1m PER SQUARE. WE MUST HAVE A STANDARD PER MAP SIZE
+AND IT MUST BE UNIVERSAL" (operator, 2026-12-01, choosing the art downscaled
+over a 1.5 m grid). Every scene the engine composes, and every scene imported
+into a world, is at its class's standard:
+
+| Class (intent `scale`) | One square |
+|---|---|
+| `battlemap` | 1 m |
+| `city` (town) | 5 m |
+| `regional` | 1 km |
+| `planet` | 100 km |
+| `system` | 0.1 AU |
+
+Art keeps its own scale: a pack says how big its reference square is in the
+real world (the generated art: 5 ft at 100 px), and the scene's grid is laid
+over the art at the standard (so 5 ft art is 66 px per 1 m square). Light and
+sound radii are written in true scene units. Nothing may ship a scene off its
+standard.
+
 ## Composed map quality — the operator's requirements (binding)
 
 The composer's output is judged against the operator's reference maps (the

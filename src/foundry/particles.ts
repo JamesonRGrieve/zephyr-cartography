@@ -18,6 +18,8 @@ type ParticleGenerator = foundry.canvas.animation.ParticleGenerator;
 export interface ParticleContext {
     readonly levels: readonly Level[];
     readonly gridDistance: number;
+    /** Scene px per grid square; 0: unknown. */
+    readonly gridSize: number;
 }
 
 const PARTICLE_BLENDS: Readonly<Record<EmitterSpec['blend'], PIXI.BLEND_MODES>> = {
@@ -72,7 +74,9 @@ export function withParticles(base: FeatureRenderer, viewedLevel: string | null,
     const emit = (id: string, feature: Feature): void => {
         const scene = context();
         const specs =
-            feature.type === 'stamp' && scene ? stampEmitters(feature, scene.levels, scene.gridDistance).filter((spec) => emitterShown(spec, viewedLevel)) : [];
+            feature.type === 'stamp' && scene
+                ? stampEmitters(feature, scene.levels, scene.gridDistance, scene.gridSize).filter((spec) => emitterShown(spec, viewedLevel))
+                : [];
         const signature = JSON.stringify(specs);
         if (running.get(id)?.signature === signature) {
             return;

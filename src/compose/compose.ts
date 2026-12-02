@@ -91,6 +91,7 @@ const stampFeature = (s: ComposedStamp): FeatureInput => ({
     ...(s.door === undefined ? {} : { door: s.door }),
     ...(s.flags === undefined ? {} : { flags: s.flags }),
     ...(s.trap === true ? { trap: true } : {}),
+    ...(s.trapNote === undefined ? {} : { trapNote: s.trapNote }),
 });
 
 /**

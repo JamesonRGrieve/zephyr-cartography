@@ -117,6 +117,7 @@
                 "Placeholder": "{wantedIn}: no loaded stamp draws the {piece}, so a labelled box stands in for it.",
                 "NoRoom": "{wantedIn}: there is no room for the {piece} where it was asked, so it was left off.",
                 "NoStairwell": "{building}: its floors could not share a place for a stair, so they are not joined.",
+                "OffStandard": "This scene's square is {grid}; a {scale} map's is {standard}. Set the scene's grid to the standard: the art is drawn at its true size whatever the grid.",
                 "Borrowed": "{wantedIn}: the map's settings have no way between levels, so {used} was borrowed from another setting.",
                 "StandIn": "{wantedIn}: no loaded stamp is {wanted}, so {used} stands in.",
                 "BorrowedArt": "{wantedIn}: the map's settings have no {role}, so one was borrowed from another setting."
@@ -432,6 +433,11 @@
             "Status": "{shown} of {total} stamps",
             "CardHint": "Click to select for placing, double-click to place at the view centre, or drag onto the canvas."
         },
+        "Trap": {
+            "Title": "Trap set off: {trap}",
+            "Where": "By {token}, at square {square}.",
+            "WhereOnLevel": "By {token}, at square {square} on {level}."
+        },
         "Hud": {
             "Variant": "Variant: {state}",
             "Tint": "Colour",
@@ -458,6 +464,13 @@
             "Ash": "Ash",
             "Tundra": "Tundra",
             "Ocean": "Ocean"
+        }
+    },
+    "TYPES": {
+        "RegionBehavior": {
+            "zephyr-cartography": {
+                "trapAlert": "Trap alert"
+            }
         }
     }
 }

@@ -7,6 +7,7 @@
  * resolution and placement geometry are all deterministic functions of the
  * catalog.
  */
+import type { GridLength } from '../geometry/units';
 import {
     type PackIssue,
     parseStampPack,
@@ -41,6 +42,8 @@ export interface CatalogStamp extends Stamp {
     readonly moduleId: string;
     /** Grid size (px per square) this stamp's variant pixel sizes were authored at. */
     readonly referenceGridSize: number;
+    /** How far that square is in the real world: the art's own scale. */
+    readonly referenceSquare: GridLength;
 }
 
 /** A texture set from a pack. Texture paths are already resolved to module-served URLs. */
@@ -136,7 +139,7 @@ export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
         return [{ moduleId, pack: result.pack, url: ((path) => moduleAssetUrl(moduleId, path)) satisfies AssetUrl }];
     });
     for (const { moduleId, pack, url } of parsed) {
-        const { referenceGridSize } = pack;
+        const { referenceGridSize, referenceSquare } = pack;
         if (pack.icons !== undefined) {
             iconIndexes.push({ moduleId, url: url(pack.icons) });
         }
@@ -170,6 +173,7 @@ export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
                 key: `${moduleId}:${stamp.id}`,
                 moduleId,
                 referenceGridSize,
+                referenceSquare,
                 variants: stamp.variants.map((variant) => servedVariant(variant, url)),
             });
         }

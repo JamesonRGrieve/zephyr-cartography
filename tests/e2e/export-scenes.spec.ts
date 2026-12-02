@@ -20,6 +20,8 @@ import { z } from 'zod';
 import { parseMapIntent } from '../../src/compose/intent';
 import { sceneIdOf } from '../../src/compose/links';
 import { MAP_PRESETS, type MapPreset, PRESET_INTENTS } from '../../src/compose/presets';
+import { standardGrid } from '../../src/compose/scale-standard';
+import { ART_SQUARE, squarePx } from '../../src/geometry/units';
 import { expect, freshScene, moduleActive, type SceneSize, test } from './lib/foundry';
 import { joinPngs } from './lib/png-join';
 
@@ -136,7 +138,17 @@ for (const { key, intent: source } of listed) {
         if (!parsed.ok) {
             throw new Error(`${key}: ${JSON.stringify(parsed.issues)}`);
         }
-        const size: SceneSize = { width: parsed.intent.width * GRID, height: parsed.intent.height * GRID, gridSize: GRID };
+        // Gridded at its kind's universal standard (operator 2026-12-01: a battlemap 1 m a square, its 5 ft art downscaled to
+        // fit), laid out in the art's own squares (GRID px each, whatever the grid).
+        const sceneGrid = standardGrid(parsed.intent.scale, GRID);
+        const square = parsed.intent.scale === 'battlemap' ? squarePx(sceneGrid.size, sceneGrid, ART_SQUARE) : sceneGrid.size;
+        const size: SceneSize = {
+            width: Math.round(parsed.intent.width * square),
+            height: Math.round(parsed.intent.height * square),
+            gridSize: sceneGrid.size,
+            distance: sceneGrid.distance,
+            units: sceneGrid.units,
+        };
         // A map with ways to others is made under its key's scene id, so the other maps' ways reach it when imported.
         await freshScene(world, key, size, parsed.intent.key === undefined ? null : sceneIdOf(parsed.intent.key));
         await world.evaluate(async (set) => {
@@ -267,7 +279,7 @@ for (const { key, intent: source } of listed) {
                     );
                     return game.modules?.get('zephyr-cartography').api.exportUvtt({ image: '', imageGridSize });
                 },
-                { shining: lights, imageGridSize: GRID * scale },
+                { shining: lights, imageGridSize: sceneGrid.size * scale },
             );
             expect(uvtt).not.toBeNull();
             writeFileSync(join(out, `${key}.${n}.uvtt.json`), `${JSON.stringify({ level: level.name, ...uvtt })}\n`);
@@ -288,6 +300,6 @@ for (const { key, intent: source } of listed) {
                 }),
             );
         }, darkening);
-        writeFileSync(join(out, `${key}.scene.json`), `${JSON.stringify({ grid: GRID, scale, levels, scene: sceneData })}\n`);
+        writeFileSync(join(out, `${key}.scene.json`), `${JSON.stringify({ grid: sceneGrid.size, scale, levels, scene: sceneData })}\n`);
     });
 }

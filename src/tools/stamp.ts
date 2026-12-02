@@ -58,6 +58,8 @@ export interface StampPlacement {
     readonly trap?: boolean;
     /** The `#rrggbb` its tinted part takes, whatever its palette would pick (a tint mask's stamps only). */
     readonly tintColour?: string;
+    /** A trap's word to the GM when it is set off: what it does and the test to call for. */
+    readonly trapNote?: string;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -106,6 +108,8 @@ export interface StampFeature extends FeatureCommon {
     readonly trapped: boolean;
     /** The `#rrggbb` the GM chose for its tinted part, or null for its palette's seeded pick (`tools/tint.ts`). */
     readonly tintColour: string | null;
+    /** A trap's word to the GM when it is set off (its card's note), or null. */
+    readonly trapNote: string | null;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -204,6 +208,15 @@ export function withStampReads(stamp: StampFeature, reads: string | null): Stamp
     return { ...stamp, reads: readsOf(reads) };
 }
 
+/**
+ * Scene distance units across one of `stamp`'s own squares (the square its pack's heights and offsets are given in):
+ * its art's square at its true size, `stamp.gridSize` px, so 5 ft art stands 1.524 m a square on a 1 m grid. Without
+ * the scene's px per square (0), the scene's own square.
+ */
+export function squareDistance(stamp: StampFeature, gridSize: number, gridDistance: number): number {
+    return gridSize > 0 ? gridDistance * (stamp.gridSize / gridSize) : gridDistance;
+}
+
 /** A `#rrggbb` colour, or null for anything else. */
 // eslint-disable-next-line no-restricted-syntax -- boundary: a persisted or asked-for colour, validated here
 function tintColourOf(v: unknown): string | null {
@@ -277,6 +290,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         flags: placement.flags ?? NO_FLAGS,
         trapped: placement.trap === true,
         tintColour: tintColourOf(placement.tintColour),
+        trapNote: readsOf(placement.trapNote),
         ...NEW_FEATURE,
     };
 }
@@ -409,6 +423,7 @@ export function parseStamp(v: unknown): StampFeature | null {
         flags: parseForeignFlags(v['flags']),
         trapped: v['trapped'] === true,
         tintColour: tintColourOf(v['tintColour']),
+        trapNote: readsOf(v['trapNote']),
         ...parseFeatureCommon(v),
     };
 }
