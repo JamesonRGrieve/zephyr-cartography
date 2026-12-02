@@ -79,10 +79,12 @@ class TrapAlertRegionBehaviorType extends foundry.data.regionBehaviors.RegionBeh
                 I18N.trap,
                 format,
             );
-            await ChatMessage.create({ content: cardHtml(card), whisper: ChatMessage.getWhisperRecipients('GM').map((user) => user.id) });
+            // Spent before the card goes out, so a second token stepping on in the same moment cannot card it twice, and
+            // whoever sees the card sees the trap already spent.
             if (this.once) {
                 await this.parent.update({ disabled: true });
             }
+            await ChatMessage.create({ content: cardHtml(card), whisper: ChatMessage.getWhisperRecipients('GM').map((user) => user.id) });
         },
     };
 }

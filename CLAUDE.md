@@ -527,7 +527,8 @@ tool; an auto `AmbientLightDocument` per room at its centroid.
   `tests/e2e/door-flags.spec.ts` proves both in Foundry.
 - **Traps by placement** (`trap`, scene spec and intent fixture): any piece
   armed as a trap whatever its pack says, its tile hidden and a region
-  pausing the game the first time a token moves in, kept armed through
+  whispering the GMs a card the first time a token moves in (`trapNote`, its
+  text; operator 2026-12-01: "A GM only card should pop up in chat", never a pause), kept armed through
   variant changes (operator, 2026-11-30: traps where no art is a trap; an
   encounter's trigger is one too).
 - **Terrain texture sets** come from packs (world `textureSet` setting).
@@ -1466,8 +1467,9 @@ or a tavern is. Composition is the layer above them (operator decisions,
     occludes a tile only over a token below its elevation, so their tiles
     hang at their physical height.
   - **Traps** (tagged `trap`, or `trap` in the pack; a sprung variant says
-    `false`): hidden from players, over a region that pauses the game the
-    first time a token moves in, for the GM to spring. A tile always says
+    `false`): hidden from players, over a region whose trap alert
+    (`zephyr-cartography.trapAlert`) whispers the GMs a card the first time a
+    token moves in, spent before the card goes out; the GM springs it. A tile always says
     whether it is hidden, so a sprung trap's tile, updated in place, shows.
     `tests/e2e/physics.spec.ts` proves hazards, cover walls, traps and a
     hinged variant's `anchor` in Foundry.

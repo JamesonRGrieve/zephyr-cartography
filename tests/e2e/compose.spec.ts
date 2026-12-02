@@ -46,7 +46,8 @@ test('an intent composes into walls, a door, a road, storage against the walls a
     // still stand, as labelled boxes; clutter and debris, scattered by the dozen, have none.
     const lacking = (p: NonNullable<typeof outcome>['problems'][number]): string =>
         p.kind === 'no-stamp' ? p.role : p.kind === 'placeholder' ? `${p.piece} (boxed)` : p.kind;
-    expect(outcome?.problems.map(lacking).sort()).toEqual(['clutter', 'debris', 'shelf (boxed)', 'shrub (boxed)']);
+    // The fixture scene is Foundry's default 5 ft grid, off the battlemap standard of 1 m: composing onto it says so.
+    expect(outcome?.problems.map(lacking).sort()).toEqual(['clutter', 'debris', 'off-standard', 'shelf (boxed)', 'shrub (boxed)']);
 
     const docs = await world.evaluate(() => {
         const scene = canvas?.scene;
@@ -119,7 +120,7 @@ test('a two-storey building: native levels, outer walls stacked on the same peri
     }, TWO_STOREYS);
     expect(outcome?.built).toEqual([]);
     // Only what the fixture pack has no art for: left out, or standing as a labelled box.
-    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder')).toBe(true);
+    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder' || p.kind === 'off-standard')).toBe(true);
 
     const found = await world.evaluate((house) => {
         const scene = canvas?.scene;
@@ -336,7 +337,7 @@ test('a raised platform and an office storey over part of a building: each on th
         return composed?.ok === true ? { problems: composed.problems, built: composed.report.problems } : null;
     }, RAISED);
     expect(outcome?.built).toEqual([]);
-    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder')).toBe(true);
+    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder' || p.kind === 'off-standard')).toBe(true);
     const found = await world.evaluate(() => {
         const scene = canvas?.scene;
         const levels = (scene?.levels.contents ?? []).map((l) => ({ id: l.id, name: l.name }));
@@ -377,7 +378,7 @@ test('a hull cut at its bow alone, a ladder down to its hold: the one ladder the
         return composed?.ok === true ? { problems: composed.problems, built: composed.report.problems } : null;
     }, LADDER_DOWN);
     expect(outcome?.built).toEqual([]);
-    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder')).toBe(true);
+    expect(outcome?.problems.every((p) => p.kind === 'no-stamp' || p.kind === 'placeholder' || p.kind === 'off-standard')).toBe(true);
 
     const found = await world.evaluate(() => {
         const scene = canvas?.scene;
