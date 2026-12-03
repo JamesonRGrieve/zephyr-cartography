@@ -9,7 +9,7 @@ import { OPPOSITE_SIDE, type Side } from '../generate/floor-plan';
 import type { StampRole } from '../stamps/schema';
 import type { ForeignFlags } from '../tools/foreign-flags';
 import { isPlaceholder, placeholder } from './placeholders';
-import { drawnAs, NO_GROUND, partsOf, type PieceDoor, type RoleIndex, type RoleStamp, type RunEnd } from './roles';
+import { arcticOnly, drawnAs, NO_GROUND, partsOf, type PieceDoor, type RoleIndex, type RoleStamp, type RunEnd } from './roles';
 
 /** What a named piece asks for. */
 export interface NamedPiece {
@@ -142,9 +142,6 @@ function pictureCover(
 
 /** Words by which a piece asks for the cold: snow, ice, frost, the arctic. */
 const COLD_WORDS = /\b(?:snow|snowy|ice|icy|iced|frost|frosted|frozen|arctic|icicles?)\b/iu;
-
-/** Whether `art` grows only on arctic ground. */
-const arcticOnly = (art: RoleStamp): boolean => art.habitats.length > 0 && art.habitats.every((habitat) => habitat === 'arctic');
 
 /** The role a named piece stands as when it names none: a free-standing piece of plant. */
 const UNNAMED_ROLE: StampRole = 'machine';

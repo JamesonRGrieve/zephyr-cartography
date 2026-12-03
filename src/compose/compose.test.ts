@@ -58,6 +58,29 @@ function compose(intent: MapIntent): { spec: SceneSpec; problems: readonly Compo
 }
 
 describe('composeMap', () => {
+    it('composes art of arctic ground alone only on cold ground: a temperate map never draws a Snowy twin', () => {
+        const [tree] = TEST_ROLES.get('tree') ?? [];
+        if (tree === undefined) {
+            throw new Error('fixture: no tree');
+        }
+        const snowy: RoleStamp = { ...tree, key: 'test:snowy-tree', tags: ['snowy', ...tree.tags], habitats: ['arctic'] };
+        const roles: RoleIndex = new Map([...TEST_ROLES, ['tree', [tree, snowy]]]);
+        // A pine named on the map, sharing every tag of both trees: on grass the plain one, on snow either may be drawn.
+        const drawn = (ground: string): readonly string[] =>
+            composeMap(
+                intentOf({
+                    seed: 3,
+                    width: 24,
+                    height: 18,
+                    ground,
+                    fixtures: [{ name: 'snowy pine', role: 'tree', tags: ['snowy'], width: 2, height: 2, at: { x: 12, y: 9 } }],
+                }),
+                roles,
+            ).spec.features.flatMap((f) => (f.type === 'stamp' ? [f.stamp] : []));
+        expect(drawn('grassland')).not.toContain('test:snowy-tree');
+        expect(drawn('snow')).toContain('test:snowy-tree');
+    });
+
     it('strews a faction a room keeps to itself only in that room, never in the others or outside, but draws it where named', () => {
         const chaotic = 'setting-grimdark-chaotic';
         const warp = (role: StampRole, id: string): RoleStamp => {

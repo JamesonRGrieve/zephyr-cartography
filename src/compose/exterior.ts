@@ -28,7 +28,7 @@ import { noiseField, type NoiseField } from './noise';
 import { isPlaceholder, missing } from './placeholders';
 import { narrowed, type Preferences, zonePlace } from './preferences';
 import type { ComposeProblem } from './problems';
-import { drawnAs, type RoleIndex, type RoleStamp, soundFirst, withoutFactions } from './roles';
+import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, soundFirst, withoutFactions } from './roles';
 import { poissonDisc } from './scatter';
 import type { Crown } from './wood-edges';
 
@@ -258,7 +258,9 @@ function inHabitat(stamps: RoleIndex, role: StampRole, habitats: readonly StampH
     }
     // Storage that stands against a wall (a locker, a cabinet, a wardrobe) is never strewn over open ground, where there
     // is no wall (2026-11-04: medicae cabinets and evidence lockers out in a ruin's rubble); crates, barrels and sacks are.
-    return role === 'storage' ? all.filter((stamp) => stamp.against !== 'wall') : [...all];
+    // Nor is art of arctic ground alone (a Snowy twin) strewn anywhere but there.
+    const here = habitats.includes('arctic') ? [...all] : all.filter((stamp) => !arcticOnly(stamp));
+    return role === 'storage' ? here.filter((stamp) => stamp.against !== 'wall') : here;
 }
 
 /** The pieces' typical size: the mean of each one's longer side, in squares. */

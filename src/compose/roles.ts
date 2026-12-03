@@ -486,6 +486,9 @@ export function groundFree(variants: readonly { readonly state: string }[], i: n
     return twin >= 0 ? twin : i;
 }
 
+/** Whether `art` belongs on arctic ground alone (a "Snowy" twin): drawn elsewhere only where a piece asks for the cold. */
+export const arcticOnly = (art: RoleStamp): boolean => art.habitats.length > 0 && art.habitats.every((habitat) => habitat === 'arctic');
+
 /**
  * Index `stamps` by role, keeping only those carrying one of `settings` when
  * any are given. Isometric and front art stands as drawn, never turned:

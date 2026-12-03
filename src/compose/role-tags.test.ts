@@ -171,6 +171,12 @@ describe('habitatsOf', () => {
         expect(habitatsOf('shrub', ['bush', 'overgrowth'], [])).toEqual(['forest', 'grassland', 'marsh']);
     });
 
+    it('keeps the pack’s own ground for a role that is not land: a Snowy twin of a fitting is arctic ground’s alone', () => {
+        // The Leaning Lantern drew Snowy Water Butt: a fitting's "arctic" was dropped, so nothing could keep it off a temperate yard.
+        expect(habitatsOf('fitting', ['snowy', 'water', 'butt'], ['arctic'])).toEqual(['arctic']);
+        expect(habitatsOf('fitting', ['water', 'butt'], [])).toEqual([]);
+    });
+
     it('knows wild ground cover by its tags, and leaves lily pads, which float on open water, to be placed by hand', () => {
         expect(['reed', 'sedge', 'tussock', 'cattail', 'bulrush', 'fern', 'bracken', 'wildflower', 'tuft'].map((tag) => roleFromTags([tag]))).toEqual(
             Array.from({ length: 9 }, () => 'flora'),

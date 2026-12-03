@@ -34,7 +34,7 @@ import { drawPlaceholders, isPlaceholder, missing, placeholder, withPlaceholders
 import { platformFeatures } from './platform';
 import { NO_PREFERENCES, narrowedIndex, type Preferences, roomPlace } from './preferences';
 import { type ComposeProblem, distinctProblems } from './problems';
-import { drawnAs, type RoleIndex, type RoleStamp, withoutFactions } from './roles';
+import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, withoutFactions } from './roles';
 import { flawsOf, layOutStoreys, type Storeys, type Well, type Wells } from './storeys';
 import { tokenFeatures } from './tokens';
 import { windowSlots } from './windows';
@@ -1065,11 +1065,23 @@ function sceneLighting(lighting: MapIntent['lighting'], outdoor: boolean): Scene
 const GROUND_LEVEL = 'ground';
 const GROUND_LEVEL_NAME = 'Ground floor';
 
+/** Ground a map lies on that is arctic: where art of arctic ground alone is drawn. */
+const COLD_GROUND: readonly BiomeKind[] = ['snow', 'ice', 'tundra'];
+
+/** `loaded` with no art of arctic ground alone. */
+function withoutArcticOnly(loaded: RoleIndex): RoleIndex {
+    return new Map([...loaded].map(([role, list]) => [role, list.filter((stamp) => !arcticOnly(stamp))] as const));
+}
+
 /** Compose `intent` with the stamps `stamps` offers, drawing each place's pieces from those `preferences` chose for it (none: any). */
 export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Preferences = NO_PREFERENCES): Composition {
     const random = seededRandom(intent.seed);
     // A role no loaded stamp fills still stands where it is wanted, as a labelled box its size.
-    const stamps = withPlaceholders(loaded);
+    // Art of arctic ground alone (a Snowy twin) is composed only on cold ground: its plain twin shares every tag, and every
+    // way a role is drawn (props, waymarks, yards, named pieces) would otherwise take it as often as the plain one
+    // (2026-12-03: a temperate inn's rain butts and outhouse, a grassland well and shrine, a road's cliff, all snowy).
+    const cold = intent.ground !== null && COLD_GROUND.includes(intent.ground);
+    const stamps = withPlaceholders(cold ? loaded : withoutArcticOnly(loaded));
     // Factions some room keeps to itself (a tower's sanctum naming chaos): strewn in those rooms alone, never outside.
     const confined = [
         ...new Set(

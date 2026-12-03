@@ -420,12 +420,14 @@ export function placementOf(role: StampRole, tags: readonly string[], own: Stamp
 
 /** The ground a land stamp belongs on: the pack's word, else its tags', else its role's; none for what is not land. */
 export function habitatsOf(role: StampRole, tags: readonly string[], own: readonly StampHabitat[]): readonly StampHabitat[] {
+    // The pack's own word stands for any role: a Snowy twin of a fitting or a prop is arctic ground's alone, which named
+    // pieces and strewing both read (Leaning Lantern, 2026-12-03: a fitting's "arctic" was dropped, drawing Snowy Water Butt).
+    if (own.length > 0) {
+        return own;
+    }
     const land = LAND_HABITATS[role];
     if (!land) {
         return [];
-    }
-    if (own.length > 0) {
-        return own;
     }
     // Planted by someone (a flower bed, a potted shrub): never growing wild in a marsh or a wood.
     if (tags.some((tag) => CULTIVATED_TAGS.includes(tag))) {
