@@ -225,6 +225,7 @@ function composeStorey(layout: BuildingLayout, context: StoreyContext): { featur
         });
         rooms.push(...corners.map((points): FeatureInput => ({ type: 'region', biome: 'rock', texture: building.wall, sharp: true, points, ...onLevel })));
         const windows = windowed ? windowSlots(room.rect, outerSides(room.rect, footprint), slots, chamfer) : [];
+        furniture.push(...windows.flatMap((slot) => hungWindow(slot, room.rect, stamps) ?? []).map((w) => ({ ...w, ...onLevel })));
         rooms.push({
             ...roomSpec(
                 room.rect,
@@ -301,6 +302,55 @@ function hungDoor(slot: DoorSlot, rect: Rect, stamps: RoleIndex, tags: readonly 
         rotation: (BACK_TO_WALL[slot.side] + art.turn) % FULL_TURN,
         variant,
         scale: (art.scale ?? 1) * (width / art.width),
+    };
+}
+
+/** Window art no deeper than this share of its width: a band laid along a wall, never a square symbol or a pane on a stand. */
+const WINDOW_BAND = 0.5;
+
+/** Window art no wider than this, in squares: a window and the wall either side of it, never a whole frontage. */
+const WINDOW_SPAN = 2.5;
+
+/** Tags of window art showing it broken, for a ruin, never a lived-in building's window. */
+const BROKEN_WINDOW: readonly string[] = ['shattered', 'broken', 'smashed', 'boarded'];
+
+/**
+ * Window art set in the window `slot` of a room over `rect` (2026-12-03, Saltmere Docks: a tavern's window onto the stair
+ * showed nothing in its wall): top-down art tagged `window`, a band along a wall, whole, centred on the slot and laid
+ * along the wall with its back outward, in a picture standing open where one is (a window lets the day in). None where
+ * no such art is loaded: the wall's own window stays as it is.
+ */
+function hungWindow(slot: DoorSlot, rect: Rect, stamps: RoleIndex): FeatureInput | null {
+    const art = [...stamps.values()]
+        .flat()
+        .filter(
+            (s) =>
+                !s.upright &&
+                !isPlaceholder(s.key) &&
+                s.tags.includes('window') &&
+                !s.tags.some((t) => BROKEN_WINDOW.includes(t)) &&
+                s.height <= s.width * WINDOW_BAND &&
+                s.width <= WINDOW_SPAN,
+        )
+        .sort((a, b) => a.key.localeCompare(b.key))[0];
+    if (art === undefined) {
+        return null;
+    }
+    const mid = slot.at + (slot.width ?? 1) / 2;
+    const centre: Readonly<Record<Side, Point>> = {
+        top: { x: mid, y: rect.y },
+        bottom: { x: mid, y: rect.y + rect.h },
+        left: { x: rect.x, y: mid },
+        right: { x: rect.x + rect.w, y: mid },
+    };
+    const opened = (art.states ?? []).findIndex((state) => /\bopen\b/u.test(state));
+    return {
+        type: 'stamp',
+        stamp: art.key,
+        ...centre[slot.side],
+        rotation: (BACK_TO_WALL[slot.side] + art.turn) % FULL_TURN,
+        ...(opened >= 0 ? { variant: opened } : art.variant === undefined ? {} : { variant: art.variant }),
+        ...(art.scale === undefined ? {} : { scale: art.scale }),
     };
 }
 

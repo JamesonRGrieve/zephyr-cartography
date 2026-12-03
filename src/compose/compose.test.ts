@@ -1477,6 +1477,42 @@ describe('maps drawn to a brief', () => {
         expect([inside?.effects, inside?.windows, inside?.daylight]).toEqual([[], [], []]);
     });
 
+    it('sets whole window art in each window of a building’s outer walls, open where it can stand open, back outward', () => {
+        const seat = TEST_ROLES.get('seat')?.[0];
+        if (!seat) {
+            throw new Error('test seat');
+        }
+        const pane = { ...seat, role: 'fitting' as const, upright: false, width: 2, height: 0.5, turn: 0 };
+        const shutters = { ...pane, key: 'test:window', tags: ['wall', 'shuttered', 'window'], states: ['closed wooden', 'open wooden'] };
+        // Broken, square or side-on window art is never set in a lived-in wall.
+        const broken = { ...pane, key: 'test:broken', tags: ['shattered', 'window'] };
+        const square = { ...pane, key: 'test:square', tags: ['window'], height: 2 };
+        const side = { ...pane, key: 'test:side', tags: ['window'], upright: true };
+        const roles = new Map([...TEST_ROLES, ['fitting' as const, [broken, square, side, shutters]]]);
+        const building = {
+            at: { x: 4, y: 4 },
+            width: 10,
+            height: 8,
+            entrance: 'south',
+            rooms: [{ key: 'hall', purpose: 'hall', entrance: true, furnish: 'fixtures', grime: 0 }],
+        };
+        const set = (given: object, index = roles): { stamp: string; x: number; y: number; rotation: number | undefined; variant: number | undefined }[] =>
+            composeMap(intentOf({ buildings: [building], ...given }), index).spec.features.flatMap((f) =>
+                f.type === 'stamp' && typeof f.stamp === 'string' && f.stamp.startsWith('test:') && f.stamp !== 'test:door'
+                    ? [{ stamp: f.stamp, x: f.x, y: f.y, rotation: f.rotation, variant: f.variant }]
+                    : [],
+            );
+        const windows = set({});
+        expect(windows.length).toBeGreaterThan(2);
+        expect(windows.every((w) => w.stamp === 'test:window' && w.variant === 1)).toBe(true);
+        // On the walls themselves: the top wall's windows on its line, back to the top; the right wall's turned a quarter.
+        expect(windows).toContainEqual(expect.objectContaining({ y: 4, rotation: 0 }));
+        expect(windows).toContainEqual(expect.objectContaining({ x: 14, rotation: 90 }));
+        // No windows, no window art; and none where only broken, square or side-on art is loaded.
+        expect(set({ buildings: [{ ...building, windows: false }] })).toEqual([]);
+        expect(set({}, new Map([...TEST_ROLES, ['fitting' as const, [broken, square, side]]]))).toEqual([]);
+    });
+
     it('keeps the outdoors on its own random stream: rearranging a room never replants the woods', () => {
         const woods = (rooms: object[]): unknown[] =>
             composeMap(
