@@ -7,6 +7,8 @@
  *   - `<key>.<n>.png`: the level drawn unlit (its lights switched off, full
  *     daylight, no grid), at one image px per scene px or less, so that a
  *     VTT lights it from the exported lights;
+ *   - `<key>.<n>.base.png`: the same picture with no stamps and no drop
+ *     shadows, for a VTT that draws the stamps itself as live objects;
  *   - `<key>.<n>.uvtt.json`: the level as Universal VTT (`exportUvtt`), its
  *     image left empty for the pack's own build to embed;
  *   - `<key>.scene.json`: the composed scene's document, and
@@ -232,45 +234,64 @@ for (const { key, intent: source } of listed) {
                 );
                 return shining;
             });
-            // Each tile's picture, panned so the tile's middle is in the middle of the view.
-            const shots = await grid.origins.reduce(async (before, at) => {
-                const taken = await before;
-                await world.evaluate(
-                    async ({ x, y, zoom }) => {
-                        await canvas?.animatePan({ x, y, scale: zoom, duration: 0 });
-                    },
-                    {
-                        x: (at.x + grid.tile.width / 2) / scale,
-                        y: (at.y + grid.tile.height / 2) / scale,
-                        zoom: scale,
-                    },
-                );
-                await drawn(world);
-                // Viewing a level redraws the canvas, the token layer with it: hidden again for each picture, and the door
-                // controls with it (Foundry's door icon, drawn over every door's art; the GM's, not the map's).
-                await world.evaluate(() => {
-                    if (canvas?.tokens) {
-                        canvas.tokens.visible = false;
-                    }
-                    if (canvas?.controls?.doors) {
-                        canvas.controls.doors.visible = false;
-                    }
-                    // A hidden Drawing (a GM-only label) is the GM's note, never the map's: the GM sees it, players and the
-                    // picture do not (2026-11-21: a hidden street label baked into the Thornwick Arms render).
-                    // Notes too: a readable pin's text is read on hover in play, never part of the map's picture
-                    // (2026-11-21: the Millhaven circle room's note baked into its render).
-                    if (canvas?.notes) {
-                        canvas.notes.visible = false;
-                    }
-                    for (const drawing of canvas?.drawings?.placeables ?? []) {
-                        if (drawing.document.hidden) {
-                            drawing.visible = false;
+            // Each tile's picture, panned so the tile's middle is in the middle of the view; `stampFree`, with every stamp
+            // and its drop shadow hidden, leaving the painted map, its floors and wall bands (operator 2026-12-03: a VTT
+            // draws the stamps as live objects over this base, so game state can change them).
+            const pictures = async (stampFree: boolean): Promise<Buffer[]> =>
+                grid.origins.reduce(async (before, at) => {
+                    const taken = await before;
+                    await world.evaluate(
+                        async ({ x, y, zoom }) => {
+                            await canvas?.animatePan({ x, y, scale: zoom, duration: 0 });
+                        },
+                        {
+                            x: (at.x + grid.tile.width / 2) / scale,
+                            y: (at.y + grid.tile.height / 2) / scale,
+                            zoom: scale,
+                        },
+                    );
+                    await drawn(world);
+                    // Viewing a level redraws the canvas, the token layer with it: hidden again for each picture, and the door
+                    // controls with it (Foundry's door icon, drawn over every door's art; the GM's, not the map's).
+                    await world.evaluate((hideStamps) => {
+                        if (hideStamps) {
+                            for (const tile of canvas?.tiles?.placeables ?? []) {
+                                tile.visible = false;
+                                if (tile.mesh) {
+                                    tile.mesh.visible = false;
+                                }
+                            }
+                            for (const child of canvas?.primary?.children ?? []) {
+                                if (child.name === 'zephyr-cartography-shadows') {
+                                    child.visible = false;
+                                }
+                            }
                         }
-                    }
-                });
-                return [...taken, await world.locator('#board').screenshot()];
-            }, Promise.resolve<Buffer[]>([]));
+                        if (canvas?.tokens) {
+                            canvas.tokens.visible = false;
+                        }
+                        if (canvas?.controls?.doors) {
+                            canvas.controls.doors.visible = false;
+                        }
+                        // A hidden Drawing (a GM-only label) is the GM's note, never the map's: the GM sees it, players and the
+                        // picture do not (2026-11-21: a hidden street label baked into the Thornwick Arms render).
+                        // Notes too: a readable pin's text is read on hover in play, never part of the map's picture
+                        // (2026-11-21: the Millhaven circle room's note baked into its render).
+                        if (canvas?.notes) {
+                            canvas.notes.visible = false;
+                        }
+                        for (const drawing of canvas?.drawings?.placeables ?? []) {
+                            if (drawing.document.hidden) {
+                                drawing.visible = false;
+                            }
+                        }
+                    }, stampFree);
+                    return [...taken, await world.locator('#board').screenshot()];
+                }, Promise.resolve<Buffer[]>([]));
+            const shots = await pictures(false);
             writeFileSync(join(out, `${key}.${n}.png`), grid.origins.length === 1 && shots[0] ? shots[0] : joined(shots, grid, image));
+            const bases = await pictures(true);
+            writeFileSync(join(out, `${key}.${n}.base.png`), grid.origins.length === 1 && bases[0] ? bases[0] : joined(bases, grid, image));
             const uvtt = await world.evaluate(
                 async ({ shining, imageGridSize }) => {
                     await canvas?.scene?.updateEmbeddedDocuments(
