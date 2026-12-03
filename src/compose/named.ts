@@ -67,6 +67,13 @@ const authoredOf = (piece: {
     ...(piece.trap === true ? { trap: true as const, ...(piece.trapNote === undefined ? {} : { trapNote: piece.trapNote }) } : {}),
 });
 
+/** The words of a state, lower case. */
+const wordsOf = (said: string): readonly string[] =>
+    said
+        .toLowerCase()
+        .split(/[^a-z0-9]+/u)
+        .filter((word) => word !== '');
+
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
 function hasState(art: RoleStamp, words: string): boolean {
     const unit = art.run?.module ?? art;
@@ -75,7 +82,8 @@ function hasState(art: RoleStamp, words: string): boolean {
 }
 
 /**
- * `art` drawn in the variant whose state holds `words` (a locker `ajar`): its redraw
+ * `art` drawn in the variant whose state holds `words` (a locker `ajar`): of those, the one adding fewest words to
+ * them (never a burnt or snowy redraw where the plain state is there), then its redraw
  * with no ground painted round it first (`NO_GROUND`), then the sharpest of several (one picture drawn at 128 pixels and again at 512), the
  * first of equals, of those drawn as its own is (never a side-on picture
  * among plans), sized as that picture is at the art's scale; a run's modules
@@ -103,7 +111,11 @@ export function inState(art: RoleStamp, words: string | undefined, box?: { reado
         return box === undefined || picture === null || picture === undefined || pictureCover(picture, box, art.upright) >= NAMED_FILL ? 1 : 0;
     };
     const groundless = (i: number): number => ((art.states?.[i] ?? '').endsWith(NO_GROUND) ? 1 : 0);
-    const rank = (i: number): readonly number[] => [fills(i), groundless(i), sharpness(i)];
+    // The picture that is what was asked before one that is more: "shingle roof" is the outhouse standing, not its sharper
+    // "burnt, shingle roof" redraw (the Leaning Lantern drew a burnt outhouse, 2026-12-03). Fewer words beyond those asked first.
+    const asked = new Set(wordsOf(words));
+    const beyond = (i: number): number => -wordsOf((art.states?.[i] ?? '').replace(NO_GROUND, '')).filter((word) => !asked.has(word)).length;
+    const rank = (i: number): readonly number[] => [fills(i), beyond(i), groundless(i), sharpness(i)];
     const better = (i: number, best: number): boolean => {
         if (best < 0) {
             return true;

@@ -428,6 +428,21 @@ describe('named pieces', () => {
         expect(inState(arm, 'hydraulic', { width: 2, height: 1.52 })).toMatchObject({ variant: 0, width: 2, height: 1.52 });
         // A box both fill: the sharpest, as before.
         expect(inState(arm, 'hydraulic', { width: 1.5, height: 2 })).toMatchObject({ variant: 1 });
+        // The state asked before a sharper redraw that adds to it: "shingle roof" is the outhouse standing, never "burnt, shingle
+        // roof" (the Leaning Lantern, 2026-12-03); its groundless take still comes before it.
+        const outhouse = {
+            ...well,
+            states: ['shingle roof', 'burnt, shingle roof', 'shingle roof, no ground'],
+            sharpness: [512, 4096, 256],
+            sizes: [
+                { width: 1, height: 1 },
+                { width: 1, height: 1 },
+                { width: 1, height: 1 },
+            ],
+        };
+        expect(inState(outhouse, 'shingle roof')).toMatchObject({ variant: 2 });
+        expect(inState({ ...outhouse, states: outhouse.states.slice(0, 2) }, 'shingle roof')).toMatchObject({ variant: 0 });
+        expect(inState(outhouse, 'burnt')).toMatchObject({ variant: 1 });
         // A run: its modules in the state, its ends refitted to the modules' depth, the run's length theirs.
         const unit = {
             ...well,
