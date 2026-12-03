@@ -140,6 +140,12 @@ function pictureCover(
     return upright ? Math.max(cover(box.width, box.height), cover(box.height, box.width)) : cover(box.width, box.height);
 }
 
+/** Words by which a piece asks for the cold: snow, ice, frost, the arctic. */
+const COLD_WORDS = /\b(?:snow|snowy|ice|icy|iced|frost|frosted|frozen|arctic|icicles?)\b/iu;
+
+/** Whether `art` grows only on arctic ground. */
+const arcticOnly = (art: RoleStamp): boolean => art.habitats.length > 0 && art.habitats.every((habitat) => habitat === 'arctic');
+
 /** The role a named piece stands as when it names none: a free-standing piece of plant. */
 const UNNAMED_ROLE: StampRole = 'machine';
 
@@ -195,6 +201,10 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
     };
     // A piece asking for a run's part by its tag (a counter's gate) is drawn in that part, which no list offers otherwise.
     const partAsked = tags.filter((tag) => PART_TAGS.includes(tag));
+    // Art that grows only on arctic ground (a "Snowy" twin) draws a piece only where the piece asks for the cold, or where
+    // nothing else of its kind is loaded: a cliff on a temperate road drew Snowy Cliff Edge, the two sharing every tag asked
+    // (Deadfall Bend, 2026-12-03).
+    const asksCold = [piece.name, piece.state ?? '', ...tags].some((said) => COLD_WORDS.test(said));
     // Each in the state asked (an open door, a lit lamp), sized as that picture is, before it is fitted or run.
     const asked = (
         role === undefined
@@ -206,7 +216,9 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
                   tags.filter((tag) => !partAsked.includes(tag)),
               )
             : (pool.get(role) ?? []).filter((s) => !isPlaceholder(s.key) && (tags.length === 0 || tags.some((tag) => s.tags.includes(tag))))
-    ).map((s) => inState(s, piece.state, { width: piece.width, height: piece.height }));
+    )
+        .filter((s, _, all) => asksCold || !arcticOnly(s) || all.every(arcticOnly))
+        .map((s) => inState(s, piece.state, { width: piece.width, height: piece.height }));
     // A state names a picture (a "large farmhouse with outbuildings"): the art that has one in that state is the art meant,
     // before art of the same tags that draws no such thing (another set's farmhouse, drawn another way).
     const { state } = piece;

@@ -462,3 +462,29 @@ describe('named pieces', () => {
         expect(namedBox({ name: 'altar', role: 'altar', tags: [], width: 2, height: 1 }).role).toBe('altar');
     });
 });
+
+describe('arctic-only art', () => {
+    const cliff = (key: string, tags: readonly string[], habitats: RoleStamp['habitats']): RoleStamp => ({
+        ...desk(key, tags),
+        role: 'fitting',
+        habitats,
+        width: 4,
+        height: 1,
+    });
+    const plain = cliff('cliff-edge', ['cliff', 'edge'], ['rocky']);
+    const snowy = cliff('snowy-cliff-edge', ['snowy', 'cliff', 'edge'], ['arctic']);
+    const pool: RoleIndex = new Map([['fitting', [snowy, plain]]]);
+    const asked = (called: string, tags: readonly string[] = ['cliff', 'edge']): string | undefined =>
+        namedArt({ name: called, role: 'fitting', tags, width: 4, height: 1 }, pool)?.key;
+
+    it('draws a piece in art of the cold only where the piece asks for it (Deadfall Bend drew a snowy cliff on a temperate road)', () => {
+        expect(asked('cliff edge')).toBe('cliff-edge');
+        expect(asked('snowy cliff edge')).toBe('snowy-cliff-edge');
+        expect(asked('cliff edge', ['cliff', 'edge', 'snowy'])).toBe('snowy-cliff-edge');
+    });
+
+    it('still draws arctic-only art where nothing else of the kind is loaded', () => {
+        const coldOnly: RoleIndex = new Map([['fitting', [snowy]]]);
+        expect(namedArt({ name: 'cliff edge', role: 'fitting', tags: ['cliff'], width: 4, height: 1 }, coldOnly)?.key).toBe('snowy-cliff-edge');
+    });
+});
