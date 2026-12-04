@@ -905,29 +905,107 @@ function wallBand(
     textures: { readonly wall: string; readonly floor: string },
     doorways: readonly DoorSlot[],
     level: { level?: string },
+    cut: Readonly<Partial<Record<RoomCorner, number>>> = {},
 ): FeatureInput[] {
     const { x, y, w, h } = footprint;
-    // Each side's strip, the corners with the top and bottom, as [start, end] along it and its box for a stretch.
+    const [tl, tr, br, bl] = [cut['top-left'] ?? 0, cut['top-right'] ?? 0, cut['bottom-right'] ?? 0, cut['bottom-left'] ?? 0];
+    // Each side's strip, the corners with the top and bottom, as [start, end] along it and its box for a stretch; a corner
+    // its room cuts (a barge's raked bow) stops both strips short of it, a diagonal band of its own across the cut.
     const sides: Readonly<Record<Side, { from: number; to: number; box: (a: number, b: number) => Rect }>> = {
-        top: { from: x - depth, to: x + w + depth, box: (a, b) => ({ x: a, y: y - depth, w: b - a, h: depth }) },
-        bottom: { from: x - depth, to: x + w + depth, box: (a, b) => ({ x: a, y: y + h, w: b - a, h: depth }) },
-        left: { from: y, to: y + h, box: (a, b) => ({ x: x - depth, y: a, w: depth, h: b - a }) },
-        right: { from: y, to: y + h, box: (a, b) => ({ x: x + w, y: a, w: depth, h: b - a }) },
+        top: { from: tl > 0 ? x + tl : x - depth, to: tr > 0 ? x + w - tr : x + w + depth, box: (a, b) => ({ x: a, y: y - depth, w: b - a, h: depth }) },
+        bottom: { from: bl > 0 ? x + bl : x - depth, to: br > 0 ? x + w - br : x + w + depth, box: (a, b) => ({ x: a, y: y + h, w: b - a, h: depth }) },
+        left: { from: y + tl, to: y + h - bl, box: (a, b) => ({ x: x - depth, y: a, w: depth, h: b - a }) },
+        right: { from: y + tr, to: y + h - br, box: (a, b) => ({ x: x + w, y: a, w: depth, h: b - a }) },
     };
-    return WALL_SIDES.flatMap((side) => {
-        const { from, to, box } = sides[side];
-        const gaps = doorways.filter((d) => d.side === side).map((d) => [d.at, d.at + (d.width ?? 1)] as const);
-        const cuts = [from, ...gaps.flat().sort((a, b) => a - b), to];
-        const stretches: Rect[] = [];
-        for (let i = 0; i + 1 < cuts.length; i += 2) {
-            const [a = from, b = to] = [cuts[i], cuts[i + 1]];
-            if (b > a) {
-                stretches.push(box(a, b));
+    // Each cut corner's band: the cut's own edge inside, out to where the two strips' outer faces end.
+    const diagonals: Point[][] = [
+        ...(tl > 0
+            ? [
+                  [
+                      { x: x + tl, y },
+                      { x, y: y + tl },
+                      { x: x - depth, y: y + tl },
+                      { x: x + tl, y: y - depth },
+                  ],
+              ]
+            : []),
+        ...(tr > 0
+            ? [
+                  [
+                      { x: x + w - tr, y },
+                      { x: x + w - tr, y: y - depth },
+                      { x: x + w + depth, y: y + tr },
+                      { x: x + w, y: y + tr },
+                  ],
+              ]
+            : []),
+        ...(br > 0
+            ? [
+                  [
+                      { x: x + w, y: y + h - br },
+                      { x: x + w + depth, y: y + h - br },
+                      { x: x + w - br, y: y + h + depth },
+                      { x: x + w - br, y: y + h },
+                  ],
+              ]
+            : []),
+        ...(bl > 0
+            ? [
+                  [
+                      { x: x + bl, y: y + h },
+                      { x: x + bl, y: y + h + depth },
+                      { x: x - depth, y: y + h - bl },
+                      { x, y: y + h - bl },
+                  ],
+              ]
+            : []),
+    ];
+    const corners = diagonals.map((points): FeatureInput => ({ type: 'region', biome: 'rock', texture: textures.wall, sharp: true, points, ...level }));
+    return [
+        ...corners,
+        ...WALL_SIDES.flatMap((side) => {
+            const { from, to, box } = sides[side];
+            const gaps = doorways.filter((d) => d.side === side).map((d) => [d.at, d.at + (d.width ?? 1)] as const);
+            const cuts = [from, ...gaps.flat().sort((a, b) => a - b), to];
+            const stretches: Rect[] = [];
+            for (let i = 0; i + 1 < cuts.length; i += 2) {
+                const [a = from, b = to] = [cuts[i], cuts[i + 1]];
+                if (b > a) {
+                    stretches.push(box(a, b));
+                }
+            }
+            // The masonry, and each doorway's passage through it paved as the building's floor: a threshold, not a hole.
+            return [...stretches.map((r) => crispRegion(r, textures.wall, level)), ...gaps.map(([a, b]) => crispRegion(box(a, b), textures.floor, level))];
+        }),
+    ];
+}
+
+/** The corners of `footprint` a ground room cuts (`chamfer` at a corner it shares with the footprint), by how far. */
+function cutCorners(footprint: Rect, ground: BuildingLayout | null): Partial<Record<RoomCorner, number>> {
+    const { x, y, w, h } = footprint;
+    const at: Readonly<Record<RoomCorner, Point>> = {
+        'top-left': { x, y },
+        'top-right': { x: x + w, y },
+        'bottom-right': { x: x + w, y: y + h },
+        'bottom-left': { x, y: y + h },
+    };
+    const cut: Partial<Record<RoomCorner, number>> = {};
+    for (const room of ground?.rooms ?? []) {
+        const c = room.intent.chamfer ?? 0;
+        const r = room.rect;
+        const own: Readonly<Record<RoomCorner, Point>> = {
+            'top-left': { x: r.x, y: r.y },
+            'top-right': { x: r.x + r.w, y: r.y },
+            'bottom-right': { x: r.x + r.w, y: r.y + r.h },
+            'bottom-left': { x: r.x, y: r.y + r.h },
+        };
+        for (const corner of c > 0 ? room.intent.chamferAt : []) {
+            if (Math.abs(own[corner].x - at[corner].x) < 1e-6 && Math.abs(own[corner].y - at[corner].y) < 1e-6) {
+                cut[corner] = c;
             }
         }
-        // The masonry, and each doorway's passage through it paved as the building's floor: a threshold, not a hole.
-        return [...stretches.map((r) => crispRegion(r, textures.wall, level)), ...gaps.map(([a, b]) => crispRegion(box(a, b), textures.floor, level))];
-    });
+    }
+    return cut;
 }
 
 /** `rect` laid crisp-edged in `texture`, as ground of `biome` (stone, unless said). */
@@ -1191,6 +1269,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
                   { wall: building.wall, floor: building.floor },
                   (ground?.doors ?? []).filter((d) => d.to === null).map((d) => d.slot),
                   levelOf(0),
+                  cutCorners(footprint, ground ?? null),
               ),
     );
     // Passages hewn through the rock, walled along their ragged edges.

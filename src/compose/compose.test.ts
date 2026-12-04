@@ -1131,6 +1131,49 @@ describe('maps drawn to a brief', () => {
         expect(door?.type === 'region' && door.points.map((p) => p.x)).toEqual([7, 9, 9, 7]);
     });
 
+    it('runs the masonry round a corner its room cuts, a diagonal band across the cut, never the square corner', () => {
+        // A barge's raked bow (The Lazy Otter r2): the band laid round the square footprint hid the cut deck's corners.
+        const { spec } = composeMap(
+            intentOf({
+                ground: null,
+                buildings: [
+                    {
+                        at: { x: 4, y: 4 },
+                        width: 10,
+                        height: 6,
+                        wallBand: 0.5,
+                        wall: 'wall.wood',
+                        frontDoor: false,
+                        rooms: [
+                            {
+                                key: 'deck',
+                                purpose: 'hall',
+                                entrance: true,
+                                rect: { x: 0, y: 0, w: 10, h: 6 },
+                                chamfer: 2,
+                                chamferAt: ['top-left', 'bottom-left'],
+                            },
+                        ],
+                    },
+                ],
+            }),
+            TEST_ROLES,
+        );
+        const bands = spec.features.flatMap((f) => (f.type === 'region' && f.sharp === true && f.texture === 'wall.wood' ? [f.points] : []));
+        // No band covers the cut corner's own square (4..5, 4..5 holds the point 4.4, 4.4, outside the cut deck).
+        const covers = (pts: readonly { x: number; y: number }[], px: number, py: number): boolean =>
+            pointInPolygon(
+                { x: px, y: py },
+                pts.flatMap((p) => [p.x, p.y]),
+            );
+        expect(bands.some((pts) => covers(pts, 4.2, 4.2))).toBe(false);
+        // A diagonal band across each cut: four points, one on the cut's edge at (6, 4) and one at (4, 6).
+        const diagonal = bands.find((pts) => pts.length === 4 && pts.some((p) => p.x === 6 && p.y === 4) && pts.some((p) => p.x === 4 && p.y === 6));
+        expect(diagonal).toBeDefined();
+        // The uncut corners keep the square band: the top strip reaches past the right side.
+        expect(bands.some((pts) => covers(pts, 14.2, 3.8))).toBe(true);
+    });
+
     it('cuts a room’s corners into an octagon, the corners masonry where another room wraps them and void where none does', () => {
         const chamber = { key: 'chamber', purpose: 'chapel', rect: { x: 4, y: 2, w: 8, h: 6 }, chamfer: 2, furnish: 'fixtures' };
         const lone = composeMap(
