@@ -115,7 +115,9 @@ export function inState(art: RoleStamp, words: string | undefined, box?: { reado
     // "burnt, shingle roof" redraw (the Leaning Lantern drew a burnt outhouse, 2026-12-03). Fewer words beyond those asked first.
     const asked = new Set(wordsOf(words));
     const beyond = (i: number): number => -wordsOf((art.states?.[i] ?? '').replace(NO_GROUND, '')).filter((word) => !asked.has(word)).length;
-    const rank = (i: number): readonly number[] => [fills(i), beyond(i), groundless(i), sharpness(i)];
+    // The state asked comes before filling the box: a burnt redraw of a better shape is still the wrong picture (Deadfall Bend:
+    // short bank bands drew "burnt, straight band grass", its aspect suiting a 1.5-square box better than the plain one).
+    const rank = (i: number): readonly number[] => [beyond(i), fills(i), groundless(i), sharpness(i)];
     const better = (i: number, best: number): boolean => {
         if (best < 0) {
             return true;

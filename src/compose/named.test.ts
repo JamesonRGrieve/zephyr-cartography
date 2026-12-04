@@ -443,6 +443,17 @@ describe('named pieces', () => {
         expect(inState(outhouse, 'shingle roof')).toMatchObject({ variant: 2 });
         expect(inState({ ...outhouse, states: outhouse.states.slice(0, 2) }, 'shingle roof')).toMatchObject({ variant: 0 });
         expect(inState(outhouse, 'burnt')).toMatchObject({ variant: 1 });
+        // Even where the redraw's shape fills the box and the plain picture's does not (Deadfall Bend's short bank bands).
+        const band = {
+            ...well,
+            states: ['straight band grass', 'burnt, straight band grass'],
+            sharpness: [512, 512],
+            sizes: [
+                { width: 4, height: 0.8 },
+                { width: 1.5, height: 0.8 },
+            ],
+        };
+        expect(inState(band, 'straight band grass', { width: 1.5, height: 0.8 })).toMatchObject({ variant: 0 });
         // A run: its modules in the state, its ends refitted to the modules' depth, the run's length theirs.
         const unit = {
             ...well,
