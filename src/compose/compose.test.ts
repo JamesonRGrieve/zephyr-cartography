@@ -931,6 +931,35 @@ describe('a roadside inn', () => {
         expect(['inn:hall', 'inn:taproom']).toContain(from?.type === 'room' ? from.key : undefined);
     });
 
+    it('opens no window over the storm doors’ areaway or the ground kept clear round it', () => {
+        const seat = TEST_ROLES.get('seat')?.[0];
+        if (!seat) {
+            throw new Error('test seat');
+        }
+        const shutters = {
+            ...seat,
+            role: 'fitting' as const,
+            upright: false,
+            width: 2,
+            height: 0.5,
+            turn: 0,
+            key: 'test:window',
+            tags: ['shuttered', 'window'],
+        };
+        const roles = new Map([...TEST_ROLES, ['fitting' as const, [shutters]]]);
+        const areaway = roomAt('inn:areaway');
+        if (areaway?.type !== 'room') {
+            throw new Error('no areaway');
+        }
+        const xs = areaway.points.map((p) => p.x);
+        const windows = composeMap(intent, roles).spec.features.filter((f) => f.type === 'stamp' && f.stamp === 'test:window' && f.level === 'ground');
+        // The south wall still has its windows, but none within a square of the areaway's span.
+        expect(windows.some((w) => w.type === 'stamp' && w.y === inn.y + inn.h)).toBe(true);
+        expect(windows.filter((w) => w.type === 'stamp' && w.y === inn.y + inn.h && w.x + 1 > Math.min(...xs) - 1 && w.x - 1 < Math.max(...xs) + 1)).toEqual(
+            [],
+        );
+    });
+
     it('has storm doors on the ground beside its south wall, over an areaway on the cellar level with a door through into the cellar', () => {
         const areaway = roomAt('inn:areaway');
         if (areaway?.type !== 'room') {

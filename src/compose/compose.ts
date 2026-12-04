@@ -139,6 +139,8 @@ interface StoreyContext {
     readonly indoors: boolean;
     /** Windows in its outer walls (above ground, where the building has them). */
     readonly windowed: boolean;
+    /** Ground outside kept clear (a storm door's areaway and its approach): no window opens over it. */
+    readonly keptClear: readonly Rect[];
 }
 
 /**
@@ -152,9 +154,28 @@ const KEEP_DAY_OUT = { kind: 'darkness', mode: 'override', modifier: 1 } as cons
 /** Roles whose pieces give light: a room holding one needs no light of its own by night. */
 const LIGHT_SOURCES: readonly StampRole[] = ['light', 'hearth'];
 
+/**
+ * The ground a window's art takes across its wall: as wide as the widest window art (`WINDOW_SPAN`) centred on its slot,
+ * half a square either side of the wall line.
+ */
+function windowBox(slot: DoorSlot, room: Rect): Rect {
+    const middle = slot.at + (slot.width ?? 1) / 2;
+    const along = { from: middle - WINDOW_SPAN / 2, span: WINDOW_SPAN };
+    const line = { top: room.y, bottom: room.y + room.h, left: room.x, right: room.x + room.w }[slot.side];
+    return slot.side === 'top' || slot.side === 'bottom'
+        ? { x: along.from, y: line - 0.5, w: along.span, h: 1 }
+        : { x: line - 0.5, y: along.from, w: 1, h: along.span };
+}
+
+/** Ground kept clear outside a storey: on the ground floor, a storm door's areaway and the square round it. */
+const keptClearOn = (storey: number, doorway: StormDoorway | null): Rect[] => (storey === 0 && doorway ? [grown(doorway.areaway, STAIR_APPROACH)] : []);
+
+/** Whether two rects share any area. */
+const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
 /** One storey's rooms and furniture. */
 function composeStorey(layout: BuildingLayout, context: StoreyContext): { features: FeatureInput[]; problems: ComposeProblem[] } {
-    const { building, called, footprint, stamps, random, reserved, onLevel, night, preferences, confined, indoors, windowed } = context;
+    const { building, called, footprint, stamps, random, reserved, onLevel, night, preferences, confined, indoors, windowed, keptClear } = context;
     const roleOf = new Map([...stamps.values()].flat().map((s) => [s.key, s.role]));
     const problems: ComposeProblem[] = layout.unmet.map(([room, other]) => ({ kind: 'not-beside', building: called, room, other }));
     const rooms: FeatureInput[] = [];
@@ -224,7 +245,12 @@ function composeStorey(layout: BuildingLayout, context: StoreyContext): { featur
             return [d.slot.secret === true ? { ...d.slot, side } : { ...d.slot, side, open: true, arch: true }];
         });
         rooms.push(...corners.map((points): FeatureInput => ({ type: 'region', biome: 'rock', texture: building.wall, sharp: true, points, ...onLevel })));
-        const windows = windowed ? windowSlots(room.rect, outerSides(room.rect, footprint), slots, chamfer) : [];
+        // No window over ground kept clear outside: the Leaning Lantern's north window stood over its storm doors' areaway.
+        const windows = windowed
+            ? windowSlots(room.rect, outerSides(room.rect, footprint), slots, chamfer).filter(
+                  (slot) => !keptClear.some((rect) => overlaps(windowBox(slot, room.rect), rect)),
+              )
+            : [];
         furniture.push(...windows.flatMap((slot) => hungWindow(slot, room.rect, stamps) ?? []).map((w) => ({ ...w, ...onLevel })));
         rooms.push({
             ...roomSpec(
@@ -717,6 +743,7 @@ function composeBuilding(
             confined,
             indoors: outdoor,
             windowed: windowedOn(storey),
+            keptClear: keptClearOn(storey, doorway),
         });
         features.push(...composed.features);
         problems.push(...composed.problems);
