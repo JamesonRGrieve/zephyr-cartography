@@ -228,10 +228,18 @@ function flaggedFeatureId(flags: unknown): string | null {
     return isRecord(scoped) ? stringOrNull(scoped['featureId']) : null;
 }
 
-/** The feature that generated a tile: from the tile's own flag, else the controller's records. */
+/**
+ * The feature that generated a tile: from the tile's own flag where that names a feature the scene holds, else the
+ * controller's records. A scene imported into another world keeps its tiles' flags but its features are given new ids,
+ * so the flag can name a feature that is gone (Kingsbarrow, 2026-12-04: no crystal on the live map showed its variants).
+ */
 // eslint-disable-next-line no-restricted-syntax -- boundary: a tile document's flags are arbitrary JSON, narrowed by flaggedFeatureId
 function tileOwner(active: CartographyController, tile: { readonly id: string | null; readonly flags: unknown }): string | null {
-    return flaggedFeatureId(tile.flags) ?? (tile.id === null ? null : active.featureForTile(tile.id));
+    const flagged = flaggedFeatureId(tile.flags);
+    if (flagged !== null && active.getFeature(flagged) !== null) {
+        return flagged;
+    }
+    return tile.id === null ? null : active.featureForTile(tile.id);
 }
 
 export function registerPackRuntime(controller: () => CartographyController | null): PackRuntime {

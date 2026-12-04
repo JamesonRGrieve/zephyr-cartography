@@ -136,7 +136,9 @@ export function registerSubmapRuntime(controller: () => CartographyController | 
     Hooks.on('renderTileHUD', (hud, html) => {
         const active = controller();
         const tile = hud.document;
-        const featureId = tile ? flaggedFeatureId(tile.flags) ?? (tile.id === null ? null : active?.featureForTile(tile.id)) : null;
+        // The tile's flag where it names a feature the scene holds; an imported scene's features have new ids, its flags not.
+        const flagged = tile ? flaggedFeatureId(tile.flags) : null;
+        const featureId = flagged !== null && active?.getFeature(flagged) ? flagged : tile && tile.id !== null ? active?.featureForTile(tile.id) : null;
         const feature = featureId != null && active ? active.getFeature(featureId) : null;
         const column = html.querySelector('.col.left');
         if (!column || feature?.type !== 'stamp' || !feature.behaviour.enterable) {
