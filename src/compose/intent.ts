@@ -515,6 +515,13 @@ const room = z
             .min(1)
             .default([...CORNERS])
             .describe('Which corners its chamfer cuts: all four (an octagonal chamber), or some (a hull tapering to its bow, a blunt stern).'),
+        windows: z
+            .array(z.enum(WALL_SIDES))
+            .nullable()
+            .default(null)
+            .describe(
+                'The sides of its own outer walls that take windows, whatever the building’s `windows` says (a hulk blind but for its stern cabin’s window over the water); [] for none; null: as the building has them.',
+            ),
         fixtures: z.array(fixture).default([]).describe('Named pieces it holds, placed first, each where asked.'),
         factions: z
             .array(text)

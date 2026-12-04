@@ -1090,6 +1090,27 @@
                                         ]
                                     }
                                 },
+                                "windows": {
+                                    "default": null,
+                                    "description": "The sides of its own outer walls that take windows, whatever the building’s `windows` says (a hulk blind but for its stern cabin’s window over the water); [] for none; null: as the building has them.",
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string",
+                                                "enum": [
+                                                    "top",
+                                                    "right",
+                                                    "bottom",
+                                                    "left"
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
                                 "fixtures": {
                                     "default": [],
                                     "description": "Named pieces it holds, placed first, each where asked.",
@@ -1884,6 +1905,27 @@
                                                         "bottom-left"
                                                     ]
                                                 }
+                                            },
+                                            "windows": {
+                                                "default": null,
+                                                "description": "The sides of its own outer walls that take windows, whatever the building’s `windows` says (a hulk blind but for its stern cabin’s window over the water); [] for none; null: as the building has them.",
+                                                "anyOf": [
+                                                    {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "top",
+                                                                "right",
+                                                                "bottom",
+                                                                "left"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
                                             },
                                             "fixtures": {
                                                 "default": [],
@@ -2694,6 +2736,27 @@
                                                         "bottom-left"
                                                     ]
                                                 }
+                                            },
+                                            "windows": {
+                                                "default": null,
+                                                "description": "The sides of its own outer walls that take windows, whatever the building’s `windows` says (a hulk blind but for its stern cabin’s window over the water); [] for none; null: as the building has them.",
+                                                "anyOf": [
+                                                    {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "top",
+                                                                "right",
+                                                                "bottom",
+                                                                "left"
+                                                            ]
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
                                             },
                                             "fixtures": {
                                                 "default": [],

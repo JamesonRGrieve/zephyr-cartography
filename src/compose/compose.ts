@@ -139,6 +139,8 @@ interface StoreyContext {
     readonly indoors: boolean;
     /** Windows in its outer walls (above ground, where the building has them). */
     readonly windowed: boolean;
+    /** Above ground on a map out of doors: where a room may name its own window sides. */
+    readonly windowable: boolean;
     /** Ground outside kept clear (a storm door's areaway and its approach): no window opens over it. */
     readonly keptClear: readonly Rect[];
 }
@@ -175,7 +177,7 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
 
 /** One storey's rooms and furniture. */
 function composeStorey(layout: BuildingLayout, context: StoreyContext): { features: FeatureInput[]; problems: ComposeProblem[] } {
-    const { building, called, footprint, stamps, random, reserved, onLevel, night, preferences, confined, indoors, windowed, keptClear } = context;
+    const { building, called, footprint, stamps, random, reserved, onLevel, night, preferences, confined, indoors, windowed, windowable, keptClear } = context;
     const roleOf = new Map([...stamps.values()].flat().map((s) => [s.key, s.role]));
     const problems: ComposeProblem[] = layout.unmet.map(([room, other]) => ({ kind: 'not-beside', building: called, room, other }));
     const rooms: FeatureInput[] = [];
@@ -246,11 +248,14 @@ function composeStorey(layout: BuildingLayout, context: StoreyContext): { featur
         });
         rooms.push(...corners.map((points): FeatureInput => ({ type: 'region', biome: 'rock', texture: building.wall, sharp: true, points, ...onLevel })));
         // No window over ground kept clear outside: the Leaning Lantern's north window stood over its storm doors' areaway.
-        const windows = windowed
-            ? windowSlots(room.rect, outerSides(room.rect, footprint), slots, chamfer).filter(
-                  (slot) => !keptClear.some((rect) => overlaps(windowBox(slot, room.rect), rect)),
-              )
-            : [];
+        // A room naming its window sides has them on those of its outer walls whatever the building says; else the building's.
+        const outer = outerSides(room.rect, footprint);
+        const asked = room.intent.windows;
+        const windowSides = asked === null ? (windowed ? outer : []) : windowable ? outer.filter((side) => asked.includes(side)) : [];
+        const windows =
+            windowSides.length > 0
+                ? windowSlots(room.rect, windowSides, slots, chamfer).filter((slot) => !keptClear.some((rect) => overlaps(windowBox(slot, room.rect), rect)))
+                : [];
         furniture.push(...windows.flatMap((slot) => hungWindow(slot, room.rect, stamps) ?? []).map((w) => ({ ...w, ...onLevel })));
         rooms.push({
             ...roomSpec(
@@ -681,7 +686,8 @@ function composeBuilding(
 ): { features: FeatureInput[]; problems: ComposeProblem[]; ground: BuildingLayout | null; annexes: Rect[]; clear: Rect[] } {
     const { stamps, random, levelOf, night, preferences, confined, depth, outdoor } = map;
     // Windows in a building's outer walls out of doors, where it has them; cellars are below ground, with none.
-    const windowedOn = (storey: number): boolean => outdoor && building.windows && storey >= 0;
+    const windowableOn = (storey: number): boolean => outdoor && storey >= 0;
+    const windowedOn = (storey: number): boolean => windowableOn(storey) && building.windows;
     const ways = withStairTags(stamps, building.stairTags);
     // A flight must not open onto a level beneath where it climbs from: the map's cellar levels lie under every ground floor.
     const asked = {
@@ -743,6 +749,7 @@ function composeBuilding(
             confined,
             indoors: outdoor,
             windowed: windowedOn(storey),
+            windowable: windowableOn(storey),
             keptClear: keptClearOn(storey, doorway),
         });
         features.push(...composed.features);

@@ -1605,6 +1605,11 @@ describe('maps drawn to a brief', () => {
         expect(windows).toContainEqual(expect.objectContaining({ x: 14, rotation: 90 }));
         // No windows, no window art; and none where only broken, square or side-on art is loaded.
         expect(set({ buildings: [{ ...building, windows: false }] })).toEqual([]);
+        // A room naming its window sides has them there alone, whatever the building says (Gullwrack Hulk's stern cabin).
+        const stern = set({ buildings: [{ ...building, windows: false, rooms: [{ ...building.rooms[0], windows: ['right'] }] }] });
+        expect(stern.length).toBeGreaterThan(0);
+        expect(stern.every((w) => w.x === 14 && w.rotation === 90)).toBe(true);
+        expect(set({ buildings: [{ ...building, rooms: [{ ...building.rooms[0], windows: [] }] }] })).toEqual([]);
         expect(set({}, new Map([...TEST_ROLES, ['fitting' as const, [broken, square, side]]]))).toEqual([]);
     });
 
