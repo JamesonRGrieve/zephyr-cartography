@@ -276,4 +276,22 @@ describe('networks on one level', () => {
         expect(walled.some((p) => p.x < building.x - 1)).toBe(true);
         expect(openIntoBuildings(before, [building], 'other')).toEqual(before);
     });
+
+    it('carries a cut room’s own doors, windows and daylight onto the pieces its walls are split into', () => {
+        const building = { x: 18, y: 5, w: 12, h: 10 };
+        const [first, ...rest] = cut(dig);
+        if (first?.type !== 'room') {
+            throw new Error('no room');
+        }
+        const secret = { segment: 0, type: 'secret' as const, state: 'closed' as const, sound: null, animation: null };
+        const marked = { ...first, doors: [secret], windows: [0], daylight: [0] };
+        const [room] = openIntoBuildings([marked, ...rest], [building], 'below');
+        if (room?.type !== 'room') {
+            throw new Error('no room');
+        }
+        const carried = (room.doors ?? []).filter((d) => d.type === 'secret');
+        expect(carried.length).toBeGreaterThan(0);
+        expect(room.windows).toEqual(carried.map((d) => d.segment));
+        expect(room.daylight).toEqual(room.windows);
+    });
 });

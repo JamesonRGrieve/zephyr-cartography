@@ -123,7 +123,15 @@ describe('composeMap', () => {
                     {
                         width: 8,
                         height: 6,
-                        rooms: [{ key: 'vault', purpose: 'storage', entrance: true, furnish: 'fixtures', fixtures: [{ ...piece, name: 'snare', place: { centre: true }, trap: true, trapNote: 'Agility or 1d10.' }] }],
+                        rooms: [
+                            {
+                                key: 'vault',
+                                purpose: 'storage',
+                                entrance: true,
+                                furnish: 'fixtures',
+                                fixtures: [{ ...piece, name: 'snare', place: { centre: true }, trap: true, trapNote: 'Agility or 1d10.' }],
+                            },
+                        ],
                     },
                 ],
             }),
@@ -1442,6 +1450,34 @@ describe('maps drawn to a brief', () => {
         expect(hinged.every((d) => typeof d === 'object' && d.animation === 'slide')).toBe(true);
     });
 
+    it('reports a bed borrowed from another setting in the room it furnishes', () => {
+        const beds = (TEST_ROLES.get('bed') ?? []).map((b) => ({ ...b, borrowed: true }));
+        const { problems } = composeMap(
+            intentOf({ buildings: [{ key: 'inn', width: 6, height: 6, rooms: [{ key: 'guest', purpose: 'bedroom', entrance: true }] }] }),
+            new Map([...TEST_ROLES, ['bed' as const, beds]]),
+        );
+        expect(problems).toContainEqual({ kind: 'borrowed-art', role: 'bed', wantedIn: 'inn/guest' });
+    });
+
+    it('hangs the door art nearest the doorway’s width where several fit', () => {
+        const seat = TEST_ROLES.get('seat')?.[0];
+        if (!seat) {
+            throw new Error('test seat');
+        }
+        const door = { ...seat, key: 'test:door', role: 'door' as const, width: 1, height: 0.3, doorStates: { closed: 0, open: 1 } };
+        const near = { ...door, key: 'test:near-door', width: 1.1 };
+        const hung = (list: readonly (typeof door)[]): string[] =>
+            composeMap(
+                intentOf({
+                    ground: null,
+                    buildings: [{ width: 6, height: 6, frontDoorAt: 2, rooms: [{ key: 'a', purpose: 'hall', entrance: true, furnish: 'fixtures', grime: 0 }] }],
+                }),
+                new Map([...TEST_ROLES, ['door' as const, list]]),
+            ).spec.features.flatMap((f) => (f.type === 'stamp' && f.stamp.endsWith('door') ? [f.stamp] : []));
+        expect(hung([near, door])).toEqual(['test:door']);
+        expect(hung([door, near])).toEqual(['test:door']);
+    });
+
     it('hangs door art in each doorway as wide as it, in the state it stands in, the walls gapping for it; an archway stays bare', () => {
         const seat = TEST_ROLES.get('seat')?.[0];
         if (!seat) {
@@ -1834,6 +1870,24 @@ describe('maps drawn to a brief', () => {
     });
 
     it('keeps a district clear of a long thin piece by its own footprint, not a square of its length (2026-11-24: street kerbs)', () => {
+        // A street piece no art draws stands as its labelled box against a frontage, reported as wanted in the street.
+        const boxed = composeMap(
+            intentOf({
+                width: 30,
+                height: 30,
+                districts: [
+                    {
+                        area: { x: 0, y: 0, w: 30, h: 26 },
+                        street: 1,
+                        block: [3, 7],
+                        frontage: 1,
+                        streetPieces: [{ name: 'utility cabinet', width: 1, height: 0.5 }],
+                    },
+                ],
+            }),
+            TEST_ROLES,
+        ).problems;
+        expect(boxed).toContainEqual({ kind: 'placeholder', piece: 'utility cabinet', wantedIn: 'street' });
         const blocksBeside = (kerb: object | null): number =>
             composeMap(
                 intentOf({

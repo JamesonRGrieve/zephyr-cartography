@@ -156,6 +156,18 @@ describe('bridges and yard pieces', () => {
         const stones = ford.spec.features.filter((f) => f.type === 'stamp' && f.stamp === 'test:rock' && Math.abs(f.x - 15) < 2 && Math.abs(f.y - 10) < 1);
         expect(stones.length).toBeGreaterThanOrEqual(3);
         expect(ford.spec.features.filter((f) => f.type === 'region' && f.texture === 'floor.gravel')).toEqual([]);
+        // The ford's stones are the smallest kinds of rock loaded, a few kinds cycled: a boulder beyond them is never one.
+        const [rock] = TEST_ROLES.get('rock') ?? [];
+        if (rock === undefined) {
+            throw new Error('fixture: no rock');
+        }
+        const pebbles = [rock, { ...rock, key: 'test:cobble', width: 1, height: 0.8 }, { ...rock, key: 'test:stone', width: 1.1, height: 0.9 }];
+        const withBoulder: RoleIndex = new Map([...roles, ['rock', [{ ...rock, key: 'test:boulder', width: 4, height: 3 }, ...pebbles]]]);
+        const stepped = composeMap(crossing(road(false)), withBoulder).spec.features;
+        const onLine = (key: string): number =>
+            stepped.filter((f) => f.type === 'stamp' && f.stamp === key && Math.abs(f.x - 15) < 2 && Math.abs(f.y - 10) < 1).length;
+        expect(pebbles.reduce((n, p) => n + onLine(p.key), 0)).toBeGreaterThanOrEqual(3);
+        expect(onLine('test:boulder')).toBe(0);
         const bridged = composeMap(crossing(road(['rope'])), roles).spec;
         expect(bridged.features.filter((f) => f.type === 'stamp' && f.stamp === 'test:rock' && Math.abs(f.x - 15) < 2 && Math.abs(f.y - 10) < 1)).toEqual([]);
     });
