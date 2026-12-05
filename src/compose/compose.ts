@@ -37,7 +37,7 @@ import { type ComposeProblem, distinctProblems } from './problems';
 import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, withoutFactions } from './roles';
 import { flawsOf, layOutStoreys, type Storeys, type Well, type Wells } from './storeys';
 import { tokenFeatures } from './tokens';
-import { windowSlots } from './windows';
+import { type WindowSlot, windowSlots } from './windows';
 import { woodEdges } from './wood-edges';
 
 type FeatureInput = SceneSpecInput['features'][number];
@@ -160,8 +160,8 @@ const LIGHT_SOURCES: readonly StampRole[] = ['light', 'hearth'];
  * The ground a window's art takes across its wall: as wide as the widest window art (`WINDOW_SPAN`) centred on its slot,
  * half a square either side of the wall line.
  */
-function windowBox(slot: DoorSlot, room: Rect): Rect {
-    const middle = slot.at + (slot.width ?? 1) / 2;
+function windowBox(slot: WindowSlot, room: Rect): Rect {
+    const middle = slot.at + slot.width / 2;
     const along = { from: middle - WINDOW_SPAN / 2, span: WINDOW_SPAN };
     const line = { top: room.y, bottom: room.y + room.h, left: room.x, right: room.x + room.w }[slot.side];
     return slot.side === 'top' || slot.side === 'bottom'
@@ -351,7 +351,7 @@ const BROKEN_WINDOW: readonly string[] = ['shattered', 'broken', 'smashed', 'boa
  * along the wall with its back outward, in a picture standing open where one is (a window lets the day in). None where
  * no such art is loaded: the wall's own window stays as it is.
  */
-function hungWindow(slot: DoorSlot, rect: Rect, stamps: RoleIndex): FeatureInput | null {
+function hungWindow(slot: WindowSlot, rect: Rect, stamps: RoleIndex): FeatureInput | null {
     const art = [...stamps.values()]
         .flat()
         .filter(
@@ -367,7 +367,7 @@ function hungWindow(slot: DoorSlot, rect: Rect, stamps: RoleIndex): FeatureInput
     if (art === undefined) {
         return null;
     }
-    const mid = slot.at + (slot.width ?? 1) / 2;
+    const mid = slot.at + slot.width / 2;
     const centre: Readonly<Record<Side, Point>> = {
         top: { x: mid, y: rect.y },
         bottom: { x: mid, y: rect.y + rect.h },
@@ -1276,7 +1276,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
                   { wall: building.wall, floor: building.floor },
                   (ground?.doors ?? []).filter((d) => d.to === null).map((d) => d.slot),
                   levelOf(0),
-                  cutCorners(footprint, ground ?? null),
+                  cutCorners(footprint, ground),
               ),
     );
     // Passages hewn through the rock, walled along their ragged edges.

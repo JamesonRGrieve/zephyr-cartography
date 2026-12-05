@@ -110,26 +110,25 @@ export function inState(art: RoleStamp, words: string | undefined, box?: { reado
         const picture = art.sizes?.[i];
         return box === undefined || picture === null || picture === undefined || pictureCover(picture, box, art.upright) >= NAMED_FILL ? 1 : 0;
     };
-    const groundless = (i: number): number => ((art.states?.[i] ?? '').endsWith(NO_GROUND) ? 1 : 0);
+    const groundless = (state: string): number => (state.endsWith(NO_GROUND) ? 1 : 0);
     // The picture that is what was asked before one that is more: "shingle roof" is the outhouse standing, not its sharper
     // "burnt, shingle roof" redraw (the Leaning Lantern drew a burnt outhouse, 2026-12-03). Fewer words beyond those asked first.
     const asked = new Set(wordsOf(words));
-    const beyond = (i: number): number => -wordsOf((art.states?.[i] ?? '').replace(NO_GROUND, '')).filter((word) => !asked.has(word)).length;
+    const beyond = (state: string): number => -wordsOf(state.replace(NO_GROUND, '')).filter((word) => !asked.has(word)).length;
     // The state asked comes before filling the box: a burnt redraw of a better shape is still the wrong picture (Deadfall Bend:
     // short bank bands drew "burnt, straight band grass", its aspect suiting a 1.5-square box better than the plain one).
-    const rank = (i: number): readonly number[] => [beyond(i), fills(i), groundless(i), sharpness(i)];
-    const better = (i: number, best: number): boolean => {
-        if (best < 0) {
-            return true;
-        }
-        const [a, b] = [rank(i), rank(best)];
+    const ahead = (a: readonly number[], b: readonly number[]): boolean => {
         const differs = a.findIndex((value, k) => value !== b[k]);
         return differs >= 0 && (a[differs] ?? 0) > (b[differs] ?? 0);
     };
-    const variant = (art.states ?? []).reduce(
-        (best, state, i) => (art.sizes?.[i] !== null && state.toLowerCase().includes(words.toLowerCase()) && better(i, best) ? i : best),
-        -1,
-    );
+    const best = (art.states ?? []).reduce<{ readonly i: number; readonly rank: readonly number[] } | null>((held, state, i) => {
+        if (art.sizes?.[i] === null || !state.toLowerCase().includes(words.toLowerCase())) {
+            return held;
+        }
+        const rank = [beyond(state), fills(i), groundless(state), sharpness(i)];
+        return held === null || ahead(rank, held.rank) ? { i, rank } : held;
+    }, null);
+    const variant = best?.i ?? -1;
     const size = art.sizes?.[variant];
     if (variant < 0) {
         return art;

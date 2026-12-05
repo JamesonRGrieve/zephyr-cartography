@@ -391,6 +391,19 @@ describe('planDocuments for a stamp', () => {
     });
 });
 
+describe('an overhead stamp', () => {
+    it('hangs its tile at its physical height, in grid units of its own art, or the grid’s own where the scene gives no size', () => {
+        const base = stampOf(lamp, { elevation: 2 });
+        const roof = { ...base, behaviour: { ...base.behaviour, physical: { height: 2 }, tile: { occlusion: { modes: ['fade' as const] } } } };
+        const context = { features: [], levels: [], terrainRegions: false, gridDistance: 5 };
+        expect(planDocuments(roof, context).tiles[0]?.elevation).toBe(12);
+        expect(planDocuments(roof, { ...context, gridSize: base.gridSize * 2 }).tiles[0]?.elevation).toBe(7);
+        expect(planDocuments(base, context).tiles[0]?.elevation).toBe(2);
+        // An overhead piece with no height of its own lies at its base.
+        expect(planDocuments({ ...roof, behaviour: { ...roof.behaviour, physical: null } }, context).tiles[0]?.elevation).toBe(2);
+    });
+});
+
 describe('a stamp on a level another sees', () => {
     it('shows its tile on the levels that see its own below them, and only there', () => {
         const band = (id: string, bottom: number, visibleLevels: string[] = []): Level => ({

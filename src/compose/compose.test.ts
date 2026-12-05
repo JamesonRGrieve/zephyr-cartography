@@ -79,6 +79,57 @@ describe('composeMap', () => {
             ).spec.features.flatMap((f) => (f.type === 'stamp' ? [f.stamp] : []));
         expect(drawn('grassland')).not.toContain('test:snowy-tree');
         expect(drawn('snow')).toContain('test:snowy-tree');
+        // A yard's crates on snow are strewn in their snowy picture too; never off it.
+        const [crate] = TEST_ROLES.get('storage') ?? [];
+        if (crate === undefined) {
+            throw new Error('fixture: no storage');
+        }
+        const snowyCrate: RoleStamp = { ...crate, key: 'test:snowy-crate', against: 'free', habitats: ['arctic'] };
+        const yard = (ground: string): readonly string[] =>
+            composeMap(
+                intentOf({ seed: 3, width: 24, height: 18, ground, zones: [{ kind: 'industrial', area: { shape: 'everywhere' }, density: 'dense' }] }),
+                new Map([...TEST_ROLES, ['storage', [snowyCrate]]]),
+            ).spec.features.flatMap((f) => (f.type === 'stamp' ? [f.stamp] : []));
+        expect(yard('snow')).toContain('test:snowy-crate');
+        expect(yard('grassland')).not.toContain('test:snowy-crate');
+    });
+
+    it('arms a named piece as a trap with its card, a trap without one, and never a card on a piece that is no trap', () => {
+        const piece = { role: 'storage', width: 0.8, height: 0.8 };
+        const { spec } = composeMap(
+            intentOf({
+                seed: 3,
+                width: 16,
+                height: 12,
+                fixtures: [
+                    { ...piece, name: 'snare', at: { x: 3, y: 3 }, trap: true, trapNote: 'Dodge (-10) or 1d10 I.' },
+                    { ...piece, name: 'pit', at: { x: 8, y: 3 }, trap: true },
+                    { ...piece, name: 'crate', at: { x: 12, y: 3 }, trapNote: 'never read' },
+                ],
+            }),
+            TEST_ROLES,
+        );
+        const at = (x: number): { trap?: boolean | undefined; trapNote?: string | undefined } | undefined =>
+            spec.features.flatMap((f) => (f.type === 'stamp' && Math.abs(f.x - x) < 1 && Math.abs(f.y - 3) < 1 ? [f] : []))[0];
+        expect(at(3)).toMatchObject({ trap: true, trapNote: 'Dodge (-10) or 1d10 I.' });
+        expect(at(8)).toMatchObject({ trap: true });
+        expect(at(8)?.trapNote).toBeUndefined();
+        expect(at(12)?.trap).toBeUndefined();
+        expect(at(12)?.trapNote).toBeUndefined();
+        // A piece set in a room is armed the same way.
+        const inside = composeMap(
+            intentOf({
+                buildings: [
+                    {
+                        width: 8,
+                        height: 6,
+                        rooms: [{ key: 'vault', purpose: 'storage', entrance: true, furnish: 'fixtures', fixtures: [{ ...piece, name: 'snare', place: { centre: true }, trap: true, trapNote: 'Agility or 1d10.' }] }],
+                    },
+                ],
+            }),
+            TEST_ROLES,
+        ).spec.features.flatMap((f) => (f.type === 'stamp' && f.trap === true ? [f] : []));
+        expect(inside).toEqual([expect.objectContaining({ trapNote: 'Agility or 1d10.' })]);
     });
 
     it('strews a faction a room keeps to itself only in that room, never in the others or outside, but draws it where named', () => {
@@ -1174,6 +1225,55 @@ describe('maps drawn to a brief', () => {
         expect(bands.some((pts) => covers(pts, 14.2, 3.8))).toBe(true);
     });
 
+    it('cuts the band at a stern’s corners, threshold-paves a one-square door, and leaves an inner cut corner square', () => {
+        const bandsOf = (building: object): { x: number; y: number }[][] =>
+            composeMap(intentOf({ ground: null, buildings: [building] }), TEST_ROLES).spec.features.flatMap((f) =>
+                f.type === 'region' && f.sharp === true && f.texture === 'wall.wood' ? [f.points] : [],
+            );
+        const hull = { at: { x: 4, y: 4 }, width: 10, height: 6, wallBand: 0.5, wall: 'wall.wood', floor: 'floor.wood' };
+        const deck = { key: 'deck', purpose: 'hall', entrance: true, rect: { x: 0, y: 0, w: 10, h: 6 }, chamfer: 2 };
+        // A blunt stern: the right-hand corners cut, a diagonal band across each, the left keeping the square band.
+        const stern = bandsOf({ ...hull, frontDoor: false, rooms: [{ ...deck, chamferAt: ['top-right', 'bottom-right'] }] });
+        expect(stern.some((pts) => pts.length === 4 && pts.some((p) => p.x === 12 && p.y === 4) && pts.some((p) => p.x === 14 && p.y === 6))).toBe(true);
+        expect(stern.some((pts) => pts.length === 4 && pts.some((p) => p.x === 14 && p.y === 8) && pts.some((p) => p.x === 12 && p.y === 10))).toBe(true);
+        // A one-square front door is a one-square threshold through the band, in the building's floor.
+        const { spec } = composeMap(
+            intentOf({ ground: null, buildings: [{ ...hull, entrance: 'south', rooms: [{ key: 'hall', purpose: 'hall', entrance: true }] }] }),
+            TEST_ROLES,
+        );
+        const thresholds = spec.features.filter((f) => f.type === 'region' && f.sharp === true && f.texture === 'floor.wood');
+        expect(thresholds).toHaveLength(1);
+        // A cut corner inside the footprint, where another room meets it, cuts nothing from the band.
+        const inner = bandsOf({
+            ...hull,
+            frontDoor: false,
+            rooms: [
+                { key: 'fore', purpose: 'hall', entrance: true, rect: { x: 0, y: 0, w: 5, h: 6 }, chamfer: 1, chamferAt: ['top-right'], opensTo: ['aft'] },
+                { key: 'aft', purpose: 'hall', rect: { x: 5, y: 0, w: 5, h: 6 } },
+            ],
+        });
+        const uncut = bandsOf({
+            ...hull,
+            frontDoor: false,
+            rooms: [
+                { key: 'fore', purpose: 'hall', entrance: true, rect: { x: 0, y: 0, w: 5, h: 6 }, opensTo: ['aft'] },
+                { key: 'aft', purpose: 'hall', rect: { x: 5, y: 0, w: 5, h: 6 } },
+            ],
+        });
+        // Every strip of the band stands as it does with no cut, beside the masonry filling the cut corner the other room wraps.
+        expect(inner).toEqual(expect.arrayContaining(uncut));
+        // A door flush with the wall's end leaves no sliver of band before it.
+        const flush = composeMap(
+            intentOf({ ground: null, buildings: [{ ...hull, entrance: 'west', frontDoorAt: 0, rooms: [{ key: 'hall', purpose: 'hall', entrance: true }] }] }),
+            TEST_ROLES,
+        ).spec.features.flatMap((f) => (f.type === 'region' && f.sharp === true ? [f] : []));
+        expect(flush.filter((f) => f.texture === 'floor.wood')).toHaveLength(1);
+        expect(flush.every((f) => f.points.length < 3 || new Set(f.points.map((p) => p.y)).size > 1)).toBe(true);
+        // Rooms that do not fit their footprint still leave its band, whole and uncut.
+        const cramped = bandsOf({ ...hull, width: 3, height: 3, frontDoor: false, rooms: ['a', 'b', 'c', 'd'].map((key) => ({ key, purpose: 'cell' })) });
+        expect(cramped).toHaveLength(4);
+    });
+
     it('cuts a room’s corners into an octagon, the corners masonry where another room wraps them and void where none does', () => {
         const chamber = { key: 'chamber', purpose: 'chapel', rect: { x: 4, y: 2, w: 8, h: 6 }, chamfer: 2, furnish: 'fixtures' };
         const lone = composeMap(
@@ -1583,7 +1683,9 @@ describe('maps drawn to a brief', () => {
         const broken = { ...pane, key: 'test:broken', tags: ['shattered', 'window'] };
         const square = { ...pane, key: 'test:square', tags: ['window'], height: 2 };
         const side = { ...pane, key: 'test:side', tags: ['window'], upright: true };
-        const roles = new Map([...TEST_ROLES, ['fitting' as const, [broken, square, side, shutters]]]);
+        // Of two fitting arts, the first by key is hung, the same in every window.
+        const later = { ...shutters, key: 'test:zshutters' };
+        const roles = new Map([...TEST_ROLES, ['fitting' as const, [broken, square, later, side, shutters]]]);
         const building = {
             at: { x: 4, y: 4 },
             width: 10,
@@ -1591,10 +1693,13 @@ describe('maps drawn to a brief', () => {
             entrance: 'south',
             rooms: [{ key: 'hall', purpose: 'hall', entrance: true, furnish: 'fixtures', grime: 0 }],
         };
-        const set = (given: object, index = roles): { stamp: string; x: number; y: number; rotation: number | undefined; variant: number | undefined }[] =>
+        const set = (
+            given: object,
+            index = roles,
+        ): { stamp: string; x: number; y: number; rotation: number | undefined; variant: number | undefined; scale: number | undefined }[] =>
             composeMap(intentOf({ buildings: [building], ...given }), index).spec.features.flatMap((f) =>
                 f.type === 'stamp' && typeof f.stamp === 'string' && f.stamp.startsWith('test:') && f.stamp !== 'test:door'
-                    ? [{ stamp: f.stamp, x: f.x, y: f.y, rotation: f.rotation, variant: f.variant }]
+                    ? [{ stamp: f.stamp, x: f.x, y: f.y, rotation: f.rotation, variant: f.variant, scale: f.scale }]
                     : [],
             );
         const windows = set({});
@@ -1611,6 +1716,14 @@ describe('maps drawn to a brief', () => {
         expect(stern.every((w) => w.x === 14 && w.rotation === 90)).toBe(true);
         expect(set({ buildings: [{ ...building, rooms: [{ ...building.rooms[0], windows: [] }] }] })).toEqual([]);
         expect(set({}, new Map([...TEST_ROLES, ['fitting' as const, [broken, square, side]]]))).toEqual([]);
+        // A cellar room naming window sides still has none: no window opens below the ground.
+        const cellar = { key: 'store', purpose: 'storage', windows: ['left'] };
+        expect(set({ buildings: [{ ...building, windows: false, cellars: [{ rooms: [cellar] }] }] }).filter((w) => w.stamp === 'test:window')).toEqual([]);
+        // Art with no picture standing open is hung in its own variant, at its own scale.
+        const plain = { ...pane, key: 'test:plain', tags: ['window'], states: ['shut', 'barred'], variant: 1, scale: 1.5 };
+        const hung = set({}, new Map([...TEST_ROLES, ['fitting' as const, [plain]]]));
+        expect(hung.length).toBeGreaterThan(2);
+        expect(hung.every((w) => w.stamp === 'test:plain' && w.variant === 1 && w.scale === 1.5)).toBe(true);
     });
 
     it('keeps the outdoors on its own random stream: rearranging a room never replants the woods', () => {

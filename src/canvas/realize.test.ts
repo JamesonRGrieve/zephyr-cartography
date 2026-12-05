@@ -645,6 +645,23 @@ describe('realizeSpec', () => {
         expect(inert?.behaviour).not.toEqual(plain?.behaviour);
     });
 
+    it('arms a stamp the spec makes a trap, carrying its card', async () => {
+        const h = makeHarness(SWITCH_STAMPS);
+        await realizeSpec(
+            h.c,
+            spec({
+                features: [
+                    { type: 'stamp', stamp: 'pack:lamp', x: 4, y: 4, trap: true, trapNote: 'Dodge (-10) or 1d10 I.' },
+                    { type: 'stamp', stamp: 'pack:lamp', x: 6, y: 4 },
+                ],
+            }),
+            { origin: ORIGIN, gridSize: GRID },
+        );
+        const [armed, plain] = h.s.last().flatMap((f) => (f.type === 'stamp' ? [f] : []));
+        expect(armed?.trapNote).toBe('Dodge (-10) or 1d10 I.');
+        expect(plain?.trapNote).toBeNull();
+    });
+
     it('puts map labels where the spec says, with Foundry’s defaults for what it leaves out', async () => {
         const h = makeHarness();
         await realizeSpec(h.c, spec({ features: [{ type: 'label', x: 5, y: 1, text: 'Residence District 4', colour: '#E0C080', rotation: 15 }] }), {

@@ -28,7 +28,7 @@ import { noiseField, type NoiseField } from './noise';
 import { isPlaceholder, missing } from './placeholders';
 import { narrowed, type Preferences, zonePlace } from './preferences';
 import type { ComposeProblem } from './problems';
-import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, soundFirst, withoutFactions } from './roles';
+import { drawnAs, type RoleIndex, type RoleStamp, soundFirst, withoutFactions } from './roles';
 import { poissonDisc } from './scatter';
 import type { Crown } from './wood-edges';
 
@@ -258,9 +258,9 @@ function inHabitat(stamps: RoleIndex, role: StampRole, habitats: readonly StampH
     }
     // Storage that stands against a wall (a locker, a cabinet, a wardrobe) is never strewn over open ground, where there
     // is no wall (2026-11-04: medicae cabinets and evidence lockers out in a ruin's rubble); crates, barrels and sacks are.
-    // Nor is art of arctic ground alone (a Snowy twin) strewn anywhere but there.
-    const here = habitats.includes('arctic') ? [...all] : all.filter((stamp) => !arcticOnly(stamp));
-    return role === 'storage' ? here.filter((stamp) => stamp.against !== 'wall') : here;
+    // Art of arctic ground alone (a Snowy twin) is already out of the index off cold ground (`composeMap`), and on it the
+    // zones' own habitats never say arctic, so it is strewn as any other piece of its role is.
+    return role === 'storage' ? all.filter((stamp) => stamp.against !== 'wall') : [...all];
 }
 
 /** The pieces' typical size: the mean of each one's longer side, in squares. */

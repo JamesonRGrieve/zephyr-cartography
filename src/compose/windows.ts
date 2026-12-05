@@ -17,8 +17,11 @@ const WINDOW_WIDTH = 1;
 /** Squares a window keeps from a corner of the room, and from a doorway beside it. */
 const WINDOW_CLEARANCE = 1;
 
+/** A window's slot in its wall: always a set width, unlike a doorway's. */
+export type WindowSlot = DoorSlot & { readonly width: number };
+
 /** The window slots along `room`'s outer `sides`, clear of its `doors` and of corners cut `chamfer` squares. */
-export function windowSlots(room: Rect, sides: readonly Side[], doors: readonly DoorSlot[], chamfer = 0): DoorSlot[] {
+export function windowSlots(room: Rect, sides: readonly Side[], doors: readonly DoorSlot[], chamfer = 0): WindowSlot[] {
     const corner = WINDOW_CLEARANCE + chamfer;
     return sides.flatMap((side) => {
         const horizontal = side === 'top' || side === 'bottom';
@@ -37,6 +40,6 @@ export function windowSlots(room: Rect, sides: readonly Side[], doors: readonly 
         const start = from + corner + (usable - (count - 1) * WINDOW_STEP) / 2;
         return Array.from({ length: count }, (_, i) => Math.floor(start + i * WINDOW_STEP))
             .filter(clear)
-            .map((at): DoorSlot => ({ side, at, width: WINDOW_WIDTH, window: true, daylight: true }));
+            .map((at): WindowSlot => ({ side, at, width: WINDOW_WIDTH, window: true, daylight: true }));
     });
 }

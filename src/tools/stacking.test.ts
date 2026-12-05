@@ -57,6 +57,14 @@ describe('stackedElevation', () => {
         expect(stackedElevation(placed, [raised], isSurface, FEET)).toBe(15);
     });
 
+    it('takes half a square for a surface with no physical facts at all, and a unit a square on a scene with no grid distance', () => {
+        const placed = makeStamp('m', mug, { stamp: mug.key, x: 500, y: 500 }, 100);
+        const bare = { ...onTable, behaviour: { ...onTable.behaviour, physical: null } };
+        expect(stackedElevation(placed, [bare], isSurface, FEET)).toBe(2.5);
+        const raised = { ...onTable, behaviour: { ...onTable.behaviour, physical: { height: 2 } } };
+        expect(stackedElevation(placed, [raised], isSurface, 0)).toBe(2);
+    });
+
     it('leaves on the floor what only overhangs the table, what is not on a surface, and what is on another level', () => {
         const overhanging = makeStamp('m', mug, { stamp: mug.key, x: 598, y: 500 }, 100);
         expect(stackedElevation(overhanging, [onTable], isSurface, FEET)).toBeNull();
