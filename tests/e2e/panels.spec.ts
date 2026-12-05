@@ -77,6 +77,8 @@ test('the map label panel is usable, as placing a label opens it', async ({ worl
 });
 
 test('the zone panel is usable, as placing a zone opens it', async ({ world }) => {
+    // Eight reshapes, each re-rendering the panel: on a loaded runner (2026-12-04, load ~37) it ran past two minutes.
+    test.slow();
     await useTool(world, 'zone', { panel: true });
     await holdView(world);
     await clickScene(world, OPEN_GROUND);
@@ -154,12 +156,49 @@ test('the interior panel is usable, as an enterable stamp’s Tile HUD button op
         const tile = canvas?.tiles?.placeables[0];
         const hud = canvas?.hud?.tile;
         if (tile && hud) {
+            // From a closed HUD and nothing controlled, as flows.spec does: Foundry's own HUD code threw "reading 'style'"
+            // binding over a HUD an earlier spec in the same world had left bound.
+            canvas.tiles.releaseAll();
+            await hud.close();
             tile.control();
             await hud.bind(tile);
         }
     });
     await world.getByRole('button', { name: 'Interior' }).click();
     await expectUsable(world, 'submap');
+});
+
+test('a tile whose feature flag names a feature the scene no longer holds still shows its stamp’s variants', async ({ world }) => {
+    // A scene imported into another world keeps its tiles' flags while its features take new ids (Kingsbarrow,
+    // 2026-12-04: no live crystal showed its variant bar). The HUD finds the feature from the controller's records instead.
+    await world.evaluate(async () => {
+        await game.modules?.get('zephyr-cartography').api.controller()?.placeStamp({ stamp: 'zc-e2e-pack:lamp', x: 600, y: 600 });
+    });
+    // Set on the client's copy alone: written through the database, the module's own sync redrew the tile while the HUD
+    // was binding, and Foundry's HUD positioned an element not yet drawn ("reading 'style'").
+    await world.evaluate(() => {
+        const tile = canvas?.scene?.tiles.contents[0];
+        tile?.updateSource({ flags: { 'zephyr-cartography': { featureId: 'staleFeature0000' } } });
+    });
+    await activate(world, 'tiles', 'select');
+    await world.evaluate(async () => {
+        const tile = canvas?.tiles?.placeables[0];
+        const hud = canvas?.hud?.tile;
+        if (tile && hud) {
+            // Settled before binding: a HUD's first render takes its tile before its element exists, and a position refresh
+            // still pending on the tile (its drawing, its control) then threw "reading 'style'" in Foundry's setPosition.
+            tile.control();
+            await new Promise<void>((resolve) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        resolve();
+                    });
+                });
+            });
+            await hud.bind(tile);
+        }
+    });
+    await expect(world.getByRole('button', { name: 'Variant: lit' })).toBeVisible();
 });
 
 test('a stamp’s variants are picked from a grid of thumbnails beside the Tile HUD, large enough to tell apart', async ({ world }) => {
