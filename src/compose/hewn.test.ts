@@ -4,6 +4,7 @@ import { seededRandom } from '../generate/random';
 import { pointInPolygon } from '../geometry/hit';
 import { hewnFeatures, joinNetworks, openIntoBuildings } from './hewn';
 import type { HewnIntent } from './intent';
+import type { ComposeProblem } from './problems';
 
 const MAP = { width: 30, height: 20 };
 
@@ -115,8 +116,8 @@ describe('hewn passages', () => {
         expect(features.findIndex((f) => f.type === 'region')).toBeGreaterThan(features.findIndex((f) => f.type === 'room'));
         expect(last).toMatchObject({ type: 'region', biome: 'rock', texture: 'floor.mud', blend: 1.5, level: 'cellar-1' });
         const reaches = last?.type === 'region' ? last.points.map((p) => Math.hypot(p.x - 15, p.y - 10)) : [];
-        // Drawn in where its feather would reach the wall, never below PATCH_LEAST of its radius.
-        expect(Math.min(...reaches)).toBeGreaterThanOrEqual(2 * 0.4 - 1e-9);
+        // Drawn in where its feather would reach the wall, each point on its own.
+        expect(Math.min(...reaches)).toBeGreaterThan(0);
         expect(Math.max(...reaches)).toBeLessThanOrEqual(2 * 1.3 + 1e-9);
         expect(new Set(reaches.map((r) => r.toFixed(3))).size).toBeGreaterThan(1);
         // A patch reaching past the chamber's wall is drawn in to the floor, feather and all; one with no floor is dropped.
@@ -126,6 +127,18 @@ describe('hewn passages', () => {
         expect(drawnIn).toHaveLength(1);
         const right = drawnIn[0]?.type === 'region' ? Math.max(...drawnIn[0].points.map((p) => p.x)) : Infinity;
         expect(right).toBeLessThan(15 + 4 + 1.2 - 1);
+        // A patch laid against the wall is cut by it, never dropped whole for its one short side; one with no floor
+        // under it is left out and reported, as nothing asked for is dropped silently.
+        const against = { centre: { x: 18.3, y: 10 }, radius: 2, texture: 'floor.water', blend: 1 };
+        const reported: ComposeProblem[] = [];
+        const cutByWall = hewnFeatures(network({ chambers, patches: [against, off] }), MAP, seededRandom(4), {}, (problem) => {
+            reported.push(problem);
+        }).filter((f) => f.type === 'region');
+        expect(cutByWall).toHaveLength(1);
+        const xs = cutByWall[0]?.type === 'region' ? cutByWall[0].points.map((p) => p.x) : [];
+        expect(Math.max(...xs)).toBeLessThan(15 + 4 + 1.2 - 1);
+        expect(Math.min(...xs)).toBeLessThan(18.3 - 2 * 0.5);
+        expect(reported).toEqual([{ kind: 'no-room', piece: 'floor.mud patch at 2, 2', wantedIn: 'storey 0' }]);
         // A network without patches draws exactly what it drew before patches existed.
         const plain = hewnFeatures(network({ chambers }), MAP, seededRandom(4), {});
         expect(plain.every((f) => f.type === 'room')).toBe(true);

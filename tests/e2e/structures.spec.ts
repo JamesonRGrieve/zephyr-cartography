@@ -833,12 +833,19 @@ test('a building’s name is hidden from players until the GM reveals it on the 
             const found = canvas?.scene?.notes.contents.find((n) => n.text === 'The Antler Inn');
             return {
                 hidden: found ? foundry.utils.getProperty(found.flags, 'zephyr-cartography.hidden') : null,
-                // The GM always sees it, to find it and reveal it.
+                // The GM sees it only in GM notes mode, to find it and reveal it, so it never covers a token.
                 gmSees: found?.object?.isVisible,
             };
         });
         return { ...note, recorded: stamp?.type === 'stamp' ? stamp.readsHidden : null };
     };
+    const gmNotesMode = async (on: boolean): Promise<void> => {
+        await world.evaluate((mode) => {
+            game.modules?.get('zephyr-cartography').api.setGmNotesMode(mode);
+        }, on);
+    };
+    await expect.poll(state).toEqual({ hidden: true, gmSees: false, recorded: true });
+    await gmNotesMode(true);
     await expect.poll(state).toEqual({ hidden: true, gmSees: true, recorded: true });
     // The Note sheet carries the box, checked, and submits it with the sheet.
     const box = async (): Promise<boolean | null> =>
@@ -859,6 +866,9 @@ test('a building’s name is hidden from players until the GM reveals it on the 
     await world.evaluate(async () => {
         await canvas?.scene?.notes.contents.find((n) => n.text === 'The Antler Inn')?.setFlag('zephyr-cartography', 'hidden', false);
     });
+    await expect.poll(state).toEqual({ hidden: false, gmSees: true, recorded: false });
+    // Shown once revealed, whether GM notes mode is on or off.
+    await gmNotesMode(false);
     await expect.poll(state).toEqual({ hidden: false, gmSees: true, recorded: false });
 });
 

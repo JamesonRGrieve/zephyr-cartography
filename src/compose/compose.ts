@@ -1296,9 +1296,16 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
     );
     // Networks cut on one level open into each other where they overlap (joinNetworks).
     // A cut that runs into a building stops at its walls (openIntoBuildings).
+    const hewnProblems: ComposeProblem[] = [];
     const hewn = [
         ...openIntoBuildings(
-            joinNetworks(intent.hewn.map((network) => hewnFeatures(network, intent, random, levelOf(network.storey)))),
+            joinNetworks(
+                intent.hewn.map((network) =>
+                    hewnFeatures(network, intent, random, levelOf(network.storey), (problem) => {
+                        hewnProblems.push(problem);
+                    }),
+                ),
+            ),
             composed.flatMap(({ footprint, annexes }) => [footprint, ...annexes]),
             levelOf(0).level,
         ),
@@ -1338,7 +1345,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
             // and a blend bound to it exported black under the level's background colour (renders 2026-11-06).
             ...(intent.splats.length === 0 ? {} : { splats: layered ? intent.splats.map((s) => ({ ...s, level: GROUND_LEVEL })) : intent.splats }),
         },
-        problems: distinctProblems([...exterior.problems, ...streetBoxes, ...composed.flatMap((c) => c.problems), ...platforms.problems]),
+        problems: distinctProblems([...exterior.problems, ...streetBoxes, ...hewnProblems, ...composed.flatMap((c) => c.problems), ...platforms.problems]),
     };
 }
 

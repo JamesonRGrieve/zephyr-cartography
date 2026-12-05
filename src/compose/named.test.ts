@@ -364,6 +364,28 @@ describe('named pieces', () => {
         expect(['test:city-farmhouse', 'test:farmhouse']).toContain(either?.key);
     });
 
+    it('draws the plain picture asked before a redraw that is a stamp of its own, whatever the name hashes to', () => {
+        // Harrowgate Customs House, 2026-12-05: a ", lettering" redraw shipped as a second stamp of the same name and tags
+        // drew pieces that asked for the plain state, as the name's hash fell.
+        const crates = (key: string, states: string[]): RoleStamp => ({
+            ...desk(key, ['crate']),
+            role: 'fitting',
+            width: 2,
+            height: 2,
+            states,
+            sizes: states.map(() => ({ width: 2, height: 2 })),
+        });
+        const plain = crates('test:crate-stack', ['four crates square', 'two crates as']);
+        const lettered = crates('test:crate-stack-lettering', ['four crates square, lettering']);
+        const pool: RoleIndex = new Map([['fitting', [lettered, plain]]]);
+        for (const called of ['crates', 'stack 1', 'stack 2', 'stack 3', 'stores', 'customs crates']) {
+            const piece = { name: called, role: 'fitting', tags: ['crate'], width: 2, height: 2 } as const;
+            expect(namedArt({ ...piece, state: 'four crates square' }, pool)).toMatchObject({ key: 'test:crate-stack', variant: 0 });
+            // Asked for by its own words, the redraw is drawn.
+            expect(namedArt({ ...piece, state: 'four crates square, lettering' }, pool)?.key).toBe('test:crate-stack-lettering');
+        }
+    });
+
     it('draws the sharpest of the variants in the state asked: one picture at 128 pixels and again at 512 is drawn from the 512', () => {
         const lighter = {
             ...desk('lighter', ['lighter']),

@@ -74,6 +74,18 @@ const wordsOf = (said: string): readonly string[] =>
         .split(/[^a-z0-9]+/u)
         .filter((word) => word !== '');
 
+/** Of `list`, each drawn in its picture for `words` (`inState`), those whose picture adds fewest words to them. */
+function plainest(list: readonly RoleStamp[], words: string): readonly RoleStamp[] {
+    const asked = new Set(wordsOf(words));
+    const beyond = (art: RoleStamp): number => {
+        const unit = art.run?.module ?? art;
+        const drawn = unit.variant === undefined ? undefined : unit.states?.[unit.variant];
+        return drawn === undefined ? 0 : wordsOf(drawn.replace(NO_GROUND, '')).filter((word) => !asked.has(word)).length;
+    };
+    const fewest = Math.min(...list.map(beyond));
+    return list.filter((art) => beyond(art) === fewest);
+}
+
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
 function hasState(art: RoleStamp, words: string): boolean {
     const unit = art.run?.module ?? art;
@@ -232,7 +244,16 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
     // A state names a picture (a "large farmhouse with outbuildings"): the art that has one in that state is the art meant,
     // before art of the same tags that draws no such thing (another set's farmhouse, drawn another way).
     const { state } = piece;
-    const stated = state === undefined ? [] : asked.filter((s) => hasState(s, state));
+    // Of those, the art whose picture adds fewest words to the state asked, across stamps as `inState` ranks them within
+    // one: a ", lettering" redraw made a stamp of its own never draws a piece asking for the plain picture (Harrowgate
+    // Customs House, 2026-12-05: the name's hash drew the private redraws, a pale shadow painted round each).
+    const stated =
+        state === undefined
+            ? []
+            : plainest(
+                  asked.filter((s) => hasState(s, state)),
+                  state,
+              );
     const statedOrAsked = stated.length > 0 ? stated : asked;
     // Of that, the art carrying the most of the tags asked that fills the piece: a "grimdark undead stone bench" is the tomb's
     // stone bench, before an oak bench that shares only "bench" (and would otherwise win by running further along the

@@ -17,10 +17,12 @@ import type { SceneSpecInput } from '../generate/spec';
 import { distanceToPolyline, pointInPolygon } from '../geometry/hit';
 import { keyhole } from '../geometry/keyhole';
 import { type Point, roundCorners, simplify } from '../geometry/spline';
+import { polygonArea } from '../geometry/trace';
 import { traceShapes } from '../geometry/trace-shape';
 import type { RoomDoor } from '../tools/room';
 import type { HewnIntent } from './intent';
 import { noiseField, type NoiseField } from './noise';
+import type { ComposeProblem } from './problems';
 
 type FeatureInput = SceneSpecInput['features'][number];
 
@@ -46,15 +48,19 @@ const BRIDGE: RoomDoor = { segment: 0, type: 'opening', state: 'open', sound: nu
 /**
  * A floor patch's outline: points round it, and how far its edge wanders in and out, as a share of its radius. Each
  * point is drawn in by PATCH_STEP squares until it and its feathered edge past it lie on the cut floor (render goal63:
- * patches near a chamber's ragged wall glowed over the dark rock beyond it); a patch with no point left on the floor is
- * dropped.
+ * patches near a chamber's ragged wall glowed over the dark rock beyond it). Each point draws in on its own, so a patch
+ * laid against a wall is cut by it, never dropped whole for its one short side (2026-12-05: a flood laid against a
+ * stope's walls drew nothing).
  */
 const PATCH_POINTS = 14;
 const PATCH_WANDER = 0.3;
 const PATCH_STEP = 0.1;
 /** The feather a patch with none given is drawn with, in squares (the scene spec's default, under a square). */
 const PATCH_FEATHER = 0.75;
-/** Patches whose points drew in to less than this share of their radius are too small to read: left out. */
+/**
+ * A patch cut down to less than this share of its radius all round (its area under this share squared of its disc)
+ * is too small to read: left out, and reported, as nothing the map asks for is dropped silently.
+ */
 const PATCH_LEAST = 0.4;
 
 /** Times a traced outline's corners are cut: the marching squares' steps and the jag's teeth round into a worn curve. */
@@ -167,6 +173,7 @@ export function hewnFeatures(
     size: { readonly width: number; readonly height: number },
     random: Random,
     level: { level?: string },
+    report: (problem: ComposeProblem) => void = () => undefined,
 ): FeatureInput[] {
     const swell = noiseField(random, SWELL.scale);
     const jag = noiseField(random, JAG.scale);
@@ -211,7 +218,12 @@ export function hewnFeatures(
             }
             return { turn, reach };
         });
-        if (Math.min(...reaches.map((r) => r.reach)) < radius * PATCH_LEAST) {
+        const points = reaches.map(({ turn, reach }) => ({
+            x: centre.x + Math.cos(turn) * Math.max(0, reach),
+            y: centre.y + Math.sin(turn) * Math.max(0, reach),
+        }));
+        if (polygonArea(points) < Math.PI * (radius * PATCH_LEAST) ** 2) {
+            report({ kind: 'no-room', piece: `${texture} patch at ${centre.x}, ${centre.y}`, wantedIn: network.name ?? `storey ${network.storey}` });
             return [];
         }
         return [
@@ -219,7 +231,7 @@ export function hewnFeatures(
                 type: 'region',
                 biome: 'rock',
                 texture,
-                points: reaches.map(({ turn, reach }) => ({ x: centre.x + Math.cos(turn) * reach, y: centre.y + Math.sin(turn) * reach })),
+                points,
                 ...(blend === undefined ? {} : { blend }),
                 ...level,
             },
