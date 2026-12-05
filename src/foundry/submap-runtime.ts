@@ -7,11 +7,11 @@
  */
 import type { CartographyController, StampCatalog } from '../canvas/controller';
 import { I18N } from '../i18n';
-import { MODULE_ID } from '../module-id';
 import { isRecord, stringOrNull } from '../tools/guards';
 import { DEFAULT_TRAVEL } from '../tools/submap';
 import { renderSubmapPanel, type SubmapLabels } from '../ui/submap-view';
 import { format, localize } from './localize';
+import { tileOwner } from './tile-owner';
 import { createViewWindow } from './view-window';
 
 const PANEL_WIDTH = 420;
@@ -62,12 +62,6 @@ function sceneTransitions(): [string, string][] {
         const label = isRecord(transition) ? stringOrNull(transition['label']) : null;
         return [key, localize(label ?? `SCENE.Transition.Types.${key}`)];
     });
-}
-
-// eslint-disable-next-line no-restricted-syntax -- boundary: a tile's flags are arbitrary JSON; reads the owning feature id we wrote
-function flaggedFeatureId(flags: unknown): string | null {
-    const scoped = isRecord(flags) ? flags[MODULE_ID] : null;
-    return isRecord(scoped) ? stringOrNull(scoped['featureId']) : null;
 }
 
 export function registerSubmapRuntime(controller: () => CartographyController | null, catalog: StampCatalog): void {
@@ -136,10 +130,8 @@ export function registerSubmapRuntime(controller: () => CartographyController | 
     Hooks.on('renderTileHUD', (hud, html) => {
         const active = controller();
         const tile = hud.document;
-        // The tile's flag where it names a feature the scene holds; an imported scene's features have new ids, its flags not.
-        const flagged = tile ? flaggedFeatureId(tile.flags) : null;
-        const featureId = flagged !== null && active?.getFeature(flagged) ? flagged : tile && tile.id !== null ? active?.featureForTile(tile.id) : null;
-        const feature = featureId != null && active ? active.getFeature(featureId) : null;
+        const featureId = tile && active ? tileOwner(active, tile) : null;
+        const feature = featureId !== null && active ? active.getFeature(featureId) : null;
         const column = html.querySelector('.col.left');
         if (!column || feature?.type !== 'stamp' || !feature.behaviour.enterable) {
             return;

@@ -16,7 +16,6 @@ import { I18N } from '../i18n';
 import { MODULE_ID } from '../module-id';
 import { type CatalogStamp, type IconIndexRef, loadPacks, moduleAssetUrl, resolveVariant } from '../stamps/catalog';
 import { parseStampDrop } from '../stamps/drop';
-import { isRecord, stringOrNull } from '../tools/guards';
 import { type IconCatalog, mergeIconCatalogs, NO_ICONS, parseIconIndex } from '../tools/icon-catalog';
 import {
     compressedTextures,
@@ -36,6 +35,7 @@ import { fetchPacks } from './packs';
 import { setTileSquares } from './pixi-surface';
 import { patternImage } from './procedural-textures';
 import { type ArmedStamp, createStampBrowser } from './stamp-browser';
+import { tileOwner } from './tile-owner';
 import { doorStateFromDs, tileFrame } from './translate';
 
 const SNAP_SETTING = 'stampSnap';
@@ -220,26 +220,6 @@ function placementPrefs(): { snap: boolean; scale: number } {
     const snap = game.settings?.get(MODULE_ID, SNAP_SETTING);
     const scale = game.settings?.get(MODULE_ID, SCALE_SETTING);
     return { snap: snap !== false, scale: typeof scale === 'number' && scale > 0 ? scale : 1 };
-}
-
-// eslint-disable-next-line no-restricted-syntax -- boundary: a tile document's flags are arbitrary JSON; reads the owning feature id we wrote
-function flaggedFeatureId(flags: unknown): string | null {
-    const scoped = isRecord(flags) ? flags[MODULE_ID] : null;
-    return isRecord(scoped) ? stringOrNull(scoped['featureId']) : null;
-}
-
-/**
- * The feature that generated a tile: from the tile's own flag where that names a feature the scene holds, else the
- * controller's records. A scene imported into another world keeps its tiles' flags but its features are given new ids,
- * so the flag can name a feature that is gone (Kingsbarrow, 2026-12-04: no crystal on the live map showed its variants).
- */
-// eslint-disable-next-line no-restricted-syntax -- boundary: a tile document's flags are arbitrary JSON, narrowed by flaggedFeatureId
-function tileOwner(active: CartographyController, tile: { readonly id: string | null; readonly flags: unknown }): string | null {
-    const flagged = flaggedFeatureId(tile.flags);
-    if (flagged !== null && active.getFeature(flagged) !== null) {
-        return flagged;
-    }
-    return tile.id === null ? null : active.featureForTile(tile.id);
 }
 
 export function registerPackRuntime(controller: () => CartographyController | null): PackRuntime {
