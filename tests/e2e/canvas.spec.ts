@@ -179,6 +179,154 @@ test('a scene saved before files is drawn from its flag, then moved into a file 
     expect(await world.evaluate(async () => game.modules?.get('zephyr-cartography').api.migrateFeatures())).toBe(0);
 });
 
+test('a scene saved before files is read defensively: malformed entries dropped, bad fields at their defaults, the rest drawn', async ({ world }) => {
+    test.setTimeout(240_000);
+    const square = [
+        { x: 100, y: 100 },
+        { x: 300, y: 100 },
+        { x: 300, y: 300 },
+        { x: 100, y: 300 },
+    ];
+    // One entry per kind with fields out of range or of the wrong type, and entries no parser takes.
+    const raw = [
+        'not a feature',
+        42,
+        { type: 'region', id: 'r-bad', biome: 'forest', points: square, blend: 99, shade: -1, tint: 2, texture: 7 },
+        { type: 'region', id: 'r-few', biome: 'forest', points: square.slice(0, 2) },
+        { type: 'region', id: 'r-biome', biome: 'lava-moon', points: square },
+        { type: 'label', id: 'l-bad', points: [{ x: 400, y: 120 }], text: 5, fontSize: 3, colour: 'nope', fontFamily: 9, rotation: 'turned' },
+        { type: 'label', id: 'l-none', points: [] },
+        { type: 'path', id: 'p-road', kind: 'road', points: [{ x: 50, y: 400 }, 'x', { x: 450, y: 420 }], handles: [null, 3], surface: 4 },
+        {
+            type: 'path',
+            id: 'p-river',
+            kind: 'river',
+            points: [
+                { x: 50, y: 500 },
+                { x: 450, y: 520 },
+            ],
+            halfWidths: [9],
+            river: { liquid: 'syrup', bed: 5, tint: 3 },
+        },
+        {
+            type: 'path',
+            id: 'p-plain',
+            kind: 'river',
+            points: [
+                { x: 50, y: 560 },
+                { x: 450, y: 580 },
+            ],
+            river: 'water',
+        },
+        { type: 'path', id: 'p-short', kind: 'road', points: [{ x: 50, y: 400 }] },
+        { type: 'path', id: 'p-kind', kind: 'canal', points: square },
+        {
+            type: 'shape',
+            id: 's-box',
+            points: [{ x: 600, y: 150 }],
+            geometry: { kind: 'rectangle', width: 80, height: 40, rotation: 'turned' },
+            strokeColour: 'nope',
+            strokeWidth: 2.5,
+            strokeAlpha: 7,
+            fillColour: '#00ff00',
+            fillAlpha: -1,
+            walls: { sight: 'normal', light: 'normal', movement: true },
+        },
+        {
+            type: 'shape',
+            id: 's-line',
+            points: [
+                { x: 600, y: 300 },
+                { x: 700, y: 320 },
+            ],
+            geometry: { kind: 'line' },
+            walls: { sight: 'nope', light: 'limited', movement: 1 },
+        },
+        {
+            type: 'shape',
+            id: 's-poly',
+            points: [
+                { x: 600, y: 400 },
+                { x: 700, y: 400 },
+                { x: 650, y: 480 },
+            ],
+            geometry: { kind: 'polygon' },
+            walls: 'all',
+        },
+        { type: 'shape', id: 's-kind', points: [{ x: 600, y: 300 }], geometry: { kind: 'star' } },
+        { type: 'shape', id: 's-geom', points: [{ x: 600, y: 300 }], geometry: 'box' },
+        { type: 'zone', id: 'z-ok', points: [{ x: 800, y: 200 }], shape: { kind: 'circle', radius: 50 }, name: 3, rotation: 'x', link: { region: '' } },
+        { type: 'zone', id: 'z-shape', points: [{ x: 800, y: 200 }], shape: 'circle' },
+        { type: 'zone', id: 'z-kind', points: [{ x: 800, y: 200 }], shape: { kind: 'blob', radius: 50 } },
+        { type: 'zone', id: 'z-none', points: [], shape: { kind: 'circle', radius: 50 } },
+        { type: 'pin', id: 'n-bad', points: [{ x: 900, y: 400 }], text: 1, entry: 2, size: 'big', global: 'yes' },
+        { type: 'pin', id: 'n-none', points: ['here'] },
+        {
+            type: 'room',
+            id: 'm-room',
+            floor: 'forest',
+            points: [
+                { x: 100, y: 700 },
+                { x: 300, y: 700 },
+                { x: 300, y: 900 },
+                { x: 100, y: 900 },
+            ],
+            doors: [1, { segment: 2, type: 'portcullis', state: 'ajar', sound: '', animation: 'spin' }, { segment: -1 }, 'x'],
+            wallKind: 'paper',
+            ceiling: 'no',
+        },
+        { type: 'room', id: 'm-few', floor: 'stone', points: square.slice(0, 2) },
+    ];
+    await world.evaluate(async (features) => {
+        const scene = canvas?.scene;
+        const data = {};
+        foundry.utils.setProperty(data, 'flags.zephyr-cartography.features', JSON.parse(features));
+        await scene?.unsetFlag('zephyr-cartography', 'featuresFile');
+        await scene?.update(data);
+        await canvas?.draw();
+    }, JSON.stringify(raw));
+    const kept = ['r-bad', 'l-bad', 'p-road', 'p-river', 'p-plain', 's-box', 's-line', 's-poly', 'z-ok', 'n-bad', 'm-room'];
+    const dropped = ['r-few', 'r-biome', 'l-none', 'p-short', 'p-kind', 's-kind', 's-geom', 'z-shape', 'z-kind', 'z-none', 'n-none', 'm-few'];
+    const present = async (ids: readonly string[]): Promise<string[]> =>
+        world.evaluate((wanted) => {
+            const controller = game.modules?.get('zephyr-cartography').api.controller();
+            return controller ? wanted.filter((id) => controller.getFeature(id) !== null) : [];
+        }, ids);
+    await expect.poll(async () => present(kept), { timeout: 60_000 }).toEqual(kept);
+    expect(await present(dropped)).toEqual([]);
+    // Each kept entry with its bad fields at their defaults, as JSON so the page hands back plain data.
+    const read = JSON.parse(
+        await world.evaluate((ids) => {
+            const controller = game.modules?.get('zephyr-cartography').api.controller();
+            return JSON.stringify(Object.fromEntries(ids.map((id) => [id, controller?.getFeature(id) ?? null])));
+        }, kept),
+    ) as Record<string, Record<string, unknown>>;
+    expect(read['r-bad']).toMatchObject({ texture: null });
+    expect(read['r-bad']).not.toHaveProperty('blend');
+    expect(read['r-bad']).not.toHaveProperty('shade');
+    expect(read['r-bad']).not.toHaveProperty('tint');
+    expect(read['l-bad']).toMatchObject({ text: '', rotation: 0, hidden: false });
+    expect(read['p-road']?.['points']).toHaveLength(2);
+    expect(read['p-road']).toMatchObject({ surface: null });
+    expect(read['p-river']).toMatchObject({ halfWidths: [9, 9] });
+    // A box has no outline to wall, and walls that block nothing are none.
+    expect(read['s-box']).toMatchObject({
+        geometry: { kind: 'rectangle', rotation: 0 },
+        strokeWidth: 8,
+        strokeAlpha: 1,
+        fillColour: '#00ff00',
+        fillAlpha: 0.5,
+        walls: null,
+    });
+    expect(read['s-line']).toMatchObject({ geometry: { kind: 'line' }, strokeColour: '#ffffff', walls: { sight: 'none', light: 'limited', movement: false } });
+    expect(read['s-poly']).toMatchObject({ geometry: { kind: 'polygon' }, walls: null });
+    expect(read['z-ok']).toMatchObject({ name: '', rotation: 0, gridBased: false, attachedTo: null });
+    expect(read['z-ok']).not.toHaveProperty('link');
+    expect(read['n-bad']).toMatchObject({ text: '', entry: null, size: null, global: false });
+    expect(read['m-room']).toMatchObject({ ceiling: true });
+    expect(read['m-room']?.['doors']).toHaveLength(2);
+});
+
 test('painted ground lies beneath the stamps placed on it, as a map background does', async ({ world }) => {
     await world.evaluate(async () => {
         await game.modules?.get('zephyr-cartography').api.buildSpec({

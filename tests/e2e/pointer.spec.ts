@@ -236,6 +236,8 @@ test('the paint brush shows its size on the map, and paints as it is dragged, be
 });
 
 test('the paint tool blends texture into the level’s splat map, saved as an exact mask and undone as one stroke', async ({ world }) => {
+    // A whole stroke painted, saved, read back and undone: past the default two minutes on a loaded runner.
+    test.setTimeout(240_000);
     await useTool(world, 'paint', { panel: true });
     const panel = world.locator(`#${MODULE_ID}-paint`);
     await panel.getByLabel('Brush', { exact: true }).selectOption('blend');
