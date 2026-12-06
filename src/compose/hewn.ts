@@ -47,10 +47,11 @@ const BRIDGE: RoomDoor = { segment: 0, type: 'opening', state: 'open', sound: nu
 
 /**
  * A floor patch's outline: points round it, and how far its edge wanders in and out, as a share of its radius. Each
- * point is drawn in by PATCH_STEP squares until it and its feathered edge past it lie on the cut floor (render goal63:
- * patches near a chamber's ragged wall glowed over the dark rock beyond it). Each point draws in on its own, so a patch
- * laid against a wall is cut by it, never dropped whole for its one short side (2026-12-05: a flood laid against a
- * stope's walls drew nothing).
+ * point is drawn in by PATCH_STEP squares until it lies on the floor as drawn (the rooms' traced outlines, which stand a
+ * little inside the cut) with PATCH_LEAST_FEATHER of it every way round, each on its own, so a patch laid against a wall is cut by it, never dropped whole for its one short side (2026-12-05: a
+ * flood laid against a stope's walls drew nothing). Its feather is then narrowed to the floor its outline really has
+ * round it, in every direction (render goal63: patches near a chamber's ragged wall glowed over the dark rock beyond
+ * it; 2026-12-06: a feather checked only along each point's own ray bled past an oblique wall between two points).
  */
 const PATCH_POINTS = 14;
 const PATCH_WANDER = 0.3;
@@ -62,6 +63,12 @@ const PATCH_FEATHER = 0.75;
  * is too small to read: left out, and reported, as nothing the map asks for is dropped silently.
  */
 const PATCH_LEAST = 0.4;
+/** The narrowest feather a patch is drawn with, in squares: the floor every outline point keeps past it. */
+const PATCH_LEAST_FEATHER = 0.1;
+/** Directions round an outline point probed for the wall nearest it. */
+const CLEARANCE_RAYS = 16;
+/** Squares between the rings probed out from an outline point for the wall nearest it. */
+const CLEARANCE_STEP = 0.05;
 
 /** Times a traced outline's corners are cut: the marching squares' steps and the jag's teeth round into a worn curve. */
 const ROUNDING = 2;
@@ -104,6 +111,19 @@ function pairs<T>(list: readonly T[]): [T, T][] {
 /** Each item of a closed loop with the one before it and the one after it. */
 function aroundLoop<T>(loop: readonly T[]): [T, T, T][] {
     return pairs(pairs([...loop.slice(-1), ...loop, ...loop.slice(0, 1)])).map(([[before, item], [, after]]) => [before, item, after]);
+}
+
+/** How far out from `p`, up to `most` squares, the floor reaches every way: the last ring of probes all on it. */
+function clearance(p: Point, most: number, onFloor: (q: Point) => boolean): number {
+    for (let r = CLEARANCE_STEP; r <= most; r += CLEARANCE_STEP) {
+        for (let i = 0; i < CLEARANCE_RAYS; i++) {
+            const turn = (i / CLEARANCE_RAYS) * 2 * Math.PI;
+            if (!onFloor({ x: p.x + Math.cos(turn) * r, y: p.y + Math.sin(turn) * r })) {
+                return r - CLEARANCE_STEP;
+            }
+        }
+    }
+    return most;
 }
 
 /** Whether rock at `p` is cut away by a ruled `network`: square-ended passages and rectangular chambers, no wander. */
@@ -182,6 +202,8 @@ export function hewnFeatures(
     const shapes = traceShapes((p) => cut(network, p, swell, jag), box, { cellsPerSquare: CELLS_PER_SQUARE, tolerance: OUTLINE_TOLERANCE, minArea: MIN_AREA });
     // Rock left standing inside the cut is keyholed out of its floor: unfloored like the rock round it, walled round,
     // the bridges out to it openings, no wall at all.
+    // Each room's outline as drawn, so a patch keeps to the walls the map shows, not the finer cut traced into them.
+    const drawn: number[][] = [];
     const rooms = shapes.map(({ outline, holes }): FeatureInput => {
         // A ruled cut keeps its traced corners square; a hewn one is worn round.
         const ruledCut = (p: Point): boolean => cutRuled(network, p);
@@ -191,6 +213,7 @@ export function hewnFeatures(
                   holes.map((hole) => squared(hole, ruledCut, false)),
               )
             : keyhole(smoothed(outline), holes.map(smoothed));
+        drawn.push(points.flatMap((p) => [p.x, p.y]));
         return {
             ...outlineRoomSpec(
                 points,
@@ -206,33 +229,33 @@ export function hewnFeatures(
     // Its floor's patches after the rooms, so they lie over the cut floor; their noise drawn only where there are any,
     // so a network without them keeps the random stream every map composed before them had.
     const wander = noiseField(random, 1);
-    const onFloor = (p: Point): boolean => cut(network, p, swell, jag);
+    const onFloor = (p: Point): boolean => drawn.some((outline) => pointInPolygon(p, outline));
     const patches = network.patches.flatMap(({ centre, radius, texture, blend }): FeatureInput[] => {
         const feather = blend ?? PATCH_FEATHER;
-        const reaches = Array.from({ length: PATCH_POINTS }, (_, i) => {
+        const points = Array.from({ length: PATCH_POINTS }, (_, i) => {
             const turn = (i / PATCH_POINTS) * 2 * Math.PI;
             const along = (r: number): Point => ({ x: centre.x + Math.cos(turn) * r, y: centre.y + Math.sin(turn) * r });
             let reach = radius * (1 + centred(wander, along(2)) * PATCH_WANDER);
-            while (reach > 0 && !(onFloor(along(reach)) && onFloor(along(reach + feather)))) {
+            while (reach > 0 && !(onFloor(along(reach)) && clearance(along(reach), PATCH_LEAST_FEATHER, onFloor) >= PATCH_LEAST_FEATHER)) {
                 reach -= PATCH_STEP;
             }
-            return { turn, reach };
+            return along(Math.max(0, reach));
         });
-        const points = reaches.map(({ turn, reach }) => ({
-            x: centre.x + Math.cos(turn) * Math.max(0, reach),
-            y: centre.y + Math.sin(turn) * Math.max(0, reach),
-        }));
         if (polygonArea(points) < Math.PI * (radius * PATCH_LEAST) ** 2) {
             report({ kind: 'no-room', piece: `${texture} patch at ${centre.x}, ${centre.y}`, wantedIn: network.name ?? `storey ${network.storey}` });
             return [];
         }
+        // The floor round its edge: from each outline point and each side's middle, how far out every way stays on the floor.
+        const edge = pairs([...points, ...points.slice(0, 1)]).flatMap(([p, q]) => [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }]);
+        const room = Math.min(feather, ...edge.map((p) => clearance(p, feather, onFloor)));
+        const narrowed = room < feather ? Math.max(PATCH_LEAST_FEATHER, room) : blend;
         return [
             {
                 type: 'region',
                 biome: 'rock',
                 texture,
                 points,
-                ...(blend === undefined ? {} : { blend }),
+                ...(narrowed === undefined ? {} : { blend: narrowed }),
                 ...level,
             },
         ];

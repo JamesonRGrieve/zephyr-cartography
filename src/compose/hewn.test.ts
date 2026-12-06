@@ -25,6 +25,28 @@ function rooms(features: ReturnType<typeof hewnFeatures>): { floor: string; outl
     return features.flatMap((f) => (f.type === 'room' ? [{ floor: String(f.floor), outline: f.points.flatMap((p) => [p.x, p.y]) }] : []));
 }
 
+/**
+ * Every patch outline point and side middle whose feather, `blend` squares every way round it, reaches past its
+ * network's walls (the cut rooms' outlines, a little inside them for the trace's rounding): empty when none bleeds.
+ */
+function featheredOnFloor(features: ReturnType<typeof hewnFeatures>): { x: number; y: number }[] {
+    const outlines = rooms(features).map((r) => r.outline);
+    const inside = (x: number, y: number): boolean => outlines.some((o) => pointInPolygon({ x, y }, o));
+    return features.flatMap((f) => {
+        if (f.type !== 'region') {
+            return [];
+        }
+        const reach = (f.blend ?? 0.75) * 0.8;
+        const edge = f.points.flatMap((p, i) => {
+            const q = f.points[(i + 1) % f.points.length] ?? p;
+            return [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }];
+        });
+        return edge.filter((p) =>
+            Array.from({ length: 16 }, (_, i) => (i / 16) * 2 * Math.PI).some((t) => !inside(p.x + Math.cos(t) * reach, p.y + Math.sin(t) * reach)),
+        );
+    });
+}
+
 describe('hewn passages', () => {
     it('traces a passage as one walled room in the rock, its floor where the passage runs and nothing past its ragged edge', () => {
         const [cut, ...more] = rooms(
@@ -114,7 +136,12 @@ describe('hewn passages', () => {
         const features = hewnFeatures(network({ chambers, patches: [patch] }), MAP, seededRandom(4), { level: 'cellar-1' });
         const last = features.at(-1);
         expect(features.findIndex((f) => f.type === 'region')).toBeGreaterThan(features.findIndex((f) => f.type === 'room'));
-        expect(last).toMatchObject({ type: 'region', biome: 'rock', texture: 'floor.mud', blend: 1.5, level: 'cellar-1' });
+        expect(last).toMatchObject({ type: 'region', biome: 'rock', texture: 'floor.mud', level: 'cellar-1' });
+        // Its feather is the one asked for, or narrowed to the floor round its edge.
+        const feather = last?.type === 'region' ? last.blend ?? 0 : 0;
+        expect(feather).toBeGreaterThan(0);
+        expect(feather).toBeLessThanOrEqual(1.5);
+        expect(featheredOnFloor(features)).toEqual([]);
         const reaches = last?.type === 'region' ? last.points.map((p) => Math.hypot(p.x - 15, p.y - 10)) : [];
         // Drawn in where its feather would reach the wall, each point on its own.
         expect(Math.min(...reaches)).toBeGreaterThan(0);
@@ -125,8 +152,7 @@ describe('hewn passages', () => {
         const off = { centre: { x: 2, y: 2 }, radius: 1.5, texture: 'floor.mud' };
         const drawnIn = hewnFeatures(network({ chambers, patches: [edge, off] }), MAP, seededRandom(4), {}).filter((f) => f.type === 'region');
         expect(drawnIn).toHaveLength(1);
-        const right = drawnIn[0]?.type === 'region' ? Math.max(...drawnIn[0].points.map((p) => p.x)) : Infinity;
-        expect(right).toBeLessThan(15 + 4 + 1.2 - 1);
+        expect(featheredOnFloor(hewnFeatures(network({ chambers, patches: [edge] }), MAP, seededRandom(4), {}))).toEqual([]);
         // A patch laid against the wall is cut by it, never dropped whole for its one short side; one with no floor
         // under it is left out and reported, as nothing asked for is dropped silently.
         const against = { centre: { x: 18.3, y: 10 }, radius: 2, texture: 'floor.water', blend: 1 };
@@ -136,12 +162,29 @@ describe('hewn passages', () => {
         }).filter((f) => f.type === 'region');
         expect(cutByWall).toHaveLength(1);
         const xs = cutByWall[0]?.type === 'region' ? cutByWall[0].points.map((p) => p.x) : [];
-        expect(Math.max(...xs)).toBeLessThan(15 + 4 + 1.2 - 1);
         expect(Math.min(...xs)).toBeLessThan(18.3 - 2 * 0.5);
         expect(reported).toEqual([{ kind: 'no-room', piece: 'floor.mud patch at 2, 2', wantedIn: 'storey 0' }]);
         // A network without patches draws exactly what it drew before patches existed.
         const plain = hewnFeatures(network({ chambers }), MAP, seededRandom(4), {});
         expect(plain.every((f) => f.type === 'room')).toBe(true);
+    });
+
+    it('narrows a patch’s feather to the floor round its edge, so it never bleeds past an oblique wall between two points', () => {
+        // A passage slanting across the map, a flood wider than it laid down its middle: its feather must stop at both walls.
+        const passages = [
+            {
+                points: [
+                    { x: 4, y: 4 },
+                    { x: 24, y: 16 },
+                ],
+                width: 3,
+            },
+        ];
+        const flood = { centre: { x: 14, y: 10 }, radius: 2.5, texture: 'floor.water', blend: 1.5 };
+        const features = hewnFeatures(network({ passages, patches: [flood] }), MAP, seededRandom(9), {});
+        const patch = features.find((f) => f.type === 'region');
+        expect(patch?.type === 'region' ? patch.blend : undefined).toBeLessThan(1.5);
+        expect(featheredOnFloor(features)).toEqual([]);
     });
 
     it('cuts a ruled passage square: an L of corridor traced with every edge on the grid’s axes and its corners square', () => {

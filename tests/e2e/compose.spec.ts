@@ -693,6 +693,8 @@ test('the Map builder composes an intent from a preset or pasted text, reporting
 });
 
 test('the Map builder rolls the encounter ticked on its checklist, composes it, and rerolls another layout', async ({ world }) => {
+    // Four encounters composed and built one after another: past the default two minutes.
+    test.setTimeout(240_000);
     await activate(world, MODULE_ID, 'road');
     await world.click('button[data-tool="generator"]');
     const panel = world.locator(panelSelector('generator'));
@@ -717,6 +719,16 @@ test('the Map builder rolls the encounter ticked on its checklist, composes it, 
     await panel.getByRole('button', { name: 'Generate encounter' }).click();
     await expect(intent).toHaveValue(/"cliff face run"/u);
     await expect(intent).toHaveValue(/"clear": true/u);
+    await expect(report).toContainText('Built', { timeout: 120_000 });
+
+    // Feudal again with ruins and a camp: walls still standing among the rubble, and tents round a fire in a ring of stakes.
+    await panel.getByLabel('Setting', { exact: true }).selectOption({ label: 'Feudal' });
+    await panel.getByLabel('Cliffs').uncheck();
+    await panel.getByLabel('Ruins', { exact: true }).check();
+    await panel.getByLabel('Fortified camp').check();
+    await panel.getByRole('button', { name: 'Generate encounter' }).click();
+    await expect(intent).toHaveValue(/"broken wall corner"/u);
+    await expect(intent).toHaveValue(/"camp tent"/u);
     await expect(report).toContainText('Built', { timeout: 120_000 });
 
     // A cave instead: its ragged chambers walled in native walls; Reroll keeps it and gives it another seed.
@@ -838,4 +850,103 @@ test('a map out of doors is lit by the day, and a building on it only through it
     // A daylight per window and per outer door, cut by walls and lit only by day.
     expect(lit.daylight.length).toBeGreaterThan(lit.windows);
     expect(lit.daylight.every((l) => l.max === 0.6 && l.walls && l.angle === 120)).toBe(true);
+});
+
+test('heavy masonry bands a keep round its cut corners, and a chart’s orbits break round the world on them, its names a label and a hidden pin', async ({
+    world,
+}) => {
+    const grid = 50;
+    await freshScene(world, 'Keep and chart', { width: 30 * grid, height: 20 * grid, gridSize: grid });
+    const outcome = await world.evaluate(
+        async (intent) => {
+            const api = game.modules?.get('zephyr-cartography').api;
+            const composed = await api?.compose(intent);
+            if (composed?.ok !== true) {
+                return null;
+            }
+            const features = composed.report.features.map((id) => api?.controller()?.getFeature(id)).filter((f) => f !== null && f !== undefined);
+            return {
+                // The band's strips are crisp regions of the keep's wall material; a cut corner's a slanted quad, no side square to the grid.
+                band: features.flatMap((f) =>
+                    f.type === 'region' && f.texture === 'wall.stone'
+                        ? [
+                              f.points.every((p, i, all) => {
+                                  const q = all[(i + 1) % all.length];
+                                  return q === undefined || p.x === q.x || p.y === q.y;
+                              }),
+                          ]
+                        : [],
+                ),
+                rings: features.filter((f) => f.type === 'shape' && f.geometry.kind === 'ellipse').length,
+                arcs: features.filter((f) => f.type === 'shape' && f.geometry.kind === 'line').length,
+                labels: features.flatMap((f) => (f.type === 'label' ? [f.text] : [])),
+                pins: features.flatMap((f) => (f.type === 'pin' ? [{ text: f.text, hidden: f.hidden }] : [])),
+                rooms: features.filter((f) => f.type === 'room').length,
+                problems: composed.report.problems,
+            };
+        },
+        {
+            schemaVersion: 1,
+            seed: 11,
+            width: 30,
+            height: 20,
+            ground: 'grassland',
+            buildings: [
+                {
+                    key: 'keep',
+                    at: { x: 3, y: 5 },
+                    width: 8,
+                    height: 6,
+                    wall: 'wall.stone',
+                    wallBand: 1,
+                    rooms: [
+                        {
+                            key: 'hall',
+                            purpose: 'storage',
+                            entrance: true,
+                            rect: { x: 0, y: 0, w: 8, h: 6 },
+                            chamfer: 1,
+                            chamferAt: ['top-left', 'bottom-right'],
+                        },
+                    ],
+                },
+            ],
+            // A world on the outer ring, which breaks round it; nothing stands on the inner one.
+            fixtures: [{ name: 'world', at: { x: 22, y: 10 }, width: 2, height: 2 }],
+            orbits: [
+                { centre: { x: 18, y: 10 }, radius: 4 },
+                { centre: { x: 18, y: 10 }, radius: 2 },
+            ],
+            // A cellar cut ruled under the meadow: square-ended, its corners squared.
+            hewn: [
+                {
+                    ruled: true,
+                    passages: [
+                        {
+                            points: [
+                                { x: 2, y: 16 },
+                                { x: 11, y: 17 },
+                            ],
+                            width: 2,
+                        },
+                    ],
+                    chambers: [{ centre: { x: 13, y: 17 }, width: 4, height: 3 }],
+                },
+            ],
+            labels: [
+                { text: 'The Keep', at: { x: 7, y: 3 } },
+                { text: 'Hidden spring', at: { x: 26, y: 17 }, pin: true, hidden: true },
+            ],
+        },
+    );
+    expect(outcome).not.toBeNull();
+    // The keep, and the ruled cellar's cut.
+    expect(outcome?.rooms).toBeGreaterThanOrEqual(2);
+    // Four sides' strips, broken at the front door, and a diagonal across each cut corner.
+    expect(outcome?.band.filter((square) => square).length).toBeGreaterThanOrEqual(4);
+    expect(outcome?.band.filter((square) => !square).length).toBe(2);
+    expect(outcome?.rings).toBe(1);
+    expect(outcome?.arcs).toBeGreaterThanOrEqual(1);
+    expect(outcome?.labels).toContain('The Keep');
+    expect(outcome?.pins).toContainEqual({ text: 'Hidden spring', hidden: true });
 });

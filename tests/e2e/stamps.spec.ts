@@ -199,3 +199,64 @@ test('a vehicle’s walls stand open at each ramp, and linked to an interior eac
         expect(wall.some(([start]) => Math.abs((start ?? 0) - 630) < 1)).toBe(true);
     }
 });
+
+test('a tinted tile is drawn in its image recoloured through its mask, its outline kept, and in its own image once the tint is cleared', async ({ world }) => {
+    const tileId = await world.evaluate(async () => {
+        // A mask white across the whole image: every pixel takes the tint fully.
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = 100;
+        maskCanvas.height = 100;
+        const maskContext = maskCanvas.getContext('2d');
+        if (maskContext) {
+            maskContext.fillStyle = '#ffffff';
+            maskContext.fillRect(0, 0, 100, 100);
+        }
+        const tint = { mask: maskCanvas.toDataURL('image/png'), colour: '#2060ff', hue: 0, saturation: 0, lightness: 0 };
+        const [created] =
+            (await canvas?.scene?.createEmbeddedDocuments('Tile', [
+                {
+                    texture: { src: 'modules/zc-e2e-pack/stamps/crate.svg' },
+                    x: 400,
+                    y: 300,
+                    width: 100,
+                    height: 100,
+                    flags: { 'zephyr-cartography': { tint } },
+                },
+            ])) ?? [];
+        return created?.id ?? null;
+    });
+    expect(tileId).not.toBeNull();
+    // What the tile's mesh draws at the plank (x 50, y 20), and the alpha of its clear corner: empty while the mesh draws
+    // no canvas of pixels. Foundry may draw the untinted image on a canvas too, so the tint is waited for by its colour.
+    // Polled from here, never in a loop in the page, whose timers a hidden page throttles.
+    const drawn = async (): Promise<number[]> =>
+        world.evaluate((id) => {
+            const tile = canvas?.scene?.tiles.find((t) => t.id === id)?.object;
+            const resource = tile?.mesh?.texture?.baseTexture.resource;
+            const source = resource && 'source' in resource ? resource.source : null;
+            if (!(source instanceof HTMLCanvasElement)) {
+                return [];
+            }
+            const context = source.getContext('2d');
+            const plank = context?.getImageData(source.width / 2, source.height / 5, 1, 1).data;
+            const clear = context?.getImageData(1, 1, 1, 1).data;
+            return plank && clear ? [...plank, clear[3] ?? -1] : [];
+        }, tileId);
+    // How much bluer than red the plank is drawn; -1 where no pixels can be read (its own image, not a canvas).
+    const blueOverRed = async (): Promise<number> => {
+        const pixel = await drawn();
+        const [red = 0, , blue = 0] = pixel;
+        return pixel.length === 0 ? -1 : blue - red;
+    };
+    // The crate's brown plank (#9b6b3d) takes the blue's hue, keeping its own shading and its alpha; the margin round it stays clear.
+    await expect.poll(blueOverRed, { timeout: 30_000 }).toBeGreaterThan(40);
+    const [, g = 0, b = 0, a = 0, corner = -1] = await drawn();
+    expect(b).toBeGreaterThan(g);
+    expect(a).toBe(255);
+    expect(corner).toBe(0);
+    // With the tint gone it is drawn from its own image again: brown, or not a canvas at all.
+    await world.evaluate(async (id) => {
+        await canvas?.scene?.tiles.find((t) => t.id === id)?.unsetFlag('zephyr-cartography', 'tint');
+    }, tileId);
+    await expect.poll(blueOverRed, { timeout: 30_000 }).toBeLessThan(0);
+});
