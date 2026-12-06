@@ -161,6 +161,15 @@ test('the interior panel is usable, as an enterable stamp’s Tile HUD button op
             canvas.tiles.releaseAll();
             await hud.close();
             tile.control();
+            // Settled before binding, as the stale-feature test below is: a position refresh still pending on the
+            // freshly placed tile threw the same "reading 'style'" in Foundry's setPosition (gate on 3176d98).
+            await new Promise<void>((resolve) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        resolve();
+                    });
+                });
+            });
             await hud.bind(tile);
         }
     });
