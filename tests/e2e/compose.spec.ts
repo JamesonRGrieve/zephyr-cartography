@@ -114,6 +114,8 @@ const TWO_STOREYS = {
 test('a two-storey building: native levels, outer walls stacked on the same perimeter, a stair whose region joins them, nothing upstairs over it', async ({
     world,
 }) => {
+    // Composing, building and shooting two levels ran past two minutes on a loaded runner (gate on 0d6abb6, load ~40).
+    test.slow();
     const outcome = await world.evaluate(async (intent) => {
         const composed = await game.modules?.get('zephyr-cartography').api.compose(intent);
         return composed?.ok === true ? { problems: composed.problems, built: composed.report.problems } : null;
@@ -273,7 +275,9 @@ async function shootLevel(page: Page, levelName: string, shot: string): Promise<
     }, levelName);
     await expect.poll(async () => page.evaluate(() => canvas?.ready === true)).toBe(true);
     await frameScene(page, 'walls');
-    await expect(page.locator('#board')).toHaveScreenshot(shot);
+    // A software-rendered canvas on a loaded runner (2026-12-07, load ~28) took past the default 20 s to hold still
+    // for two frames before Playwright would shoot it.
+    await expect(page.locator('#board')).toHaveScreenshot(shot, { timeout: 60_000 });
 }
 
 test('a named piece asking for a state is placed in its art’s variant of that state', async ({ world }) => {

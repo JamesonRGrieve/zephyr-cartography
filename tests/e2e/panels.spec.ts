@@ -7,7 +7,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './lib/foundry';
-import { activate, clickScene, drawShape, holdView, MODULE_ID, SQUARE, useTool } from './lib/pointer';
+import { activate, clickScene, drawShape, holdView, MODULE_ID, openTileHud, SQUARE, useTool } from './lib/pointer';
 import { panelProblems, panelSelector } from './lib/ux';
 
 /** Inside the test room, clear of its walls. */
@@ -152,27 +152,7 @@ test('the interior panel is usable, as an enterable stamp’s Tile HUD button op
     });
     await activate(world, 'tiles', 'select');
     // Foundry's own Tile HUD on the stamp's tile, as a right-click on it opens it.
-    await world.evaluate(async () => {
-        const tile = canvas?.tiles?.placeables[0];
-        const hud = canvas?.hud?.tile;
-        if (tile && hud) {
-            // From a closed HUD and nothing controlled, as flows.spec does: Foundry's own HUD code threw "reading 'style'"
-            // binding over a HUD an earlier spec in the same world had left bound.
-            canvas.tiles.releaseAll();
-            await hud.close();
-            tile.control();
-            // Settled before binding, as the stale-feature test below is: a position refresh still pending on the
-            // freshly placed tile threw the same "reading 'style'" in Foundry's setPosition (gate on 3176d98).
-            await new Promise<void>((resolve) => {
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        resolve();
-                    });
-                });
-            });
-            await hud.bind(tile);
-        }
-    });
+    await openTileHud(world);
     await world.getByRole('button', { name: 'Interior' }).click();
     await expectUsable(world, 'submap');
 });
@@ -190,23 +170,7 @@ test('a tile whose feature flag names a feature the scene no longer holds still 
         tile?.updateSource({ flags: { 'zephyr-cartography': { featureId: 'staleFeature0000' } } });
     });
     await activate(world, 'tiles', 'select');
-    await world.evaluate(async () => {
-        const tile = canvas?.tiles?.placeables[0];
-        const hud = canvas?.hud?.tile;
-        if (tile && hud) {
-            // Settled before binding: a HUD's first render takes its tile before its element exists, and a position refresh
-            // still pending on the tile (its drawing, its control) then threw "reading 'style'" in Foundry's setPosition.
-            tile.control();
-            await new Promise<void>((resolve) => {
-                requestAnimationFrame(() => {
-                    requestAnimationFrame(() => {
-                        resolve();
-                    });
-                });
-            });
-            await hud.bind(tile);
-        }
-    });
+    await openTileHud(world);
     await expect(world.getByRole('button', { name: 'Variant: lit' })).toBeVisible();
 });
 
@@ -215,14 +179,7 @@ test('a stamp’s variants are picked from a grid of thumbnails beside the Tile 
         await game.modules?.get('zephyr-cartography').api.controller()?.placeStamp({ stamp: 'zc-e2e-pack:lamp', x: 600, y: 600 });
     });
     await activate(world, 'tiles', 'select');
-    await world.evaluate(async () => {
-        const tile = canvas?.tiles?.placeables[0];
-        const hud = canvas?.hud?.tile;
-        if (tile && hud) {
-            tile.control();
-            await hud.bind(tile);
-        }
-    });
+    await openTileHud(world);
     const lit = world.getByRole('button', { name: 'Variant: lit' });
     const unlit = world.getByRole('button', { name: 'Variant: unlit' });
     await expect(lit).toBeVisible();

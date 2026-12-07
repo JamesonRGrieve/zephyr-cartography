@@ -75,6 +75,32 @@ export async function activate(page: Page, control: string, tool: string): Promi
     );
 }
 
+/**
+ * Open Foundry's own Tile HUD on the scene's first tile, as a right-click on it opens it: from a closed HUD and nothing
+ * controlled, the tile controlled, then two animation frames for its drawing and control to settle before binding.
+ * Bound over a HUD an earlier spec left bound, or onto a tile with a position refresh still pending, Foundry's own HUD
+ * code threw "reading 'style'" in setPosition (attributed to no package): panels:149 on 3176d98, flows:42 on 0d6abb6.
+ */
+export async function openTileHud(page: Page): Promise<void> {
+    await page.evaluate(async () => {
+        const tile = canvas?.tiles?.placeables[0];
+        const hud = canvas?.hud?.tile;
+        if (tile && hud) {
+            canvas.tiles.releaseAll();
+            await hud.close();
+            tile.control();
+            await new Promise<void>((resolve) => {
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        resolve();
+                    });
+                });
+            });
+            await hud.bind(tile);
+        }
+    });
+}
+
 /** The panels tools open when picked. */
 const TOOL_PANELS = ['paint', 'paths', 'pin', 'label', 'zone'] as const;
 

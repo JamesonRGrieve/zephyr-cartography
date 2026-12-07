@@ -6,7 +6,7 @@
  * from the interior panel.
  */
 import { expect, test } from './lib/foundry';
-import { activate, clickScene, drawShape, holdView, SQUARE, useTool } from './lib/pointer';
+import { activate, clickScene, drawShape, holdView, openTileHud, SQUARE, useTool } from './lib/pointer';
 import { panelSelector } from './lib/ux';
 
 test('an ambush set up in a room’s effects panel spawns its cultists there, and a mistyped line is refused', async ({ world }) => {
@@ -44,19 +44,7 @@ test('a building is given an interior from its panel, its travel set there, and 
         await game.modules?.get('zephyr-cartography').api.controller()?.placeStamp({ stamp: 'zc-e2e-pack:residence', x: 600, y: 600 });
     });
     await activate(world, 'tiles', 'select');
-    await world.evaluate(async () => {
-        const tile = canvas?.tiles?.placeables[0];
-        const hud = canvas?.hud?.tile;
-        if (tile && hud) {
-            // Start from a closed HUD and nothing controlled: run after the specs that open the Tile HUD in the same
-            // world, Foundry's own HUD code threw "reading 'style'" (attributed to no package) binding over a HUD
-            // still bound to a tile those specs had since removed. Passing alone, the spec never threw.
-            canvas.tiles.releaseAll();
-            await hud.close();
-            tile.control();
-            await hud.bind(tile);
-        }
-    });
+    await openTileHud(world);
     await world.getByRole('button', { name: 'Interior' }).click();
     const panel = world.locator(panelSelector('submap'));
     await panel.getByRole('button', { name: 'Create an interior scene' }).click();
