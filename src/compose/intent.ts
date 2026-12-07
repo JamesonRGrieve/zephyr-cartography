@@ -211,6 +211,12 @@ const namedPieceSize = {
             'Armed as a trap whatever its art: hidden from players, a card whispered to the GM the first time a token moves onto it (a pit, a plate, a nest that wakes).',
         ),
     trapNote: text.optional().describe("What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap."),
+    hidden: z
+        .boolean()
+        .optional()
+        .describe(
+            'Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.',
+        ),
     state: text
         .optional()
         .describe(
@@ -612,7 +618,13 @@ const building = z
             .array(text)
             .default([])
             .describe(
-                'Its flights of stairs are drawn in art carrying one of these tags (`spiral`, `wooden`), where any loaded art does; none, or none carrying them: any stair art.',
+                'Its flights of stairs are drawn in the art carrying the most of these tags (`wooden`, `staircase`: the wooden staircase, not the stone one sharing only `staircase`), where any loaded art carries one; none, or none carrying them: any stair art. Name what it is made of first: where that flight finds no well, a narrower one carrying the first tag stands in (a spiral wooden stair).',
+            ),
+        stairState: text
+            .nullable()
+            .default(null)
+            .describe(
+                'The picture its flights of stairs are drawn in: words of the state (`handrail`), where the chosen stair art has such a picture; null: its default.',
             ),
         rooms: z.array(room).min(1).describe('The ground floor’s rooms.'),
         floors: z
@@ -629,6 +641,12 @@ const building = z
                 'Storeys below the ground floor, top to bottom, each a level under the same footprint, joined to the one above in the same place on each.',
             ),
         cellarAccess: z.enum(ACCESS_KINDS).default('ladder').describe('How the cellars are reached from above: a staircase or a ladder.'),
+        cellarHidden: z
+            .boolean()
+            .default(false)
+            .describe(
+                'The way down into its cellars is secret: what shows it on the ground floor (the hatch, the opening, the stair) is hidden from players until the GM shows it.',
+            ),
         accessRoom: text
             .nullable()
             .default(null)

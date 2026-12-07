@@ -162,6 +162,47 @@ describe('withStairTags', () => {
         expect(flightFor('stairs', withStairTags(pool, ['spiral']), seededRandom(1), at('inn')).stair?.key).toBe('test:spiral');
         expect(withStairTags(pool, ['marble'])).toBe(pool);
     });
+
+    it('keeps only the flights carrying the most of the tags asked, so a wooden staircase never draws the stone one', () => {
+        const stairs = TEST_ROLES.get('stairs')?.find((s) => s.key === 'test:stairs');
+        if (!stairs) {
+            throw new Error('the test roles have no stairs');
+        }
+        const wooden: RoleStamp = { ...stairs, key: 'test:wooden', tags: ['wooden', 'staircase'] };
+        const stone: RoleStamp = { ...stairs, key: 'test:stone', tags: ['stone', 'staircase'] };
+        const pool = new Map<StampRole, readonly RoleStamp[]>([...TEST_ROLES, ['stairs', [...(TEST_ROLES.get('stairs') ?? []), wooden, stone]]]);
+        const keys = (tags: readonly string[]): string[] => (withStairTags(pool, tags).get('stairs') ?? []).map((s) => s.key);
+        expect(keys(['wooden', 'staircase'])).toContain('test:wooden');
+        expect(keys(['wooden', 'staircase'])).not.toContain('test:stone');
+        // One tag shared by both: both stay, as before.
+        expect(keys(['staircase'])).toEqual(expect.arrayContaining(['test:wooden', 'test:stone']));
+        expect(keys(['wooden', 'staircase'])).toContain('test:ladder');
+        // Its fallback keeps every flight carrying any tag asked: a spiral wooden stair, where the straight flight finds no well.
+        const spiral: RoleStamp = { ...stairs, key: 'test:spiral', tags: ['spiral', 'wooden'], width: 1, height: 1 };
+        const withSpiral = new Map<StampRole, readonly RoleStamp[]>([...pool, ['stairs', [...(pool.get('stairs') ?? []), spiral]]]);
+        const spare = (withStairTags(withSpiral, ['wooden', 'staircase'], undefined, false).get('stairs') ?? []).map((s) => s.key);
+        expect(spare).toEqual(expect.arrayContaining(['test:wooden', 'test:spiral']));
+        expect(spare).not.toContain('test:stone');
+        expect((withStairTags(withSpiral, ['wooden', 'staircase']).get('stairs') ?? []).map((s) => s.key)).not.toContain('test:spiral');
+    });
+
+    it('draws the chosen flights in the picture whose state holds the words asked, where any has it', () => {
+        const stairs = TEST_ROLES.get('stairs')?.find((s) => s.key === 'test:stairs');
+        if (!stairs) {
+            throw new Error('the test roles have no stairs');
+        }
+        const size = { width: stairs.width, height: stairs.height };
+        const wooden: RoleStamp = {
+            ...stairs,
+            key: 'test:wooden',
+            tags: ['wooden', 'staircase'],
+            states: ['plain treads', 'wooden stair handrail'],
+            sizes: [size, size],
+        };
+        const pool = new Map<StampRole, readonly RoleStamp[]>([...TEST_ROLES, ['stairs', [wooden]]]);
+        expect(withStairTags(pool, ['wooden'], 'handrail').get('stairs')?.[0]?.variant).toBe(1);
+        expect(withStairTags(pool, ['wooden'], 'marble').get('stairs')?.[0]?.variant).toBeUndefined();
+    });
 });
 
 describe('stormDoorway', () => {

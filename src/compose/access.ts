@@ -13,7 +13,7 @@ import { type DoorSlot, OPPOSITE_SIDE, type Rect, type Side } from '../generate/
 import { pick, type Random } from '../generate/random';
 import type { StampTransitionKind } from '../stamps/schema';
 import type { AccessKind, Edge } from './intent';
-import { inState } from './named';
+import { hasState, inState } from './named';
 import type { ComposeProblem } from './problems';
 import { carrying, type RoleIndex, type RoleStamp } from './roles';
 
@@ -113,15 +113,28 @@ export function narrowestFlight(flight: Flight, stamps: RoleIndex): Flight {
 }
 
 /**
- * `stamps` with its flights of stairs narrowed to the art carrying one of
- * `tags` (a tavern's `spiral` wooden stair), where any does; ladders, hatches
- * and every other way as they are.
+ * `stamps` with its flights of stairs narrowed to the art carrying the most of
+ * `tags` (a timber house's `wooden` `staircase`, never the stone one that
+ * shares only `staircase`: 2026-12-07, Ashgrove Manor drew stone stairs and
+ * two flights side by side), where any carries one; of those, drawn in the
+ * picture whose state holds `state`, where any has it. Ladders, hatches and
+ * every other way as they are. With `most` false, every flight carrying the
+ * first of `tags` any flight carries (the first tag names what it is made of):
+ * what a building falls back on when its chosen flight finds no well (a house's
+ * spiral wooden stair, carrying `wooden` but not `staircase`; never the stone
+ * one, which shares only `staircase`).
  */
-export function withStairTags(stamps: RoleIndex, tags: readonly string[]): RoleIndex {
+export function withStairTags(stamps: RoleIndex, tags: readonly string[], state?: string, most = true): RoleIndex {
     const ways = stamps.get('stairs') ?? [];
     const isFlight = (s: RoleStamp): boolean => s.climb?.kind === 'stairs';
-    const tagged = ways.filter((s) => isFlight(s) && s.tags.some((tag) => tags.includes(tag)));
-    return tagged.length === 0 ? stamps : new Map([...stamps, ['stairs', [...tagged, ...ways.filter((s) => !isFlight(s))]]]);
+    const flights = ways.filter(isFlight);
+    const matches = (s: RoleStamp): number => s.tags.filter((tag) => tags.includes(tag)).length;
+    const best = Math.max(0, ...flights.map(matches));
+    const first = tags.find((tag) => flights.some((s) => s.tags.includes(tag)));
+    const tagged = best === 0 || first === undefined ? flights : flights.filter((s) => (most ? matches(s) === best : s.tags.includes(first)));
+    const stated = state === undefined ? [] : tagged.filter((s) => hasState(s, state)).map((s) => inState(s, state));
+    const chosen = stated.length > 0 ? stated : tagged;
+    return chosen === flights ? stamps : new Map([...stamps, ['stairs', [...chosen, ...ways.filter((s) => !isFlight(s))]]]);
 }
 
 /** Tags naming a way down built into a floor, as a building's is: not a shaft or a hole broken through. */

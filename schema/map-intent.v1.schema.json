@@ -881,12 +881,25 @@
                     },
                     "stairTags": {
                         "default": [],
-                        "description": "Its flights of stairs are drawn in art carrying one of these tags (`spiral`, `wooden`), where any loaded art does; none, or none carrying them: any stair art.",
+                        "description": "Its flights of stairs are drawn in the art carrying the most of these tags (`wooden`, `staircase`: the wooden staircase, not the stone one sharing only `staircase`), where any loaded art carries one; none, or none carrying them: any stair art. Name what it is made of first: where that flight finds no well, a narrower one carrying the first tag stands in (a spiral wooden stair).",
                         "type": "array",
                         "items": {
                             "type": "string",
                             "minLength": 1
                         }
+                    },
+                    "stairState": {
+                        "default": null,
+                        "description": "The picture its flights of stairs are drawn in: words of the state (`handrail`), where the chosen stair art has such a picture; null: its default.",
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "rooms": {
                         "minItems": 1,
@@ -1249,6 +1262,10 @@
                                                 "description": "What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap.",
                                                 "type": "string",
                                                 "minLength": 1
+                                            },
+                                            "hidden": {
+                                                "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                                "type": "boolean"
                                             },
                                             "state": {
                                                 "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -2065,6 +2082,10 @@
                                                             "description": "What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap.",
                                                             "type": "string",
                                                             "minLength": 1
+                                                        },
+                                                        "hidden": {
+                                                            "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                                            "type": "boolean"
                                                         },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -2897,6 +2918,10 @@
                                                             "type": "string",
                                                             "minLength": 1
                                                         },
+                                                        "hidden": {
+                                                            "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                                            "type": "boolean"
+                                                        },
                                                         "state": {
                                                             "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                                             "type": "string",
@@ -3354,6 +3379,11 @@
                             "ladder"
                         ]
                     },
+                    "cellarHidden": {
+                        "default": false,
+                        "description": "The way down into its cellars is secret: what shows it on the ground floor (the hatch, the opening, the stair) is hidden from players until the GM shows it.",
+                        "type": "boolean"
+                    },
                     "accessRoom": {
                         "default": null,
                         "description": "The ground-floor room the stair or ladder between storeys stands in (the living area’s floor-hatch down to engineering); null: a hall where there is one, else wherever every storey holds it.",
@@ -3787,6 +3817,10 @@
                         "description": "What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap.",
                         "type": "string",
                         "minLength": 1
+                    },
+                    "hidden": {
+                        "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                        "type": "boolean"
                     },
                     "state": {
                         "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -4312,6 +4346,10 @@
                                     "type": "string",
                                     "minLength": 1
                                 },
+                                "hidden": {
+                                    "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                    "type": "boolean"
+                                },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
                                     "type": "string",
@@ -4478,6 +4516,10 @@
                                     "description": "What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap.",
                                     "type": "string",
                                     "minLength": 1
+                                },
+                                "hidden": {
+                                    "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                    "type": "boolean"
                                 },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",
@@ -4883,6 +4925,10 @@
                                     "description": "What the GM's card says when the trap is set off: what it does and the test to call for. Only on a trap.",
                                     "type": "string",
                                     "minLength": 1
+                                },
+                                "hidden": {
+                                    "description": "Its art is hidden from players until the GM shows it (a secret hatch, a hidden channel): the GM sees it; players see the ground or floor beneath.",
+                                    "type": "boolean"
                                 },
                                 "state": {
                                     "description": "The state its art is drawn in, by the words of a variant's state (a locker `ajar`, a lamp `lit`): the first variant whose state holds them; else as drawn.",

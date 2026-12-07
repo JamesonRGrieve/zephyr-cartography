@@ -220,6 +220,16 @@ export function isSurface(role: StampRole | null | undefined, tags: readonly str
     return own !== null && own !== undefined && isSurfaceRole(own);
 }
 
+/**
+ * Whether a stamp tagged `tags` (or its pack's `role`) holds what is set down wholly on it, drawn on it: a surface, or a
+ * shelf (a vault's ledger and books lie on the shelf at its back, 2026-12-07). Only for stacking: a shelf is never
+ * dressed with a table's clutter.
+ */
+export function holdsSetDown(role: StampRole | null | undefined, tags: readonly string[]): boolean {
+    const own = role === undefined ? roleFromTags(tags) : role;
+    return own === 'shelf' || isSurface(role, tags);
+}
+
 /** How a role stands, unless its pack says otherwise. */
 export interface RolePlacement {
     readonly against: StampAnchor;

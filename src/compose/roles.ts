@@ -74,6 +74,8 @@ export interface RoleStamp {
     readonly flags?: ForeignFlags;
     /** A named piece armed as a trap whatever its art. */
     readonly trap?: true;
+    /** A named piece whose art is hidden from players until the GM shows it (a secret hatch). */
+    readonly hidden?: true;
     /** Each of its art's variants' state, in the words of its pack (`ajar`, `lit`), by variant; omitted where none says. */
     readonly states?: readonly string[];
     /** Each variant's image resolution (its long side in pixels), by variant; omitted where none says. */

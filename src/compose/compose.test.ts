@@ -94,6 +94,52 @@ describe('composeMap', () => {
         expect(yard('grassland')).not.toContain('test:snowy-crate');
     });
 
+    it('hides a named piece asked hidden from players, and only it', () => {
+        const piece = { role: 'storage', width: 0.8, height: 0.8 };
+        const { spec } = composeMap(
+            intentOf({
+                seed: 3,
+                width: 16,
+                height: 12,
+                fixtures: [
+                    { ...piece, name: 'hatch', at: { x: 3, y: 3 }, hidden: true },
+                    { ...piece, name: 'crate', at: { x: 8, y: 3 } },
+                ],
+            }),
+            TEST_ROLES,
+        );
+        const at = (x: number): object | undefined => spec.features.find((f) => f.type === 'stamp' && Math.abs(f.x - x) < 1 && Math.abs(f.y - 3) < 1);
+        expect(at(3)).toMatchObject({ hidden: true });
+        expect(at(8)).toBeDefined();
+        expect(at(8)).not.toHaveProperty('hidden');
+    });
+
+    it("hides a secret cellar's way down on the ground floor from players, never its flight in the cellar", () => {
+        const house = (cellarHidden: boolean): ReturnType<typeof composeMap>['spec'] =>
+            composeMap(
+                intentOf({
+                    buildings: [
+                        {
+                            key: 'cottage',
+                            width: 10,
+                            height: 8,
+                            rooms: [{ key: 'hall', purpose: 'hall', entrance: true }],
+                            cellars: [{ rooms: [{ key: 'store', purpose: 'storage' }] }],
+                            cellarHidden,
+                        },
+                    ],
+                }),
+                TEST_ROLES,
+            ).spec;
+        const hiddenOn = (spec: ReturnType<typeof house>): (string | undefined)[] =>
+            spec.features.flatMap((f) => ((f.type === 'stamp' || f.type === 'shape') && f.hidden === true ? [f.level] : []));
+        expect(hiddenOn(house(false))).toEqual([]);
+        const secret = house(true);
+        const ground = (secret.levels ?? []).find((l) => l.name === 'Ground floor')?.key;
+        expect(hiddenOn(secret).length).toBeGreaterThan(0);
+        expect(hiddenOn(secret).every((level) => level === ground)).toBe(true);
+    });
+
     it('arms a named piece as a trap with its card, a trap without one, and never a card on a piece that is no trap', () => {
         const piece = { role: 'storage', width: 0.8, height: 0.8 };
         const { spec } = composeMap(

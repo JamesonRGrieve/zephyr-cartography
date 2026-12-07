@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
-import { habitatsOf, placementOf, roleFromTags, suitsScale } from './role-tags';
+import { habitatsOf, holdsSetDown, isSurface, placementOf, roleFromTags, suitsScale } from './role-tags';
 
 describe('roleFromTags', () => {
     it('reads what a stamp is from its tags, the most specific rule first', () => {
@@ -201,5 +201,15 @@ describe('habitatsOf', () => {
 
     it('gives what is not land no habitat: it stands on any ground', () => {
         expect(habitatsOf('structure', ['bunker', 'forest'], [])).toEqual([]);
+    });
+});
+
+describe('holdsSetDown', () => {
+    it('holds what is set down on a surface or a shelf, though a shelf is never a surface to dress', () => {
+        expect(holdsSetDown('shelf', [])).toBe(true);
+        expect(holdsSetDown('table', [])).toBe(true);
+        expect(holdsSetDown('seat', [])).toBe(false);
+        expect(holdsSetDown(null, ['shelf'])).toBe(false);
+        expect(isSurface('shelf', [])).toBe(false);
     });
 });

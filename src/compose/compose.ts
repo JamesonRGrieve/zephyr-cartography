@@ -91,6 +91,7 @@ const stampFeature = (s: ComposedStamp): FeatureInput => ({
     ...(s.door === undefined ? {} : { door: s.door }),
     ...(s.flags === undefined ? {} : { flags: s.flags }),
     ...(s.trap === true ? { trap: true } : {}),
+    ...(s.hidden === true ? { hidden: true } : {}),
     ...(s.trapNote === undefined ? {} : { trapNote: s.trapNote }),
 });
 
@@ -542,6 +543,56 @@ function flights(
 }
 
 /**
+ * The flights a building's stair tags choose (`ways`), and what it falls back on
+ * where they find no well (`spare`): any flight of the material named, in any
+ * picture, as the state asked may be drawn only on the flight that found none.
+ */
+function stairChoices(stamps: RoleIndex, building: BuildingIntent): { ways: RoleIndex; spare: RoleIndex } {
+    return {
+        ways: withStairTags(stamps, building.stairTags, building.stairState ?? undefined),
+        spare: withStairTags(stamps, building.stairTags, undefined, false),
+    };
+}
+
+/**
+ * The flights down into a building's cellars, standing in `cellarWell`, with
+ * their problems; where its cellar is secret, what shows the way down on the
+ * ground floor is hidden from players.
+ */
+function cellarFlights(
+    down: Flight | null,
+    cellarWell: Storeys['cellarWell'],
+    building: BuildingIntent,
+    called: string,
+    map: { readonly stamps: RoleIndex; readonly levelOf: LevelOf },
+): { features: FeatureInput[]; problems: ComposeProblem[] } {
+    if (!down?.stair || !cellarWell) {
+        return { features: [], problems: [] };
+    }
+    const laid = flights(
+        { stair: down.stair, wayDown: wayDownOver(down.stair, map.stamps) },
+        cellarWell,
+        { count: building.cellars.length, lowest: -building.cellars.length },
+        map.levelOf,
+    );
+    return {
+        features: building.cellarHidden ? laid.map((f) => hiddenOn(f, map.levelOf(0))) : laid,
+        problems: footProblems(down.stair, `${called}/cellar`),
+    };
+}
+
+/**
+ * `feature` hidden from players when it stands on `on` (a secret cellar's hatch on the ground floor, card 425): a
+ * stamp's tile, a drawn opening's shape. Its way between the levels stays, for the GM's region layer alone.
+ */
+function hiddenOn(feature: FeatureInput, on: { level?: string }): FeatureInput {
+    if (feature.type !== 'stamp' && feature.type !== 'shape') {
+        return feature;
+    }
+    return feature.level === on.level ? { ...feature, hidden: true } : feature;
+}
+
+/**
  * A spiral stair through `run.count` floors from one spot: the one way
  * between them all stands on the lowest, reaching every floor above it, and
  * each floor above shows its steps winding on (`inert`).
@@ -610,14 +661,16 @@ const OPENING = {
  * `building`'s storeys round wells for the flights `asked`; where they come
  * out flawed (a broad stairwell in a small stair core finds no well, a long
  * flight fits between no corridor's doorways and lands in a bedroom), laid
- * out again round the narrowest flights of the same kinds, kept where that
- * lays better.
+ * out again round the narrowest flights of the same kinds among `spare`
+ * (every flight its stair tags allow, not only the best matched), kept where
+ * that lays better.
  */
 function laidOut(
     building: BuildingIntent,
     footprint: Rect,
     asked: { readonly up: Flight | null; readonly down: Flight | null },
     map: MapContext,
+    spare: RoleIndex,
 ): { up: Flight | null; down: Flight | null; storeys: Storeys | null } {
     const lay = (ways: typeof asked): Storeys | null =>
         layOutStoreys(
@@ -636,7 +689,7 @@ function laidOut(
     };
     const storeys = lay(asked);
     const flawed = flaws(asked, storeys);
-    const narrow = { up: asked.up && narrowestFlight(asked.up, map.stamps), down: asked.down && narrowestFlight(asked.down, map.stamps) };
+    const narrow = { up: asked.up && narrowestFlight(asked.up, spare), down: asked.down && narrowestFlight(asked.down, spare) };
     const narrower = narrow.up?.stair !== asked.up?.stair || narrow.down?.stair !== asked.down?.stair;
     if (flawed === 0 || !narrower) {
         return { ...asked, storeys };
@@ -688,7 +741,7 @@ function composeBuilding(
     // Windows in a building's outer walls out of doors, where it has them; cellars are below ground, with none.
     const windowableOn = (storey: number): boolean => outdoor && storey >= 0;
     const windowedOn = (storey: number): boolean => windowableOn(storey) && building.windows;
-    const ways = withStairTags(stamps, building.stairTags);
+    const { ways, spare } = stairChoices(stamps, building);
     // A flight must not open onto a level beneath where it climbs from: the map's cellar levels lie under every ground floor.
     const asked = {
         up: building.floors.length > 0 ? flightFor(building.floorAccess, ways, random, { wantedIn: called, below: depth > 0 }) : null,
@@ -697,7 +750,7 @@ function composeBuilding(
                 ? flightFor(building.cellarAccess, ways, random, { wantedIn: `${called}/cellar`, below: depth > building.cellars.length })
                 : null,
     };
-    const { up, down, storeys } = laidOut(building, footprint, asked, { ...map, stamps: ways });
+    const { up, down, storeys } = laidOut(building, footprint, asked, { ...map, stamps: ways }, spare);
     if (!storeys) {
         return {
             features: [],
@@ -768,17 +821,9 @@ function composeBuilding(
             ...flights({ stair: up.stair, wayDown: wayDownOver(up.stair, stamps) }, stairwell, { count: building.floors.length, lowest: 0 }, levelOf),
         );
     }
-    if (down?.stair && cellarWell) {
-        problems.push(...footProblems(down.stair, `${called}/cellar`));
-        features.push(
-            ...flights(
-                { stair: down.stair, wayDown: wayDownOver(down.stair, stamps) },
-                cellarWell,
-                { count: building.cellars.length, lowest: -building.cellars.length },
-                levelOf,
-            ),
-        );
-    }
+    const cellar = cellarFlights(down, cellarWell, building, called, { stamps, levelOf });
+    problems.push(...cellar.problems);
+    features.push(...cellar.features);
     if (doorway) {
         features.push(...stormDoorFeatures(doorway, building, called, levelOf));
     }

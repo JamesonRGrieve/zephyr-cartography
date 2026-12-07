@@ -6,7 +6,7 @@
  * and never touches Foundry directly. Handles both brushes: path (road/river)
  * and region (biome).
  */
-import { isSurface } from '../compose/role-tags';
+import { holdsSetDown } from '../compose/role-tags';
 import { nearestVertex } from '../geometry/hit';
 import { RIBBON_SAMPLES } from '../geometry/ribbon';
 import { snapToGrid, type Grid } from '../geometry/snap';
@@ -770,12 +770,12 @@ export class CartographyController {
         return feature.id;
     }
 
-    /** A stamp set down wholly on a table, bar or desk stands on it, at its top, so it is drawn on it; else as it is. */
+    /** A stamp set down wholly on a table, bar, desk or shelf stands on it, at its top, so it is drawn on it; else as it is. */
     private stacked(stamp: StampFeature): StampFeature {
         const stamps = this.features.filter((f): f is StampFeature => f.type === 'stamp');
         const surface = (f: StampFeature): boolean => {
             const listed = this.catalog.get(f.stamp);
-            return listed !== null && isSurface(listed.role, listed.tags);
+            return listed !== null && holdsSetDown(listed.role, listed.tags);
         };
         const elevation = stackedElevation(stamp, stamps, surface, this.gridDistance, this.grid?.size ?? 0);
         return elevation === null ? stamp : { ...stamp, elevation };

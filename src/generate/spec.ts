@@ -378,6 +378,10 @@ const stampSpec = z
             .optional()
             .describe('Armed as a trap whatever its pack says: hidden from players, a card whispered to the GM the first time a token moves onto it.'),
         trapNote: text.optional().describe("What the GM's card says when the trap is set off: what it does and the test to call for."),
+        hidden: z
+            .boolean()
+            .optional()
+            .describe('Its tile is hidden from players until the GM shows it (a secret hatch, a hidden channel), whatever its pack says.'),
         level,
     })
     .strict()

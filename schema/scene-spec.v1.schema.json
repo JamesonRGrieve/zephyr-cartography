@@ -2532,6 +2532,10 @@
                                 "type": "string",
                                 "minLength": 1
                             },
+                            "hidden": {
+                                "description": "Its tile is hidden from players until the GM shows it (a secret hatch, a hidden channel), whatever its pack says.",
+                                "type": "boolean"
+                            },
                             "level": {
                                 "description": "Key of an entry in `levels`. Omitted: the feature shows on every level.",
                                 "type": "string",

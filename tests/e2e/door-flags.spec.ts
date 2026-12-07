@@ -59,3 +59,15 @@ test('a piece asked to be a trap is hidden from players over a region that pause
     });
     expect(trap).toEqual({ hidden: true, armed: true });
 });
+
+test('a piece asked hidden draws its tile hidden from players, whatever its pack says', async ({ world }) => {
+    const tile = await world.evaluate(async () => {
+        await game.modules?.get('zephyr-cartography').api.buildSpec({
+            schemaVersion: 1,
+            units: 'px',
+            features: [{ type: 'stamp', stamp: 'zc-e2e-pack:door', x: 400, y: 300, hidden: true }],
+        });
+        return { hidden: canvas?.scene?.tiles.contents[0]?.hidden };
+    });
+    expect(tile).toEqual({ hidden: true });
+});

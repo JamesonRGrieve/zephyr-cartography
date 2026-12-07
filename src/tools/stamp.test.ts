@@ -463,6 +463,15 @@ describe('a mirrored stamp', () => {
         expect(parseStamp(JSON.parse(JSON.stringify(trap)))?.trapped).toBe(true);
         expect(stampOf(lamp)).toMatchObject({ trapped: false, behaviour: { trap: false } });
     });
+
+    it('hides a piece asked hidden from players whatever its pack says, kept through a variant change and a reload', () => {
+        const hidden = stampOf(lamp, { hidden: true });
+        expect(hidden).toMatchObject({ tileHidden: true, behaviour: { tile: { hidden: true } } });
+        expect(planDocuments(hidden).tiles[0]?.look?.hidden).toBe(true);
+        expect(lamp && withStampVariant(hidden, lamp, 1, 50)).toMatchObject({ tileHidden: true, behaviour: { tile: { hidden: true } } });
+        expect(parseStamp(JSON.parse(JSON.stringify(hidden)))?.tileHidden).toBe(true);
+        expect(stampOf(lamp).tileHidden).toBe(false);
+    });
 });
 
 describe('an inert stamp', () => {

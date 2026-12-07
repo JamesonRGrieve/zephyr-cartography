@@ -30,6 +30,8 @@ export interface NamedPiece {
     readonly trap?: boolean | undefined;
     /** What the GM's card says when the trap is set off. */
     readonly trapNote?: string | undefined;
+    /** Its art hidden from players until the GM shows it (a secret hatch). */
+    readonly hidden?: boolean | undefined;
     /** The words of the variant state its art is drawn in (a locker `ajar`); omitted, as drawn. */
     readonly state?: string | undefined;
     /** Drawn flipped left to right, the other hand of its art; omitted, as drawn. */
@@ -55,16 +57,18 @@ const reading = (stamp: RoleStamp, piece: NamedPiece): RoleStamp => ({
     ...authoredOf(piece),
 });
 
-/** The door, flags and trap authored on a piece, only those said. */
+/** The door, flags, trap and hiding authored on a piece, only those said. */
 const authoredOf = (piece: {
     readonly door?: PieceDoor | undefined;
     readonly flags?: ForeignFlags | undefined;
     readonly trap?: boolean | undefined;
     readonly trapNote?: string | undefined;
-}): { door?: PieceDoor; flags?: ForeignFlags; trap?: true; trapNote?: string } => ({
+    readonly hidden?: boolean | undefined;
+}): { door?: PieceDoor; flags?: ForeignFlags; trap?: true; trapNote?: string; hidden?: true } => ({
     ...(piece.door === undefined ? {} : { door: piece.door }),
     ...(piece.flags === undefined ? {} : { flags: piece.flags }),
     ...(piece.trap === true ? { trap: true as const, ...(piece.trapNote === undefined ? {} : { trapNote: piece.trapNote }) } : {}),
+    ...(piece.hidden === true ? { hidden: true as const } : {}),
 });
 
 /** The words of a state, lower case. */
@@ -87,7 +91,7 @@ function plainest(list: readonly RoleStamp[], words: string): readonly RoleStamp
 }
 
 /** Whether `art` (or, for a run, its modules) has a variant whose state holds `words`, drawn as its own is. */
-function hasState(art: RoleStamp, words: string): boolean {
+export function hasState(art: RoleStamp, words: string): boolean {
     const unit = art.run?.module ?? art;
     const lower = words.toLowerCase();
     return (unit.states ?? []).some((state, i) => unit.sizes?.[i] !== null && state.toLowerCase().includes(lower));
@@ -427,6 +431,8 @@ export interface PlacedPiece {
     readonly trap?: true;
     /** What the GM's card says when the trap is set off. */
     readonly trapNote?: string;
+    /** Its art hidden from players until the GM shows it; omitted, shown. */
+    readonly hidden?: true;
 }
 
 /** Degrees in a full turn. */

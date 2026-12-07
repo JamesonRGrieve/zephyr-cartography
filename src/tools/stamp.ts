@@ -60,6 +60,8 @@ export interface StampPlacement {
     readonly tintColour?: string;
     /** A trap's word to the GM when it is set off: what it does and the test to call for. */
     readonly trapNote?: string;
+    /** Its tile hidden from players until the GM shows it (a secret hatch), whatever its pack says. */
+    readonly hidden?: boolean;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -110,6 +112,8 @@ export interface StampFeature extends FeatureCommon {
     readonly tintColour: string | null;
     /** A trap's word to the GM when it is set off (its card's note), or null. */
     readonly trapNote: string | null;
+    /** Its tile hidden from players by its placement (a secret hatch), whatever its pack says; kept through variant changes. */
+    readonly tileHidden: boolean;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -275,7 +279,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         // a trap is armed (and hidden) whatever its pack says.
         behaviour: concealed(
             armed(behaviour.door && placement.doorState !== undefined ? { ...behaviour, doorState: placement.doorState } : behaviour, placement.trap === true),
-            placement.secretDoor === true,
+            placement.secretDoor === true || placement.hidden === true,
         ),
         silhouette: null,
         submap: null,
@@ -291,6 +295,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         trapped: placement.trap === true,
         tintColour: tintColourOf(placement.tintColour),
         trapNote: readsOf(placement.trapNote),
+        tileHidden: placement.hidden === true,
         ...NEW_FEATURE,
     };
 }
@@ -328,7 +333,7 @@ export function withStampVariant(feature: StampFeature, stamp: CatalogStamp, ind
         width: placed.width,
         height: placed.height,
         gridSize: placed.gridSize,
-        behaviour: concealed(armed(placed.behaviour, feature.trapped), feature.secretDoor),
+        behaviour: concealed(armed(placed.behaviour, feature.trapped), feature.secretDoor || feature.tileHidden),
         silhouette: placed.silhouette,
     };
 }
@@ -424,6 +429,7 @@ export function parseStamp(v: unknown): StampFeature | null {
         trapped: v['trapped'] === true,
         tintColour: tintColourOf(v['tintColour']),
         trapNote: readsOf(v['trapNote']),
+        tileHidden: v['tileHidden'] === true,
         ...parseFeatureCommon(v),
     };
 }
