@@ -275,9 +275,7 @@ async function shootLevel(page: Page, levelName: string, shot: string): Promise<
     }, levelName);
     await expect.poll(async () => page.evaluate(() => canvas?.ready === true)).toBe(true);
     await frameScene(page, 'walls');
-    // A software-rendered canvas on a loaded runner (2026-12-07, load ~28) took past the default 20 s to hold still
-    // for two frames before Playwright would shoot it.
-    await expect(page.locator('#board')).toHaveScreenshot(shot, { timeout: 60_000 });
+    await expect(page.locator('#board')).toHaveScreenshot(shot);
 }
 
 test('a named piece asking for a state is placed in its art’s variant of that state', async ({ world }) => {

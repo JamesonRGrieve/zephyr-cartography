@@ -40,10 +40,14 @@ export default defineConfig({
     fullyParallel: WORKERS > 1,
     forbidOnly: process.env['CI'] !== undefined,
     retries: 0,
-    timeout: 120_000,
+    // A test's budget holds its canvas screenshots' 60 s stable-waits as well as its own work: at 120 s compose's storeroom
+    // passed its shot and then ran out of time on the undo after it (2026-12-07).
+    timeout: 180_000,
     reporter: [['list'], ['json', { outputFile: '.e2e-results.json' }]],
     expect: {
-        timeout: 20_000,
+        // A canvas screenshot first waits for the software-rendered board to hold still over two frames; on a loaded
+        // runner (2026-12-07, load ~28) compose's storeroom and two-storey shots ran past 20 s waiting for it.
+        timeout: 60_000,
         toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
     },
     use: {
