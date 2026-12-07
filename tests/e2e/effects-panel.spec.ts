@@ -64,9 +64,13 @@ test('the effects panel sets a room’s restriction, darkness, toggle and behavi
     await expect.poll(async () => (await state()).restriction).toEqual({ type: 'move', priority: 3 });
 
     // The darkness behaviour at half strength.
-    await panel.getByLabel('Modifier').fill('0.5');
-    await panel.getByLabel('Modifier').press('Enter');
-    await expect.poll(async () => (await state()).effects[1]).toMatchObject({ kind: 'darkness', modifier: 0.5 });
+    // Filled again until it holds: the restriction's commit re-renders the panel, and a fill landing just before that
+    // re-render went to the field it replaced, the new one showing the old 1 (gate on 4c2987d).
+    await expect(async () => {
+        await panel.getByLabel('Modifier').fill('0.5');
+        await panel.getByLabel('Modifier').press('Enter');
+        await expect.poll(async () => (await state()).effects[1], { timeout: 5000 }).toMatchObject({ kind: 'darkness', modifier: 0.5 });
+    }).toPass({ timeout: 30_000 });
 
     // The toggle answers a token leaving too, and enables the darkness behaviour (the second).
     // The toggle's own checkbox: the macro offers Token Exits too.
