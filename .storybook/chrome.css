@@ -9,7 +9,12 @@ body {
     margin: 0;
     background: #1b1b1f;
     color: #e6e1d5;
-    font-family: system-ui, sans-serif;
+    /*
+     * A named face, not `system-ui`: the story screenshots are compared pixel
+     * for pixel, and a font package installed on a runner moved `system-ui`
+     * from DejaVu Sans to Noto Sans and failed 54 of them (2026-12-09).
+     */
+    font-family: 'DejaVu Sans', system-ui, sans-serif;
 }
 
 .zc-story-window {
