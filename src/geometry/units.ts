@@ -18,6 +18,26 @@ export interface GridLength {
 /** The square the generated art is drawn at: Foundry's own default, 5 ft. */
 export const ART_SQUARE: GridLength = { distance: 5, units: 'ft' };
 
+/**
+ * The square chart art is drawn at, by the scale it is drawn for: the square of
+ * that kind of map (operator 2026-12-08, "Own town reference"). A town's house
+ * is drawn to the piece it stands for on a 5 m town square, a region's town on
+ * its 1 km square; taken at the 5 ft battlemap square they shrank to a third on
+ * a town and to nothing on a region. Battlemap art (interior, exterior) keeps
+ * its pack's square.
+ */
+export const CHART_SQUARE: Readonly<Record<'city' | 'regional' | 'planet' | 'system', GridLength>> = {
+    city: { distance: 5, units: 'm' },
+    regional: { distance: 1, units: 'km' },
+    planet: { distance: 100, units: 'km' },
+    system: { distance: 0.1, units: 'au' },
+};
+
+/** The square art drawn for `scale` stands at: its chart's square, or undefined for battlemap art (its pack's). */
+export function chartSquare(scale: string): GridLength | undefined {
+    return Object.entries(CHART_SQUARE).find(([key]) => key === scale)?.[1];
+}
+
 /** Metres in one of each unit a grid may name, by the words Foundry and game systems write. */
 const METRES: Readonly<Record<string, number>> = {
     m: 1,

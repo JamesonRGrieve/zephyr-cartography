@@ -250,7 +250,12 @@ into a world, is at its class's standard:
 
 Art keeps its own scale: a pack says how big its reference square is in the
 real world (the generated art: 5 ft at 100 px), and the scene's grid is laid
-over the art at the standard (so 5 ft art is 66 px per 1 m square). Light and
+over the art at the standard (so 5 ft art is 66 px per 1 m square). Chart art
+(a stamp of scale `city`, `regional`, `planet` or `system`) is drawn to the
+piece it stands for, so its reference square is its own map's square, whatever
+the pack says (operator, 2026-12-08, "Own town reference": a town's house on
+the 5 m square, a region's town on the 1 km square; `geometry/units.ts`
+`CHART_SQUARE`). Light and
 sound radii are written in true scene units. Nothing may ship a scene off its
 standard.
 

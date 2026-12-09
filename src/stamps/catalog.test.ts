@@ -98,6 +98,23 @@ describe('pack ambience by tag', () => {
 });
 
 describe('loadPacks', () => {
+    it('gives chart art its map’s square and battlemap art its pack’s', () => {
+        const loaded = loadPacks([
+            {
+                moduleId: 'one',
+                manifest: manifest([stampDef('crate'), stampDef('house', { scale: 'city' }), stampDef('town', { scale: 'regional' })], {
+                    referenceSquare: { distance: 1, units: 'm' },
+                }),
+            },
+        ]);
+        expect(loaded.errors).toEqual([]);
+        expect(loaded.stamps.map((s) => s.referenceSquare)).toEqual([
+            { distance: 1, units: 'm' },
+            { distance: 5, units: 'm' },
+            { distance: 1, units: 'km' },
+        ]);
+    });
+
     it('merges packs, keys stamps by module, and resolves image and texture URLs', () => {
         const loaded = loadPacks([
             { moduleId: 'one', manifest: manifest([stampDef('a')], { referenceGridSize: 50 }) },

@@ -7,7 +7,7 @@
  * resolution and placement geometry are all deterministic functions of the
  * catalog.
  */
-import type { GridLength } from '../geometry/units';
+import { chartSquare, type GridLength } from '../geometry/units';
 import {
     type PackIssue,
     parseStampPack,
@@ -173,7 +173,9 @@ export function loadPacks(sources: readonly PackSource[]): LoadedPacks {
                 key: `${moduleId}:${stamp.id}`,
                 moduleId,
                 referenceGridSize,
-                referenceSquare,
+                // Chart art stands for its piece at its own map's square (a town's house on the 5 m square); battlemap art
+                // keeps its pack's.
+                referenceSquare: chartSquare(stamp.scale) ?? referenceSquare,
                 variants: stamp.variants.map((variant) => servedVariant(variant, url)),
             });
         }

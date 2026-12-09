@@ -9,16 +9,13 @@
  * chart's art is drawn to the piece it stands for, so its squares are the
  * standard's at the art's own px. Pure and unit-tested.
  */
-import { ART_SQUARE, type GridLength, squarePx, toMetres } from '../geometry/units';
+import { ART_SQUARE, CHART_SQUARE, type GridLength, squarePx, toMetres } from '../geometry/units';
 import type { MapScale } from './intent';
 
 /** How far one square is on each kind of map. */
 export const SCALE_STANDARD: Readonly<Record<MapScale, GridLength>> = {
     battlemap: { distance: 1, units: 'm' },
-    city: { distance: 5, units: 'm' },
-    regional: { distance: 1, units: 'km' },
-    planet: { distance: 100, units: 'km' },
-    system: { distance: 0.1, units: 'au' },
+    ...CHART_SQUARE,
 };
 
 /** A scene grid: px per square, and how far a square is. */
