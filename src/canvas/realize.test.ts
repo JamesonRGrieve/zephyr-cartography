@@ -645,6 +645,21 @@ describe('realizeSpec', () => {
         expect(inert?.behaviour).not.toEqual(plain?.behaviour);
     });
 
+    it('keeps a stamp the spec covers on its own level only, the same stamp placed plainly seen from above', async () => {
+        const h = makeHarness(SWITCH_STAMPS);
+        await realizeSpec(
+            h.c,
+            spec({
+                features: [
+                    { type: 'stamp', stamp: 'pack:lamp', x: 4, y: 4 },
+                    { type: 'stamp', stamp: 'pack:lamp', x: 6, y: 4, covered: true },
+                ],
+            }),
+            { origin: ORIGIN, gridSize: GRID },
+        );
+        expect(h.s.last().flatMap((f) => (f.type === 'stamp' ? [f.covered] : []))).toEqual([false, true]);
+    });
+
     it('arms a stamp the spec makes a trap, carrying its card', async () => {
         const h = makeHarness(SWITCH_STAMPS);
         await realizeSpec(

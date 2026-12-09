@@ -131,9 +131,10 @@ function overhead(stamp: StampFeature, context: Pick<PlanContext, 'gridDistance'
 /** A stamp's own tile, as its unrotated top-left, rotated about its centre (the boundary anchors it for v14). */
 function stampTile(stamp: StampFeature, floor: Floor, context: Pick<PlanContext, 'levels' | 'gridDistance' | 'gridSize'>): TileDoc {
     const c = stampCentre(stamp);
-    // Foundry draws a tile only on its own levels: it shows too on those that see its level below them.
+    // Foundry draws a tile only on its own levels: it shows too on those that see its level below them, unless a storey of
+    // its building covers it there (a ground floor's shutters and doors stood out past the loft's roof).
     const own = floor.level;
-    const seenFrom = own === null ? [] : context.levels.filter((level) => level.art.visibleLevels.includes(own)).map((level) => level.id);
+    const seenFrom = own === null || stamp.covered ? [] : context.levels.filter((level) => level.art.visibleLevels.includes(own)).map((level) => level.id);
     return {
         name: stamp.name,
         src: stamp.src,

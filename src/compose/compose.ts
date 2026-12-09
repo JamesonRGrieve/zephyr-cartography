@@ -805,7 +805,10 @@ function composeBuilding(
             windowable: windowableOn(storey),
             keptClear: keptClearOn(storey, doorway),
         });
-        features.push(...composed.features);
+        // A storey with another over it (its rooms, or roof where it stops short) is hidden beneath it: its pieces are drawn
+        // on their own level only, or what stands astride its walls (shutters, doors) shows past the edge of the roof above.
+        const covered = storey >= 0 && storey < building.floors.length;
+        features.push(...(covered ? composed.features.map((f) => (f.type === 'stamp' ? { ...f, covered: true } : f)) : composed.features));
         problems.push(...composed.problems);
     }
     if (up?.stair && !stairwell) {

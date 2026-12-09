@@ -2536,6 +2536,10 @@
                                 "description": "Its tile is hidden from players until the GM shows it (a secret hatch, a hidden channel), whatever its pack says.",
                                 "type": "boolean"
                             },
+                            "covered": {
+                                "description": "Under a storey of its building: its tile is drawn on its own level only, never on the levels that see it below them (a ground floor's shutters and doors under the loft's roof). Seen from above by default.",
+                                "type": "boolean"
+                            },
                             "level": {
                                 "description": "Key of an entry in `levels`. Omitted: the feature shows on every level.",
                                 "type": "string",

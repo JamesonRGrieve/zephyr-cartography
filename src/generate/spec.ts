@@ -382,6 +382,12 @@ const stampSpec = z
             .boolean()
             .optional()
             .describe('Its tile is hidden from players until the GM shows it (a secret hatch, a hidden channel), whatever its pack says.'),
+        covered: z
+            .boolean()
+            .optional()
+            .describe(
+                "Under a storey of its building: its tile is drawn on its own level only, never on the levels that see it below them (a ground floor's shutters and doors under the loft's roof). Seen from above by default.",
+            ),
         level,
     })
     .strict()

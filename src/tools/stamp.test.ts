@@ -418,6 +418,11 @@ describe('a stamp on a level another sees', () => {
         expect(planDocuments({ ...stampOf(lamp), level: 'ground' }, context).tiles[0]?.seenFrom).toEqual(['upper']);
         expect(planDocuments({ ...stampOf(lamp), level: 'cellar' }, context).tiles[0]).not.toHaveProperty('seenFrom');
         expect(planDocuments(stampOf(lamp), context).tiles[0]).not.toHaveProperty('seenFrom');
+        // A piece a storey above covers is drawn on its own level only, and stays so through a save.
+        const covered = { ...stampOf(lamp), level: 'ground', covered: true };
+        expect(planDocuments(covered, context).tiles[0]).not.toHaveProperty('seenFrom');
+        expect(parseStamp(JSON.parse(JSON.stringify(covered)))?.covered).toBe(true);
+        expect(stampOf(lamp).covered).toBe(false);
     });
 });
 

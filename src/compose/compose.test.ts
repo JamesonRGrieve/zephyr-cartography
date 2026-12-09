@@ -566,6 +566,12 @@ describe('composeMap', () => {
             [true, undefined],
             [true, undefined],
         ]);
+        // What a storey with another over it holds is drawn on its own level only (a ground floor's shutters showed past
+        // the loft's roof); the top storey's, and the stair's steps, are seen from above as before.
+        const pieces = spec.features.flatMap((f) => (f.type === 'stamp' && f.stamp !== spiral.key ? [f] : []));
+        const coveredOn = (level: string): boolean[] => [...new Set(pieces.filter((f) => f.level === level).map((f) => f.covered === true))];
+        expect([coveredOn('ground'), coveredOn('floor-2'), coveredOn('floor-3')]).toEqual([[true], [true], [false]]);
+        expect(steps.some((f) => f.covered === true)).toBe(false);
     });
 
     it('carries a map’s scene flags to its spec untouched, and none when it has none', () => {

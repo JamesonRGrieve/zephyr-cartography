@@ -62,6 +62,8 @@ export interface StampPlacement {
     readonly trapNote?: string;
     /** Its tile hidden from players until the GM shows it (a secret hatch), whatever its pack says. */
     readonly hidden?: boolean;
+    /** Under a storey of its building: drawn on its own level only, never seen from the levels above; seen by default. */
+    readonly covered?: boolean;
 }
 
 /** A placed stamp; its one point is the footprint centre. */
@@ -114,6 +116,8 @@ export interface StampFeature extends FeatureCommon {
     readonly trapNote: string | null;
     /** Its tile hidden from players by its placement (a secret hatch), whatever its pack says; kept through variant changes. */
     readonly tileHidden: boolean;
+    /** Under a storey of its building (a roof or rooms over it): its tile is on its own level only, never seen from those above. */
+    readonly covered: boolean;
 }
 
 /** Grid size assumed for a persisted stamp that predates the field. */
@@ -296,6 +300,7 @@ export function makeStamp(id: string, stamp: CatalogStamp, placement: StampPlace
         tintColour: tintColourOf(placement.tintColour),
         trapNote: readsOf(placement.trapNote),
         tileHidden: placement.hidden === true,
+        covered: placement.covered === true,
         ...NEW_FEATURE,
     };
 }
@@ -430,6 +435,8 @@ export function parseStamp(v: unknown): StampFeature | null {
         tintColour: tintColourOf(v['tintColour']),
         trapNote: readsOf(v['trapNote']),
         tileHidden: v['tileHidden'] === true,
+        // A stamp saved before coverings were kept is seen from above, as it always was.
+        covered: v['covered'] === true,
         ...parseFeatureCommon(v),
     };
 }
