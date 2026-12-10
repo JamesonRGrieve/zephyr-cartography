@@ -263,10 +263,10 @@ for (const { key, intent: source } of listed) {
                                 tile.mesh.hoverFade = false;
                             }
                         }
-                        await new Promise<void>((done) => {
+                        await new Promise<void>((resolve) => {
                             requestAnimationFrame(() => {
                                 requestAnimationFrame(() => {
-                                    done();
+                                    resolve();
                                 });
                             });
                         });
