@@ -14,7 +14,7 @@ import { GraphicsFeatureRenderer, type DrawSurface } from './renderer';
 const RESOLVE: TextureResolver = (role) => `${role}.jpg`;
 
 class FakeSurface implements DrawSurface {
-    readonly filled: { id: string; n: number; color: number; feather: boolean }[] = [];
+    readonly filled: { id: string; n: number; color: number; feather: boolean; surface: string | undefined }[] = [];
     readonly textured: {
         id: string;
         n: number;
@@ -25,13 +25,14 @@ class FakeSurface implements DrawSurface {
         feather: boolean;
         angle: number;
         blend: number | undefined;
+        surface: string | undefined;
     }[] = [];
     readonly removed: string[] = [];
     /** Each flat fill's polygon, by id. */
     readonly polygons = new Map<string, readonly number[]>();
     cleared = 0;
-    fill(id: string, polygon: readonly number[], color: number, _alpha: number, feather: boolean): void {
-        this.filled.push({ id, n: polygon.length, color, feather });
+    fill(id: string, polygon: readonly number[], color: number, _alpha: number, feather: boolean, surface?: string): void {
+        this.filled.push({ id, n: polygon.length, color, feather, surface });
         this.polygons.set(id, polygon);
     }
     fillTextured(
@@ -43,8 +44,9 @@ class FakeSurface implements DrawSurface {
         feather: boolean,
         angle: number,
         blend?: number,
+        surface?: string,
     ): void {
-        this.textured.push({ id, n: polygon.length, polygon, textureFile, tint, alpha, feather, angle, blend });
+        this.textured.push({ id, n: polygon.length, polygon, textureFile, tint, alpha, feather, angle, blend, surface });
     }
     remove(id: string): void {
         this.removed.push(id);
@@ -284,6 +286,22 @@ describe('GraphicsFeatureRenderer', () => {
         new GraphicsFeatureRenderer(flowing, RESOLVE).set('r', river);
         expect(flowing.textured[0]?.alpha).toBe(s.textured[0]?.alpha);
         expect(s.textured[0]?.n ?? 0).toBeGreaterThanOrEqual(6);
+    });
+
+    it('draws every fill of one liquid as one surface, lakes with rivers, and nothing else in it', () => {
+        const s = new FakeSurface();
+        const gr = new GraphicsFeatureRenderer(s, RESOLVE);
+        gr.set('b', lake);
+        gr.set('r', { ...river, river: { ...LIQUID_LOOKS.water, bed: 'floor.stone' } });
+        gr.set('l', { ...river, id: 'l', river: { ...LIQUID_LOOKS.lava, bed: null } });
+        gr.set('a', road);
+        const on = (id: string): string | undefined => [...s.textured, ...s.filled].find((f) => f.id === id)?.surface;
+        expect(on('b')).toBe('liquid:water');
+        expect(on('r')).toBe('liquid:water');
+        expect(on('l')).toBe('liquid:lava');
+        // The bed beneath a river, and a road, are their own fills.
+        expect(on('r:bed:0')).toBeUndefined();
+        expect(on('a')).toBeUndefined();
     });
 
     it('draws a lake in its own shade and tint, as the river out of it, and leaves other ground to its biome', () => {

@@ -103,9 +103,16 @@ const WALL_FALLBACK = 0x3a3a3a;
 /** Width (scene px) of a room's drawn wall band on a scene with no grid to size it by. */
 const GRIDLESS_WALL_BAND = 8;
 
-/** A keyed 2D fill surface: create-or-update / remove / clear filled polygons. */
+/**
+ * A keyed 2D fill surface: create-or-update / remove / clear filled polygons.
+ *
+ * A fill naming a `surface` is part of that one surface: its members are drawn opaque among themselves and the surface
+ * takes their `alpha` as a whole, drawn above whatever was drawn before its latest member. So where two rivers cross,
+ * or a river leaves its lake, the water is as translucent as anywhere else, never darker for being drawn twice
+ * (2026-12-10: overlapping rivers composited to about 0.98 at a water alpha of 0.85).
+ */
 export interface DrawSurface {
-    fill: (id: string, polygon: readonly number[], color: number, alpha: number, feather: boolean) => void;
+    fill: (id: string, polygon: readonly number[], color: number, alpha: number, feather: boolean, surface?: string) => void;
     /**
      * Fill the polygon with a tiled texture (by image URL), multiply-tinted,
      * its tiling turned by `angle` (radians) about the scene's origin: a wall
@@ -120,6 +127,7 @@ export interface DrawSurface {
         feather: boolean,
         angle: number,
         blend?: number,
+        surface?: string,
     ) => void;
     remove: (id: string) => void;
     clear: () => void;
@@ -147,6 +155,13 @@ interface Filled {
     readonly angle?: number;
     /** How wide a feathered edge blends, in squares; absent: the surface's own narrow feather. */
     readonly blend?: number;
+    /** The one surface it is part of (see {@link DrawSurface}): a liquid's, so its rivers and lakes are one water. */
+    readonly surface?: string;
+}
+
+/** The one surface every fill of a liquid joins: rivers crossing and a river leaving its lake are a single water. */
+function liquidSurface(liquid: Liquid): string {
+    return `liquid:${liquid}`;
 }
 
 /** Fill descriptor for a biome area (region, brush stroke, or room floor) — textured, tinted. */
@@ -165,7 +180,7 @@ function biomeColour(biome: BiomeKind, water: WaterShading): number {
     return BIOME_TEXTURE[biome] === null ? water.shade ?? BIOME_STYLES[biome].fill : BIOME_STYLES[biome].fill;
 }
 
-function biomeLook(biome: BiomeKind, resolve: TextureResolver, water: WaterShading = {}): Texturing & { readonly alpha: number } {
+function biomeLook(biome: BiomeKind, resolve: TextureResolver, water: WaterShading = {}): Texturing & { readonly alpha: number; readonly surface?: string } {
     const style = BIOME_STYLES[biome];
     const role = BIOME_TEXTURE[biome];
     if (role === null) {
@@ -173,7 +188,11 @@ function biomeLook(biome: BiomeKind, resolve: TextureResolver, water: WaterShadi
         // water. A lake shaded as its river is (a black moat) takes that shade and strength, so the two still meet unseen.
         const colour = biomeColour(biome, water);
         const tint = tintToward(colour, water.tint ?? LIQUID_TINT_STRENGTH.water);
-        return { ...texturing(resolve, OPEN_WATER_ROLES[biome] ?? [], tint, 'ripple', colour), alpha: LIQUID_ALPHA.water };
+        return {
+            ...texturing(resolve, OPEN_WATER_ROLES[biome] ?? [], tint, 'ripple', colour),
+            alpha: LIQUID_ALPHA.water,
+            surface: liquidSurface('water'),
+        };
     }
     return { ...texturing(resolve, [role], BIOME_TINT[biome], 'grain', style.fill), alpha: TEXTURE_ALPHA };
 }
@@ -224,7 +243,7 @@ function pathFilled(path: CartographyPath, resolve: TextureResolver): Filled {
     }
     const { liquid, shade } = path.river;
     const flow = texturing(resolve, LIQUID_ROLES[liquid], tintToward(shade, riverTint(path.river)), 'ripple', shade);
-    return { outline, fill: shade, alpha: LIQUID_ALPHA[liquid], ...flow, feather: false };
+    return { outline, fill: shade, alpha: LIQUID_ALPHA[liquid], ...flow, feather: false, surface: liquidSurface(liquid) };
 }
 
 /** Fills drawn beneath a feature's own: a river's bed, wider than the river and feathered into the map. */
@@ -380,13 +399,13 @@ export class GraphicsFeatureRenderer implements FeatureRenderer {
         return extraId;
     }
 
-    private draw(id: string, { outline, fill, alpha, texture, tint, feather, angle = 0, blend }: Filled): void {
+    private draw(id: string, { outline, fill, alpha, texture, tint, feather, angle = 0, blend, surface }: Filled): void {
         if (outline.length < 6) {
             this.surface.remove(id);
         } else if (texture !== null) {
-            this.surface.fillTextured(id, outline, texture, tint, alpha, feather, angle, blend);
+            this.surface.fillTextured(id, outline, texture, tint, alpha, feather, angle, blend, surface);
         } else {
-            this.surface.fill(id, outline, fill, alpha, feather);
+            this.surface.fill(id, outline, fill, alpha, feather, surface);
         }
     }
 
