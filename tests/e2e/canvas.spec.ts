@@ -121,12 +121,13 @@ test('crossing rivers are one water: a single surface faded as a whole, never da
     const water = async (): Promise<{ groups: number; members: number; fades: number[] }> =>
         world.evaluate(() => {
             const terrain = canvas?.primary?.children.find((child) => child.name === 'zephyr-cartography-terrain');
-            const children: PIXI.DisplayObject[] = terrain instanceof PIXI.Container ? terrain.children : [];
-            const groups = children.filter((child) => child.name === 'liquid:water');
+            // The terrain's children come typed `any[]`: a guard types each surface group as it is found.
+            const isWater = (child: PIXI.DisplayObject): child is PIXI.Container => child instanceof PIXI.Container && child.name === 'liquid:water';
+            const groups = terrain instanceof PIXI.Container ? terrain.children.filter(isWater) : [];
             const [group] = groups;
             return {
                 groups: groups.length,
-                members: group instanceof PIXI.Container ? group.children.length : 0,
+                members: group?.children.length ?? 0,
                 // Faded as a whole by one AlphaFilter: a container's own alpha would fade each river alone.
                 fades: (group?.filters ?? []).flatMap((filter) => (filter instanceof PIXI.AlphaFilter ? [filter.alpha] : [])),
             };
