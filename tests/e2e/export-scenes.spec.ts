@@ -253,7 +253,23 @@ for (const { key, intent: source } of listed) {
                     await drawn(world);
                     // Viewing a level redraws the canvas, the token layer with it: hidden again for each picture, and the door
                     // controls with it (Foundry's door icon, drawn over every door's art; the GM's, not the map's).
-                    await world.evaluate((hideStamps) => {
+                    await world.evaluate(async (hideStamps) => {
+                        // The fixture's pointer rests over the board, and an overhead tile under it (a tree's crown) fades
+                        // as if hovered: the picture is the map, never one GM's hover (2026-12-10: a great tree drawn at a
+                        // quarter alpha in the Elderwood render). Switching hover-fade off clears its state (14.368,
+                        // PrimaryOccludableObjectMixin#hoverFade); the next frame draws the tile whole.
+                        for (const tile of canvas?.tiles?.placeables ?? []) {
+                            if (tile.mesh) {
+                                tile.mesh.hoverFade = false;
+                            }
+                        }
+                        await new Promise<void>((done) => {
+                            requestAnimationFrame(() => {
+                                requestAnimationFrame(() => {
+                                    done();
+                                });
+                            });
+                        });
                         if (hideStamps) {
                             for (const tile of canvas?.tiles?.placeables ?? []) {
                                 tile.visible = false;
