@@ -89,16 +89,40 @@ test('crossing rivers are one water: a single surface faded as a whole, never da
         await game.modules?.get('zephyr-cartography').api.buildSpec({
             schemaVersion: 1,
             features: [
-                { type: 'path', kind: 'river', points: [{ x: 2, y: 8 }, { x: 18, y: 8 }], halfWidth: 1 },
-                { type: 'path', kind: 'river', points: [{ x: 10, y: 2 }, { x: 10, y: 14 }], halfWidth: 1 },
-                { type: 'path', kind: 'road', points: [{ x: 2, y: 3 }, { x: 18, y: 3 }] },
+                {
+                    type: 'path',
+                    kind: 'river',
+                    points: [
+                        { x: 2, y: 8 },
+                        { x: 18, y: 8 },
+                    ],
+                    halfWidth: 1,
+                },
+                {
+                    type: 'path',
+                    kind: 'river',
+                    points: [
+                        { x: 10, y: 2 },
+                        { x: 10, y: 14 },
+                    ],
+                    halfWidth: 1,
+                },
+                {
+                    type: 'path',
+                    kind: 'road',
+                    points: [
+                        { x: 2, y: 3 },
+                        { x: 18, y: 3 },
+                    ],
+                },
             ],
         });
     });
     const water = async (): Promise<{ groups: number; members: number; fades: number[] }> =>
         world.evaluate(() => {
             const terrain = canvas?.primary?.children.find((child) => child.name === 'zephyr-cartography-terrain');
-            const groups = (terrain instanceof PIXI.Container ? terrain.children : []).filter((child) => child.name === 'liquid:water');
+            const children: PIXI.DisplayObject[] = terrain instanceof PIXI.Container ? terrain.children : [];
+            const groups = children.filter((child) => child.name === 'liquid:water');
             const [group] = groups;
             return {
                 groups: groups.length,

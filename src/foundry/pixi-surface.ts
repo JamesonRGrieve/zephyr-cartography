@@ -311,10 +311,11 @@ export function createPixiSurface(container: PIXI.Container, gridSize: number): 
 
     /** Take a drawn node off the canvas, and its surface with it once that is empty. */
     const unplace = (node: PIXI.Container): void => {
-        const parent = node.parent;
-        parent?.removeChild(node);
+        // PIXI types `parent` as always set; a node never placed, or already dropped, has none.
+        const holder: PIXI.Container | null = node.parent;
+        node.removeFromParent();
         for (const [key, { group }] of surfaces) {
-            if (group === parent && group.children.length === 0) {
+            if (group === holder && group.children.length === 0) {
                 container.removeChild(group);
                 discard(group);
                 surfaces.delete(key);
