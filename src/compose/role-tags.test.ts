@@ -23,6 +23,10 @@ describe('roleFromTags', () => {
         // A fallen or burnt tree trunk is a log, never a chest; a trunk alone is still a chest.
         expect(roleFromTags(['fallen', 'burnt', 'trunk', 'setting-generic'])).toBe('log');
         expect(roleFromTags(['trunk', 'setting-fantasy'])).toBe('chest');
+        // A felled tree lies on the ground as litter, kept off crowns: never a standing tree for its kind's name.
+        expect(roleFromTags(['felled', 'pine', 'setting-fantasy', 'setting-generic'])).toBe('log');
+        expect(roleFromTags(['felled', 'oak', 'setting-fantasy'])).toBe('log');
+        expect(roleFromTags(['pine', 'setting-fantasy'])).toBe('tree');
         expect(roleFromTags(['crystal', 'deposit'])).toBe('rock');
         expect(roleFromTags(['tarp', 'covered', 'goods'])).toBe('storage');
         // Steps cut through a cliff are the hillside's, set where a map draws its edge: never a building's stair.
