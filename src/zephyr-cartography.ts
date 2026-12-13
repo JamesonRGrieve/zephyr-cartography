@@ -41,6 +41,7 @@ import { FoundrySceneStore, migrateFeatureFlags, prefetchFeatures } from './foun
 import { createWorldScenes } from './foundry/scenes';
 import { DROP_SHADOWS_SETTING, followShadows, redrawShadows } from './foundry/shadow-layer';
 import { createSilhouetteSource } from './foundry/silhouette';
+import { registerOrphanTileMeshes } from './foundry/orphan-tile-mesh';
 import { createSplatRenderer } from './foundry/splat-renderer';
 import { createSplatStore } from './foundry/splat-store';
 import { registerSubmapRuntime } from './foundry/submap-runtime';
@@ -958,6 +959,8 @@ Hooks.once('setup', registerSwitchDoorControl);
 Hooks.once('init', registerTrapAlert);
 
 Hooks.once('setup', registerReadableNote);
+// And a tile destroyed mid-draw takes its orphaned picture away, over whatever tile class another module configured.
+Hooks.once('setup', registerOrphanTileMeshes);
 
 type Tool = foundry.applications.ui.SceneControls.Tool;
 

@@ -214,6 +214,9 @@ for (const { key, intent: source } of listed) {
         const grid = tilesFor(image);
         await world.setViewportSize({ width: grid.tile.width, height: grid.tile.height });
         await world.addStyleTag({ content: 'body > :not(#board) { visibility: hidden !important; }' });
+        // The composed level's tiles all drawn before another level is viewed: viewing one mid-load tears down tiles whose
+        // textures are still on their way (2026-12-13, Foundry's draw race; see the module's orphan-tile-mesh).
+        await drawn(world);
         const levels = await world.evaluate(() => (canvas?.scene?.levels.contents ?? []).map((l) => ({ id: l.id, name: l.name })));
         await levels.reduce(async (previous, level, n) => {
             await previous;
@@ -302,6 +305,23 @@ for (const { key, intent: source } of listed) {
                             }
                         }
                     }, stampFree);
+                    // A tile's mesh with no live tile of the viewed level behind it is a stray from a draw the canvas
+                    // tore down (2026-12-13: Foundry's race, a manor's trees and well at its cellar's corner): never the
+                    // map's. Hidden, and counted, so a stray the module's own fix misses still shows in the log.
+                    const strays = await world.evaluate(() => {
+                        const live = new Set<unknown>((canvas?.tiles?.placeables ?? []).map((t) => t.mesh));
+                        const found = (canvas?.primary?.children ?? []).filter((child) => {
+                            const owner: unknown = Reflect.get(child, 'object');
+                            return owner instanceof foundry.canvas.placeables.Tile && !live.has(child) && child.visible;
+                        });
+                        for (const child of found) {
+                            child.visible = false;
+                        }
+                        return found.length;
+                    });
+                    if (strays > 0) {
+                        console.warn(`[export] ${key} level ${String(n)}: hid ${String(strays)} stray tile meshes`);
+                    }
                     return [...taken, await world.locator('#board').screenshot()];
                 }, Promise.resolve<Buffer[]>([]));
             const shots = await pictures(false);
