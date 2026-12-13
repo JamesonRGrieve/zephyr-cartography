@@ -295,7 +295,11 @@ export function createPixiSurface(container: PIXI.Container, gridSize: number): 
             return;
         }
         let joined = surfaces.get(surface);
-        if (!joined) {
+        // The canvas tears its layers down with their children on a redraw, this surface's groups among them, while a
+        // build still running finishes on the controller it began with. A destroyed group has no transform, and lifting
+        // it back on top threw (`_parentID` of null), so the build stopped with no walls (e2e compose.spec.ts:697,
+        // 2026-12-13): it is made afresh.
+        if (!joined || joined.group.destroyed) {
             const fade = new PIXI.AlphaFilter(alpha);
             const group = new PIXI.Container();
             group.name = surface;
