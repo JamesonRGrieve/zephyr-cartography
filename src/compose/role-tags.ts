@@ -39,15 +39,7 @@ const ROLE_RULES: readonly (readonly [StampRole, readonly (string | readonly str
     // A tree's trunk lying fallen or burnt is a log on the ground, never a storage trunk (the burnt woodland's Fallen
     // Burnt Trunk derived `chest`; only its pack role masked it). A felled tree is one too, never a standing tree: Felled
     // Pine read `pine` as a tree and, sorted among the crowns, lay over a neighbour's canopy (Elderwood rr21 C2).
-    [
-        'log',
-        [
-            ['fallen', 'trunk'],
-            ['burnt', 'trunk'],
-            ['tree', 'trunk'],
-            'felled',
-        ],
-    ],
+    ['log', [['fallen', 'trunk'], ['burnt', 'trunk'], ['tree', 'trunk'], 'felled']],
     ['chest', ['chest', 'trunk', 'footlocker', 'strongbox']],
     ['enclosure', ['pen', 'corral', 'paddock', 'stable']],
     ['fodder', ['hay', 'straw', 'fodder']],
