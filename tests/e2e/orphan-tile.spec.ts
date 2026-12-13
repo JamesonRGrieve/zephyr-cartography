@@ -42,6 +42,8 @@ test('a tile destroyed mid-draw leaves no mesh on the canvas, and never takes a 
                 const id = foundry.utils.randomID();
                 const doc = new CONFIG.Tile.documentClass({ _id: id, texture: { src }, x: 400, y: 400, width: 100, height: 100 }, { parent: scene });
                 const tile = new CONFIG.Tile.objectClass(doc);
+                // The primary group lists a tile's mesh under its object id (`Tile.<id>`), never the bare id.
+                const key = tile.objectId;
                 const drawing = tile.draw();
                 await new Promise<void>((resolve) => {
                     setTimeout(resolve, 200);
@@ -65,14 +67,14 @@ test('a tile destroyed mid-draw leaves no mesh on the canvas, and never takes a 
                 const livePicture = live?.texture ?? null;
                 await drawing;
                 const orphans = primary.children.filter((child) => Reflect.get(child, 'object') === tile && !child.destroyed).length;
-                const listed = primary.tiles.get(id)?.object === tile;
-                const kept = liveMesh === null ? null : !liveMesh.destroyed && primary.tiles.get(id) === liveMesh;
-                const listedOwner = primary.tiles.get(id)?.object;
+                const listed = primary.tiles.get(key)?.object === tile;
+                const kept = liveMesh === null ? null : !liveMesh.destroyed && primary.tiles.get(key) === liveMesh;
+                const listedOwner = primary.tiles.get(key)?.object;
                 const owner = listedOwner === undefined ? 'none' : listedOwner === live ? 'live' : listedOwner === tile ? 'stale' : 'other';
                 const liveMeshState =
                     liveMesh === null
                         ? null
-                        : { destroyed: liveMesh.destroyed, listed: primary.tiles.get(id) === liveMesh, owner, ownedByLive: live?.mesh === liveMesh };
+                        : { destroyed: liveMesh.destroyed, listed: primary.tiles.get(key) === liveMesh, owner, ownedByLive: live?.mesh === liveMesh };
                 return {
                     midLoad,
                     orphans,
