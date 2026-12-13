@@ -138,6 +138,28 @@ function arrivalBeside(piece: Rect, places: LinkPlaces): Rect | null {
     return best?.rect ?? null;
 }
 
+/**
+ * `features` with every stair standing under a way over an area made `inert`: drawn only, the way carrying the
+ * crossing. A brief draws the way down to another map (a crypt's stair from a cellar) as a named stairs piece beside
+ * the way's zone, and a stairs piece of its own makes a level change to the storey above, so a token stepping onto the
+ * stair down was offered the floor above instead (Ashgrove's cellar, 2026-12-13). A stair is a stamp keyed in `stairs`
+ * whose centre lies inside such a way on the way's own level; a flight the engine stands in a stairwell never does.
+ */
+export function quietStairsUnderWays(
+    features: readonly FeatureInput[],
+    links: readonly MapLinkIntent[],
+    levelOf: (storey: number) => { readonly level?: string },
+    stairs: ReadonlySet<string>,
+): FeatureInput[] {
+    const areas = links.flatMap((link) => ('area' in link.at ? [{ rect: link.at.area, level: levelOf(link.at.storey).level }] : []));
+    if (areas.length === 0) {
+        return [...features];
+    }
+    const under = (x: number, y: number, level: string | undefined): boolean =>
+        areas.some((a) => a.level === level && x >= a.rect.x && x <= a.rect.x + a.rect.w && y >= a.rect.y && y <= a.rect.y + a.rect.h);
+    return features.map((f) => (f.type === 'stamp' && f.inert !== true && stairs.has(f.stamp) && under(f.x, f.y, f.level) ? { ...f, inert: true } : f));
+}
+
 /** Where a way stands, in squares, or null where its place is not on this map. */
 function placeOf(at: MapLinkIntent['at'], places: LinkPlaces): Rect | null {
     if ('edge' in at) {

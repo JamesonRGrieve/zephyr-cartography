@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { stableId } from '../tools/stable-id';
 import { composeMap } from './compose';
 import { type MapIntent, parseMapIntent } from './intent';
-import { type LinkPlaces, linkFeatures, linkRegionIdOf, sceneIdOf } from './links';
+import { type LinkPlaces, linkFeatures, linkRegionIdOf, quietStairsUnderWays, sceneIdOf } from './links';
 import { TEST_ROLES } from './test-roles';
 
 function intentOf(given: object): MapIntent {
@@ -174,6 +174,32 @@ describe('linkFeatures', () => {
             levelOf,
         );
         expect(ways.map((w) => (w.type === 'zone' ? w.level : null))).toEqual(['ground', 'storey -1']);
+    });
+
+    it('quiets a stair drawn under a way over an area on its level: the way crosses, the stair is its picture (Ashgrove’s crypt stair)', () => {
+        const levelOf = (storey: number): { level: string } => ({ level: storey === 0 ? 'ground' : `storey ${String(storey)}` });
+        const crypt = { key: 'crypt', at: { area: { x: 18, y: 16, w: 8, h: 2 }, storey: -1 }, to: { map: 'crypt', link: 'up' } };
+        const stamp = (key: string, stampKey: string, x: number, level: string) => ({
+            type: 'stamp' as const,
+            key,
+            stamp: stampKey,
+            x,
+            y: 17,
+            level,
+            controls: [],
+            lights: [],
+        });
+        const features = [
+            stamp('crypt-stair', 'test:stair', 22, 'storey -1'),
+            // Elsewhere on the cellar, on another level, or not a stair: left alone.
+            stamp('cellar-flight', 'test:stair', 5, 'storey -1'),
+            stamp('ground-stair', 'test:stair', 22, 'ground'),
+            stamp('crate', 'test:crate', 20, 'storey -1'),
+        ];
+        const quiet = quietStairsUnderWays(features, [crypt], levelOf, new Set(['test:stair']));
+        expect(quiet.map((f) => (f.type === 'stamp' ? f.inert === true : null))).toEqual([true, false, false, false]);
+        // A map with no way over an area is unchanged.
+        expect(quietStairsUnderWays(features, [{ key: 'road', at: { edge: 'south' }, to: null }], levelOf, new Set(['test:stair']))).toEqual(features);
     });
 });
 

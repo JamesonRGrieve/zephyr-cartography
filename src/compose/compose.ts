@@ -28,7 +28,7 @@ import { type Box, type ComposedStamp, furnishRoom, type RoomFloor } from './fur
 import { hewnFeatures, joinNetworks, openIntoBuildings } from './hewn';
 import { type BuildingIntent, type FixtureIntent, type MapIntent, mapDepth, mapHeight, WALL_SIDES, type ZoneIntent } from './intent';
 import { type BuildingLayout, doorsOf } from './layout';
-import { type LinkPlaces, linkFeatures } from './links';
+import { type LinkPlaces, linkFeatures, quietStairsUnderWays } from './links';
 import { FACING_TURN } from './named';
 import { drawPlaceholders, isPlaceholder, missing, placeholder, withPlaceholders } from './placeholders';
 import { platformFeatures } from './platform';
@@ -1370,7 +1370,13 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         ...hewn,
         ...curtains,
         ...bands,
-        ...composed.flatMap((c) => c.features),
+        // A stair drawn where a way over an area leads down to another map is that way's picture, never a level change of its own.
+        ...quietStairsUnderWays(
+            composed.flatMap((c) => c.features),
+            intent.links,
+            levelOf,
+            new Set((stamps.get('stairs') ?? []).map((s) => s.key)),
+        ),
         ...platforms.features,
         ...ways,
         // The woods' edges, which hide what is in a wood and beyond it from line of sight, never each tree on its own.
