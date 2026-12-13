@@ -72,6 +72,50 @@ describe('a stamp drawn side-on by default', () => {
     });
 });
 
+describe('a flawed picture (40k b50, 2026-12-13: a lettered Floor Cracks take strewn as grime)', () => {
+    const crack = (variants: readonly object[], defaultVariant = 0): object =>
+        stampDef('cracks', { role: 'decal', tags: ['floor', 'cracks'], perspective: 'orthographic', defaultVariant, variants });
+
+    it('is never chosen by role: a stamp whose every picture is flawed leaves the role lists', () => {
+        const index = roleIndex(
+            stamps([
+                crack([
+                    { state: 'spreading web fine, lettering', flaw: 'lettering', image: 'stamps/a.png', width: 100, height: 100 },
+                    { state: 'single long fine, lettering', flaw: 'lettering', image: 'stamps/b.png', width: 100, height: 100 },
+                ]),
+            ]),
+            [],
+        );
+        expect(index.get('decal') ?? []).toEqual([]);
+    });
+
+    it('gives way to the stamp’s first sound picture where it is the default', () => {
+        const index = roleIndex(
+            stamps([
+                crack([
+                    { state: 'spreading web fine, lettering', flaw: 'lettering', image: 'stamps/a.png', width: 100, height: 100 },
+                    { state: 'branching crack', image: 'stamps/b.png', width: 100, height: 100 },
+                ]),
+            ]),
+            [],
+        );
+        expect(index.get('decal')?.map((s) => [s.key, s.variant])).toEqual([['pack:cracks', 1]]);
+    });
+
+    it('leaves a sound default as it is, whatever flawed takes the stamp also keeps', () => {
+        const index = roleIndex(
+            stamps([
+                crack([
+                    { state: 'branching crack', image: 'stamps/a.png', width: 100, height: 100 },
+                    { state: 'branching crack, side view', flaw: 'side view', image: 'stamps/b.png', width: 100, height: 100 },
+                ]),
+            ]),
+            [],
+        );
+        expect(index.get('decal')?.map((s) => [s.key, s.variant])).toEqual([['pack:cracks', undefined]]);
+    });
+});
+
 describe('partsOf and withoutFactions', () => {
     // A map naming the orcish faction, so its art is in the index to be kept apart.
     const index = roleIndex(stamps([stampDef('crate', { role: 'storage', tags: ['crate', 'setting-grimdark-orcish'] })]), ['setting-grimdark-orcish']);

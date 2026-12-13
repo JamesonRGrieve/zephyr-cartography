@@ -411,6 +411,11 @@ const variantSchema = z
     .object({
         ways: z.array(waySchema).nullable().optional().describe('Overrides the stamp’s ways in; null for none in this variant (its ramps raised).'),
         state: text.describe('Display label for this variant, e.g. "intact", "open", "lit".'),
+        flaw: text
+            .optional()
+            .describe(
+                'What is wrong with this picture, when it is kept as a flawed take (e.g. "lettering", "painted ground", "side view"). A flawed variant is drawn only where a map asks for its state by name: never strewn, furnished or chosen by role.',
+            ),
         image: text.describe(
             'Image path relative to the pack module root. GPU-compressed art (.ktx2, .basis) is drawn by the canvas, which browsers cannot show as an image, so give it a preview.',
         ),

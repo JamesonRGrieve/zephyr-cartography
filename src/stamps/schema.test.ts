@@ -248,6 +248,13 @@ describe('parseStampPack', () => {
         expect(parseStampPack(pack([{ ...crate, variants: [{ ...variant, resolution: '190' }] }])).ok).toBe(false);
     });
 
+    it('records what is wrong with a flawed variant as text, and refuses an empty flaw', () => {
+        const flawed = { ...crate, variants: [variant, { ...variant, state: 'open, lettering', flaw: 'lettering' }] };
+        const result = parseStampPack(pack([flawed]));
+        expect(result.ok ? result.pack.stamps[0]?.variants.map((v) => v.flaw) : null).toEqual([undefined, 'lettering']);
+        expect(parseStampPack(pack([{ ...crate, variants: [{ ...variant, flaw: '' }] }])).ok).toBe(false);
+    });
+
     it('takes a tint for the masked part of its variants, defaulting its variance, a variant overriding or dropping it', () => {
         const crystal = {
             ...crate,

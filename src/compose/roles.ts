@@ -398,10 +398,19 @@ const WRECKED_STATE = /\b(burnt|burned|cratered|destroyed|ruined|broken|wrecked|
  * that one, which turns. A whole picture before a wrecked one (a ship's hold drew a Munitions Cache's "cratered burnt cache",
  * the first of its pictures seen from above; Solenne review render goal115, 2026-11-16); and where every picture seen from
  * above is wrecked and the default is whole, the whole default as drawn (that cache's only plan views are cratered).
+ * Never a flawed picture (`flaw`) where the stamp has a sound one: a flawed default gives way to the first sound picture,
+ * seen from above where one is (40k b50, 2026-12-13: the private Floor Cracks' lettered take strewn as grime). Only a
+ * stamp whose every picture is flawed is left on its default, and `roleIndex` composes none of those.
  */
 function plannedVariant(stamp: CatalogStamp): number {
-    const planOf = (whole: boolean): number => stamp.variants.findIndex((v) => seenFromAbove(stamp, v) && (!whole || !WRECKED_STATE.test(v.state)));
+    const sound = (v: CatalogStamp['variants'][number]): boolean => v.flaw === undefined;
+    const planOf = (whole: boolean): number => stamp.variants.findIndex((v) => sound(v) && seenFromAbove(stamp, v) && (!whole || !WRECKED_STATE.test(v.state)));
     const defaultSeen = stamp.variants[stamp.defaultVariant];
+    if (defaultSeen !== undefined && !sound(defaultSeen)) {
+        const plan = planOf(true);
+        const firstSound = plan >= 0 ? plan : stamp.variants.findIndex(sound);
+        return firstSound >= 0 ? firstSound : stamp.defaultVariant;
+    }
     if (defaultSeen === undefined || seenFromAbove(stamp, defaultSeen)) {
         return stamp.defaultVariant;
     }
@@ -517,6 +526,11 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
         const inSetting = (settings.length === 0 || stamp.tags.some((tag) => settings.includes(tag))) && factionless;
         // A stair joins floors only if it carries a transition.
         if (role === undefined || variant === undefined || !suitsScale(role, stamp.scale, mapScale) || (role === 'stairs' && stamp.transition === undefined)) {
+            continue;
+        }
+        // A stamp whose every picture is a flawed take (a lettered, side-on or ground-painted cut kept as a variant) is
+        // never chosen by role: strewn, furnished or dressed it draws the flaw (40k b50, 2026-12-13).
+        if (variant.flaw !== undefined) {
             continue;
         }
         if (!inSetting && !BORROWED_ROLES.includes(role)) {

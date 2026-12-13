@@ -332,6 +332,11 @@
                                     "minLength": 1,
                                     "description": "Display label for this variant, e.g. \"intact\", \"open\", \"lit\"."
                                 },
+                                "flaw": {
+                                    "description": "What is wrong with this picture, when it is kept as a flawed take (e.g. \"lettering\", \"painted ground\", \"side view\"). A flawed variant is drawn only where a map asks for its state by name: never strewn, furnished or chosen by role.",
+                                    "type": "string",
+                                    "minLength": 1
+                                },
                                 "image": {
                                     "type": "string",
                                     "minLength": 1,
