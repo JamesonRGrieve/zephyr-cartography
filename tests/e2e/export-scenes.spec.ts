@@ -311,8 +311,7 @@ for (const { key, intent: source } of listed) {
                     const strays = await world.evaluate(() => {
                         const live = new Set<unknown>((canvas?.tiles?.placeables ?? []).map((t) => t.mesh));
                         const found = (canvas?.primary?.children ?? []).filter((child) => {
-                            const owner: unknown = Reflect.get(child, 'object');
-                            return owner instanceof foundry.canvas.placeables.Tile && !live.has(child) && child.visible;
+                            return Reflect.get(child, 'object') instanceof foundry.canvas.placeables.Tile && !live.has(child) && child.visible;
                         });
                         for (const child of found) {
                             child.visible = false;

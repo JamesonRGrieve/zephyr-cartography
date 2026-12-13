@@ -29,6 +29,7 @@ import { registerLevelRuntime } from './foundry/level-runtime';
 import { createLevelStore } from './foundry/levels';
 import { format } from './foundry/localize';
 import { registerMaterialsRuntime } from './foundry/materials-runtime';
+import { registerOrphanTileMeshes } from './foundry/orphan-tile-mesh';
 import { registerPackRuntime } from './foundry/pack-runtime';
 import { registerPaintRuntime } from './foundry/paint-runtime';
 import { withParticles } from './foundry/particles';
@@ -41,7 +42,6 @@ import { FoundrySceneStore, migrateFeatureFlags, prefetchFeatures } from './foun
 import { createWorldScenes } from './foundry/scenes';
 import { DROP_SHADOWS_SETTING, followShadows, redrawShadows } from './foundry/shadow-layer';
 import { createSilhouetteSource } from './foundry/silhouette';
-import { registerOrphanTileMeshes } from './foundry/orphan-tile-mesh';
 import { createSplatRenderer } from './foundry/splat-renderer';
 import { createSplatStore } from './foundry/splat-store';
 import { registerSubmapRuntime } from './foundry/submap-runtime';

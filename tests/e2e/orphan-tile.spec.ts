@@ -30,29 +30,36 @@ test('a tile destroyed mid-draw leaves no mesh on the canvas, and never takes a 
                     throw new Error('no canvas');
                 }
                 const created = share
-                    ? await scene.createEmbeddedDocuments('Tile', [{ texture: { src: 'modules/zc-e2e-pack/stamps/door-closed.svg' }, x: 200, y: 200, width: 100, height: 100 }])
+                    ? await scene.createEmbeddedDocuments('Tile', [
+                          { texture: { src: 'modules/zc-e2e-pack/stamps/door-closed.svg' }, x: 200, y: 200, width: 100, height: 100 },
+                      ])
                     : [];
                 const live = created[0];
                 if (live?.object) {
                     await live.object.draw();
                 }
                 const liveMesh = live?.object?.mesh ?? null;
-                const document = new CONFIG.Tile.documentClass(
+                const doc = new CONFIG.Tile.documentClass(
                     { _id: live?.id ?? foundry.utils.randomID(), texture: { src }, x: 400, y: 400, width: 100, height: 100 },
                     { parent: scene },
                 );
-                const tile = new CONFIG.Tile.objectClass(document);
+                const tile = new CONFIG.Tile.objectClass(doc);
                 const drawing = tile.draw();
                 await new Promise<void>((resolve) => {
                     setTimeout(resolve, 200);
                 });
-                // Still waiting on its texture: the race Foundry loses.
-                const midLoad = tile.texture === null || tile.texture === undefined;
+                // Still waiting on its texture (no mesh yet): the race Foundry loses.
+                const midLoad = tile.mesh === null;
                 tile.destroy();
                 await drawing;
                 const orphans = primary.children.filter((child) => Reflect.get(child, 'object') === tile && !child.destroyed).length;
                 const listed = primary.tiles.get(tile.objectId)?.object === tile;
-                return { midLoad, orphans, listed, liveMeshKept: liveMesh === null ? null : !liveMesh.destroyed && primary.tiles.get(tile.objectId) === liveMesh };
+                return {
+                    midLoad,
+                    orphans,
+                    listed,
+                    liveMeshKept: liveMesh === null ? null : !liveMesh.destroyed && primary.tiles.get(tile.objectId) === liveMesh,
+                };
             },
             { share: shareLiveId, src: `modules/zc-e2e-pack/stamps/door-closed.svg?orphan=${nonce}` },
         );
