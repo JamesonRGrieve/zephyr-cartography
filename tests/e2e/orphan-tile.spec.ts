@@ -15,6 +15,8 @@ type Left = {
     readonly listed: boolean;
     readonly liveMeshKept: boolean | null;
     readonly livePictureKept: boolean | null;
+    /** Where the live tile's mesh stands at the end, to say why it was not kept: null with no live tile. */
+    readonly liveMeshState: { readonly destroyed: boolean; readonly listed: boolean; readonly owner: string; readonly ownedByLive: boolean } | null;
 };
 
 /** How long the held texture's response waits, in ms: long enough that the tile is destroyed while its draw waits on it. */
@@ -65,23 +67,38 @@ test('a tile destroyed mid-draw leaves no mesh on the canvas, and never takes a 
                 const orphans = primary.children.filter((child) => Reflect.get(child, 'object') === tile && !child.destroyed).length;
                 const listed = primary.tiles.get(id)?.object === tile;
                 const kept = liveMesh === null ? null : !liveMesh.destroyed && primary.tiles.get(id) === liveMesh;
+                const listedOwner = primary.tiles.get(id)?.object;
+                const owner = listedOwner === undefined ? 'none' : listedOwner === live ? 'live' : listedOwner === tile ? 'stale' : 'other';
+                const liveMeshState =
+                    liveMesh === null
+                        ? null
+                        : { destroyed: liveMesh.destroyed, listed: primary.tiles.get(id) === liveMesh, owner, ownedByLive: live?.mesh === liveMesh };
                 return {
                     midLoad,
                     orphans,
                     listed,
                     liveMeshKept: kept,
                     livePictureKept: liveMesh === null ? null : liveMesh.texture === livePicture,
+                    liveMeshState,
                 };
             },
             { live: withLive, src: `modules/zc-e2e-pack/stamps/door-closed.svg?orphan=${nonce}` },
         );
 
-    expect(await drawAndDestroy(false, 'own'), 'a tile alone').toEqual({ midLoad: true, orphans: 0, listed: false, liveMeshKept: null, livePictureKept: null });
+    expect(await drawAndDestroy(false, 'own'), 'a tile alone').toEqual({
+        midLoad: true,
+        orphans: 0,
+        listed: false,
+        liveMeshKept: null,
+        livePictureKept: null,
+        liveMeshState: null,
+    });
     expect(await drawAndDestroy(true, 'shared'), 'a tile whose live namesake drew first').toEqual({
         midLoad: true,
         orphans: 0,
         listed: false,
         liveMeshKept: true,
         livePictureKept: true,
+        liveMeshState: { destroyed: false, listed: true, owner: 'live', ownedByLive: true },
     });
 });
