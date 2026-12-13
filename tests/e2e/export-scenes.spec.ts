@@ -357,5 +357,12 @@ for (const { key, intent: source } of listed) {
             );
         }, darkening);
         writeFileSync(join(out, `${key}.scene.json`), `${JSON.stringify({ grid: sceneGrid.size, scale, levels, scene: sceneData })}\n`);
+        // A tile exported at no size draws nothing, and the picture shows bare ground where it stands: the Voss Valley
+        // chart (40k b31, 2026-12-13), exported by an engine from before chart art took its own map's square, had all
+        // 83 of its towns, woods and peaks at 0×0 and judged clean. Written first, so the scene can still be read. A scene
+        // read as nothing would pass it unseen, so that fails too; a map with no stamps at all may still export.
+        expect(sceneData, `${key}: no scene was read to export`).not.toBeNull();
+        const unsized = (sceneData?.tiles ?? []).filter((t) => !(t.width > 0 && t.height > 0)).map((t) => t.texture.src ?? t._id);
+        expect(unsized, `${key}: tiles exported at 0×0 draw nothing`).toEqual([]);
     });
 }
