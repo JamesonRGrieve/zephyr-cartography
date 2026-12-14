@@ -441,10 +441,6 @@ test('the zone tool, with the Regions tools, places a native Region in Foundryâ€
     await expect(panel).toBeVisible();
     // Named as Foundry's own shape strings name them.
     await panel.getByLabel('Type').selectOption({ label: 'Cone' });
-    await panel.getByLabel('Radius').fill('200');
-    await panel.getByLabel('Radius').press('Enter');
-    await panel.getByLabel('Name', { exact: true }).fill('Fuel wash');
-    await panel.getByLabel('Name', { exact: true }).press('Enter');
     const zones = async (): Promise<{ name: string; shapes: { type: string; x: number; y: number; radius: number | null }[] }[]> =>
         world.evaluate(() =>
             (canvas?.scene?.regions.contents ?? []).map((region) => ({
@@ -458,6 +454,18 @@ test('the zone tool, with the Regions tools, places a native Region in Foundryâ€
                 })),
             })),
         );
+    // The change of shape is saved, and the panel drawn again, before anything is typed: a re-render landing mid-fill
+    // kept the caret after the size carried over from the circle (150) and the field read 150200 (gate, 2026-12-13, under load).
+    await expect.poll(async () => (await zones()).flatMap((zone) => zone.shapes.map((shape) => shape.type))).toEqual(['cone']);
+    const radius = panel.getByLabel('Radius');
+    await expect(async () => {
+        await radius.fill('200');
+        await expect(radius).toHaveValue('200', { timeout: 1000 });
+    }).toPass();
+    await radius.press('Enter');
+    await expect.poll(async () => (await zones()).map((zone) => zone.shapes)).toEqual([[{ type: 'cone', x: 700, y: 500, radius: 200 }]]);
+    await panel.getByLabel('Name', { exact: true }).fill('Fuel wash');
+    await panel.getByLabel('Name', { exact: true }).press('Enter');
     await expect.poll(zones).toEqual([{ name: 'Fuel wash', shapes: [{ type: 'cone', x: 700, y: 500, radius: 200 }] }]);
 
     await useTool(world, 'erase');
