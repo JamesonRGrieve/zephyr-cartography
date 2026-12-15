@@ -151,8 +151,12 @@ interface StoreyContext {
  * scene's global light shines in (Foundry drops global light wherever a
  * region leaves the darkness outside its range), so the day falls only
  * through the room's windows and outer doors, and its lamps light the rest.
+ * It ships switched off (operator, 2026-12-15, "Make it standard", after
+ * players saw a tavern's rooms black in play: its few lamps lit little of
+ * them), so the scene's light reaches every room; the GM switches a room's
+ * darkness on from its region where a room should be dark.
  */
-const KEEP_DAY_OUT = { kind: 'darkness', mode: 'override', modifier: 1 } as const;
+const KEEP_DAY_OUT = { kind: 'darkness', mode: 'override', modifier: 1, disabled: true } as const;
 
 /** Roles whose pieces give light: a room holding one needs no light of its own by night. */
 const LIGHT_SOURCES: readonly StampRole[] = ['light', 'hearth'];

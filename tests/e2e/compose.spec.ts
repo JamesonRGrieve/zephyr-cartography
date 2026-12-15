@@ -836,6 +836,7 @@ test('a map out of doors is lit by the day, and a building on it only through it
         return {
             global: { enabled: scene?.environment.globalLight.enabled, max: scene?.environment.globalLight.darkness.max },
             keptOut: room?.behaviors.contents.find((b) => b.type === 'adjustDarknessLevel')?.system,
+            keptOutDisabled: room?.behaviors.contents.find((b) => b.type === 'adjustDarknessLevel')?.disabled,
             daylight: (scene?.lights.contents ?? [])
                 .filter((l) => l.name === 'Daylight')
                 .map((l) => ({ max: l.config.darkness.max, walls: l.walls, angle: l.config.angle })),
@@ -846,8 +847,9 @@ test('a map out of doors is lit by the day, and a building on it only through it
     });
     // The global light shines while the darkness is a day's, so whatever drives the darkness brings day and night.
     expect(lit.global).toEqual({ enabled: true, max: 0.6 });
-    // The roof keeps it out: the room's darkness is overridden to full, past the global light's range.
+    // The roof's darkness overrides it to full, past the global light's range, but ships switched off for the GM to turn on.
     expect(lit.keptOut).toMatchObject({ mode: 0, modifier: 1 });
+    expect(lit.keptOutDisabled).toBe(true);
     expect(lit.windows).toBeGreaterThan(0);
     // A daylight per window and per outer door, cut by walls and lit only by day.
     expect(lit.daylight.length).toBeGreaterThan(lit.windows);

@@ -367,8 +367,11 @@ Gemini renders beside each prompt in the campaign's `map-prompts/` and
   0.6, the companion game system's own threshold), so whatever drives the
   darkness (that system's clock, binding the scene to a celestial body)
   brings day and night. Under a roof the day never shines but through the
-  openings: every roofed room keeps the global light out (an Adjust Darkness
-  Level region overriding it to full), its outer walls carry windows
+  openings: every roofed room has an Adjust Darkness Level region overriding
+  the global light to full, which **ships disabled** (operator, 2026-12-15,
+  "Make it standard", after a tavern's rooms showed black to players in
+  play), so the scene's light reaches every room and the GM switches a
+  room's darkness on where it should be dark. Its outer walls carry windows
   (Foundry window walls, one square wide, evenly spaced clear of corners and
   doorways; a building's `windows: false` for none; never in a cellar), and
   a daylight light stands just outside each window and outer door, shining

@@ -1746,8 +1746,8 @@ describe('maps drawn to a brief', () => {
             return found?.type === 'room' ? found : undefined;
         };
         const outdoors = roomOf({});
-        // Its roof keeps the global light out.
-        expect(outdoors?.effects).toEqual([{ kind: 'darkness', mode: 'override', modifier: 1, disabled: false }]);
+        // Its roof's darkness is there for the GM to switch on, but ships off, so the scene's light reaches the room.
+        expect(outdoors?.effects).toEqual([{ kind: 'darkness', mode: 'override', modifier: 1, disabled: true }]);
         // Windows along its outer walls, the day through each and through its front door.
         const windows = outdoors?.windows ?? [];
         expect(windows.length).toBeGreaterThan(2);
