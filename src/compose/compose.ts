@@ -493,6 +493,16 @@ interface MapContext {
 }
 
 /**
+ * Whether `building`'s storey has another over it (its rooms, or roof where it stops short): what stands on it is
+ * hidden beneath that storey, so it is drawn on its own level only. The top storey is open to the sky; a cellar (below
+ * 0) is seen from no storey above, so it needs no covering.
+ */
+const coveredIn =
+    (building: BuildingIntent) =>
+    (storey: number): boolean =>
+        storey >= 0 && storey < building.floors.length;
+
+/**
  * A way's flights, one on each storey but the top of its run, each in the
  * lane beside the one below; in a well lying turned, the flights turned a
  * quarter with it, their lanes down it rather than across. Over each, the
@@ -504,11 +514,11 @@ interface MapContext {
 function flights(
     way: { readonly stair: RoleStamp; readonly wayDown: RoleStamp | undefined },
     well: Well,
-    run: { readonly count: number; readonly lowest: number },
+    run: { readonly count: number; readonly lowest: number; readonly covered: (storey: number) => boolean },
     levelOf: LevelOf,
 ): FeatureInput[] {
     const { stair, wayDown } = way;
-    const { count, lowest } = run;
+    const { count, lowest, covered } = run;
     if (winds(stair) && count > 1) {
         return spiral(stair, well, run, levelOf);
     }
@@ -539,6 +549,9 @@ function flights(
                   scale: (wayDown.scale ?? 1) * Math.min(stair.width / wayDown.width, stair.height / wayDown.height),
                   // The flight below is the way between the floors; this only shows it.
                   inert: true,
+                  // Set in its storey's floor: under another storey it is drawn on its own level only, as that storey's
+                  // own pieces are, or a cellar's trapdoor in a taproom shows through the guest rooms over it.
+                  ...(covered(lowest + n + 1) ? { covered: true } : {}),
                   ...above,
               }
             : { type: 'shape', kind: 'rectangle', x, y, width, height, stroke: OPENING.stroke, fill: OPENING.fill, ...above };
@@ -576,7 +589,7 @@ function cellarFlights(
     const laid = flights(
         { stair: down.stair, wayDown: wayDownOver(down.stair, map.stamps) },
         cellarWell,
-        { count: building.cellars.length, lowest: -building.cellars.length },
+        { count: building.cellars.length, lowest: -building.cellars.length, covered: coveredIn(building) },
         map.levelOf,
     );
     return {
@@ -811,7 +824,7 @@ function composeBuilding(
         });
         // A storey with another over it (its rooms, or roof where it stops short) is hidden beneath it: its pieces are drawn
         // on their own level only, or what stands astride its walls (shutters, doors) shows past the edge of the roof above.
-        const covered = storey >= 0 && storey < building.floors.length;
+        const covered = coveredIn(building)(storey);
         features.push(...(covered ? composed.features.map((f) => (f.type === 'stamp' ? { ...f, covered: true } : f)) : composed.features));
         problems.push(...composed.problems);
     }
@@ -825,7 +838,12 @@ function composeBuilding(
     if (up?.stair && stairwell) {
         problems.push(...footProblems(up.stair, called));
         features.push(
-            ...flights({ stair: up.stair, wayDown: wayDownOver(up.stair, stamps) }, stairwell, { count: building.floors.length, lowest: 0 }, levelOf),
+            ...flights(
+                { stair: up.stair, wayDown: wayDownOver(up.stair, stamps) },
+                stairwell,
+                { count: building.floors.length, lowest: 0, covered: coveredIn(building) },
+                levelOf,
+            ),
         );
     }
     const cellar = cellarFlights(down, cellarWell, building, called, { stamps, levelOf });

@@ -573,8 +573,9 @@ tool; an auto `AmbientLightDocument` per room at its centroid.
   (`LevelRoutedRenderer`), beneath its tiles as Foundry sorts the canvas;
   it is seen, never picked or edited. Composed maps give each upper storey
   the storeys below it down to the ground. A stamp a storey above covers
-  (`covered`: every piece a composed storey with another over it holds)
-  stays on its own level only, so a ground floor's shutters and doors,
+  (`covered`: every piece a composed storey with another over it holds,
+  and the way down a flight shows in that storey's floor, such as a cellar's
+  trapdoor) stays on its own level only, so a ground floor's shutters and doors,
   standing astride its walls, never show past the edge of the roof above. Proven in
   `tests/e2e/levels.spec.ts`.
 

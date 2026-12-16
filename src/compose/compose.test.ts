@@ -779,6 +779,36 @@ describe('composeMap', () => {
         expect((composeMap(deep, TEST_ROLES).spec.levels ?? []).map((l) => l.backgroundColor)).toEqual(['#0c0c0e', '#0c0c0e', undefined]);
     });
 
+    it('draws the trapdoor over a cellar ladder on its own floor only where a storey stands over it', () => {
+        // Live 2026-12-16: a tavern's cellar trapdoor, in the taproom floor, showed through the guest rooms above it.
+        const ladder = TEST_ROLES.get('stairs')?.find((s) => s.key === 'test:ladder');
+        if (!ladder) {
+            throw new Error('the test roles have no ladder');
+        }
+        const trapdoor: RoleStamp = { ...ladder, key: 'test:trapdoor', tags: ['trapdoor'], climb: { kind: 'hatch', direction: 'down' } };
+        const roles: RoleIndex = new Map<StampRole, readonly RoleStamp[]>([...TEST_ROLES, ['stairs', [...(TEST_ROLES.get('stairs') ?? []), trapdoor]]]);
+        const house = (floors: number): ReturnType<typeof intentOf> =>
+            intentOf({
+                buildings: [
+                    {
+                        key: 'house',
+                        width: 10,
+                        height: 8,
+                        cellarAccess: 'ladder',
+                        rooms: [{ key: 'hall', purpose: 'hall', entrance: true }],
+                        floors: Array.from({ length: floors }, (_, n) => ({ rooms: [{ key: `room-${String(n)}`, purpose: 'storage' as const }] })),
+                        cellars: [{ rooms: [{ key: 'store', purpose: 'storage' }] }],
+                    },
+                ],
+            });
+        const trapdoors = (floors: number): ReturnType<typeof composeMap>['spec']['features'] =>
+            composeMap(house(floors), roles).spec.features.filter((f) => f.type === 'stamp' && f.stamp === 'test:trapdoor');
+        // Under the room upstairs: the ground floor's alone, never seen from the floor over it.
+        expect(trapdoors(1)).toEqual([expect.objectContaining({ level: 'ground', inert: true, covered: true })]);
+        // Under the open sky: seen from above like the ground round the house.
+        expect(trapdoors(0).map((f) => f.type === 'stamp' && f.covered === true)).toEqual([false]);
+    });
+
     it('sets a ladder drawn only as its hatch in the deck above, the way between the decks, a box where the ladder rises', () => {
         const ladder = TEST_ROLES.get('stairs')?.find((s) => s.key === 'test:ladder');
         if (!ladder) {
