@@ -135,6 +135,15 @@ describe('a run part asked for by name', () => {
         expect(['brass-gate', 'riveted-gate']).toContain(oak?.key);
     });
 
+    it('draws a counter’s end asked for by its tag in the end of its kind, so a leg laid by hand is closed', () => {
+        const segment = { ...desk('segment', ['riveted', 'counter-segment']), role: 'counter' as const, width: 1, height: 0.6 };
+        const brassEnd = { ...segment, key: 'brass-end', tags: ['brass', 'end', 'counter-end'], width: 0.8, height: 1 };
+        const rivetedEnd = { ...segment, key: 'riveted-end', tags: ['riveted', 'end', 'counter-end'], width: 0.8, height: 1 };
+        const pool: RoleIndex = new Map([['counter', [{ ...segment, parts: [brassEnd, rivetedEnd] }]]]);
+        const end = namedArt({ name: 'counter leg end', role: 'counter', tags: ['riveted', 'counter-end'], width: 0.8, height: 1 }, pool);
+        expect(end?.key).toBe('riveted-end');
+    });
+
     it('fits a run of modules with no end pieces whole, every module scaled with it', () => {
         const locker = { ...desk('locker', ['module']), role: 'storage' as const, width: 1, height: 1 };
         const run = runOf(locker, 4, 1);

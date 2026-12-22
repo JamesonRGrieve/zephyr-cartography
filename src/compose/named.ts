@@ -323,8 +323,8 @@ const preferring = (pieces: readonly RoleStamp[], tags: readonly string[]): read
     return tagged.length > 0 ? tagged : pieces;
 };
 
-/** Tags naming a run's part a named piece may ask for: a counter's gate, or its corner. */
-const PART_TAGS: readonly string[] = ['counter-gate', 'counter-corner'];
+/** Tags naming a run's part a named piece may ask for: a counter's gate, its corner, or the end that closes a leg laid by hand. */
+const PART_TAGS: readonly string[] = ['counter-gate', 'counter-corner', 'counter-end'];
 
 /** Tags a pack gives a piece drawn to be set end to end with others. */
 const MODULE_TAGS: readonly string[] = ['module', 'section', 'segment', 'counter-segment'];
