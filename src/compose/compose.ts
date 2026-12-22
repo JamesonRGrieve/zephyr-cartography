@@ -977,6 +977,8 @@ const BOARDS = 'floor.wooden-planks';
  * A band `depth` squares deep of the building's wall material laid round the
  * outside of its footprint, crisp-edged, broken where a doorway goes out: the
  * heavy masonry of a chapel or a bunker, its drawn walls the band's inner face.
+ * On each of the levels `above` the ground floor the masonry closes over the
+ * doorways: looked down on from upstairs, a front door is wall like the rest.
  */
 function wallBand(
     footprint: Rect,
@@ -985,6 +987,7 @@ function wallBand(
     doorways: readonly DoorSlot[],
     level: { level?: string },
     cut: Readonly<Partial<Record<RoomCorner, number>>> = {},
+    above: readonly { level?: string }[] = [],
 ): FeatureInput[] {
     const { x, y, w, h } = footprint;
     const [tl, tr, br, bl] = [cut['top-left'] ?? 0, cut['top-right'] ?? 0, cut['bottom-right'] ?? 0, cut['bottom-left'] ?? 0];
@@ -1054,7 +1057,13 @@ function wallBand(
                 }
             }
             // The masonry, and each doorway's passage through it paved as the building's floor: a threshold, not a hole.
-            return [...stretches.map((r) => crispRegion(r, textures.wall, level)), ...gaps.map(([a, b]) => crispRegion(box(a, b), textures.floor, level))];
+            return [
+                ...stretches.map((r) => crispRegion(r, textures.wall, level)),
+                ...gaps.flatMap(([a, b]) => [
+                    crispRegion(box(a, b), textures.floor, level),
+                    ...above.map((storey) => crispRegion(box(a, b), textures.wall, storey)),
+                ]),
+            ];
         }),
     ];
 }
@@ -1349,6 +1358,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
                   (ground?.doors ?? []).filter((d) => d.to === null).map((d) => d.slot),
                   levelOf(0),
                   cutCorners(footprint, ground),
+                  building.floors.map((_, n) => levelOf(n + 1)),
               ),
     );
     // Passages hewn through the rock, walled along their ragged edges.

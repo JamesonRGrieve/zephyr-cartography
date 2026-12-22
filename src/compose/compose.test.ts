@@ -1303,6 +1303,37 @@ describe('maps drawn to a brief', () => {
         expect(door?.type === 'region' && door.points.map((p) => p.x)).toEqual([7, 9, 9, 7]);
     });
 
+    it('closes the masonry over the front door on every storey above it', () => {
+        // Thorne's tower and the Bastion (b56, b57): each upper floor showed the ground floor's threshold as a hole in the wall.
+        const { spec } = composeMap(
+            intentOf({
+                ground: null,
+                buildings: [
+                    {
+                        at: { x: 4, y: 4 },
+                        width: 10,
+                        height: 8,
+                        wallBand: 1,
+                        frontDoorAt: 3,
+                        frontDoorWidth: 2,
+                        floor: 'floor.concrete',
+                        wall: 'wall.stone',
+                        rooms: [hall],
+                        floors: [{ rooms: [{ key: 'loft', purpose: 'hall' }] }, { rooms: [{ key: 'attic', purpose: 'hall' }] }],
+                    },
+                ],
+            }),
+            TEST_ROLES,
+        );
+        const over = (texture: string): { level: string | undefined; points: readonly { x: number; y: number }[] }[] =>
+            spec.features.flatMap((f) => (f.type === 'region' && f.sharp === true && f.texture === texture ? [{ level: f.level, points: f.points }] : []));
+        const [threshold, ...others] = over('floor.concrete');
+        expect(others).toHaveLength(0);
+        const covers = over('wall.stone').filter((f) => f.level !== threshold?.level);
+        expect(new Set(covers.map((f) => f.level)).size).toBe(2);
+        expect(covers.map((f) => f.points)).toEqual([threshold?.points, threshold?.points]);
+    });
+
     it('runs the masonry round a corner its room cuts, a diagonal band across the cut, never the square corner', () => {
         // A barge's raked bow (The Lazy Otter r2): the band laid round the square footprint hid the cut deck's corners.
         const { spec } = composeMap(
