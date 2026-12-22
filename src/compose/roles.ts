@@ -513,7 +513,7 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
     const orthographic = new Set<string>();
     // The end pieces of runs, set apart to cap the sections of their kind.
     const ends: RoleStamp[] = [];
-    // A run's gates and corners, kept out of every list, carried by the run pieces of their kind.
+    // A run's gates, corners and a counter's ends, kept out of every list, carried by the run pieces of their kind.
     const apart: RoleStamp[] = [];
     for (const stamp of stamps) {
         const chosen = plannedVariant(stamp);
@@ -546,7 +546,9 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
         if (part !== undefined) {
             if (part === 'end') {
                 ends.push(entry);
-            } else if (inSetting) {
+            }
+            // A counter's end is also asked for by its tag, to close a leg laid by hand; a table's only ever caps its run.
+            if (inSetting && (part !== 'end' || stamp.tags.includes('counter-end'))) {
                 apart.push(entry);
             }
             continue;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { type CatalogStamp, loadPacks } from '../stamps/catalog';
+import { namedArt } from './named';
 import { drawnAs, groundFree, partsOf, roleIndex, soundFirst, withoutFactions } from './roles';
 
 function stamps(defs: readonly object[], referenceGridSize = 100): readonly CatalogStamp[] {
@@ -202,8 +203,10 @@ describe('roleIndex run parts', () => {
         // The counter's gate is a piece of the counter, never a door; it, the corner and the end stand only in a run.
         expect(index.get('counter')?.map((c) => c.key)).toEqual(['pack:brass-segment']);
         expect(index.get('counter')?.[0]?.run?.cap?.key).toBe('pack:brass-end');
-        // Its gate and corner ride on it, for a named piece asking for them.
-        expect(partsOf(index, 'counter').map((p) => p.key)).toEqual(['pack:brass-corner', 'pack:brass-gate']);
+        // Its end, corner and gate ride on it, for a named piece asking for them.
+        expect(partsOf(index, 'counter').map((p) => p.key)).toEqual(['pack:brass-end', 'pack:brass-corner', 'pack:brass-gate']);
+        const legEnd = namedArt({ name: 'counter leg end', role: 'counter', tags: ['brass', 'counter-end'], width: 1, height: 1 }, index);
+        expect(legEnd?.key).toBe('pack:brass-end');
         expect(partsOf(index, 'table')).toEqual([]);
         expect(index.get('door')).toBeUndefined();
     });
