@@ -575,7 +575,8 @@ function stairChoices(stamps: RoleIndex, building: BuildingIntent): { ways: Role
 /**
  * The flights down into a building's cellars, standing in `cellarWell`, with
  * their problems; where its cellar is secret, what shows the way down on the
- * ground floor is hidden from players.
+ * ground floor is hidden from players, and where it is sealed the top flight,
+ * the one up to the ground floor, is left out.
  */
 function cellarFlights(
     down: Flight | null,
@@ -590,7 +591,7 @@ function cellarFlights(
     const laid = flights(
         { stair: down.stair, wayDown: wayDownOver(down.stair, map.stamps) },
         cellarWell,
-        { count: building.cellars.length, lowest: -building.cellars.length, covered: coveredIn(building) },
+        { count: building.cellars.length - (building.cellarSealed ? 1 : 0), lowest: -building.cellars.length, covered: coveredIn(building) },
         map.levelOf,
     );
     return {

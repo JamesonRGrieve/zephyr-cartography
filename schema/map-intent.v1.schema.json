@@ -3384,6 +3384,11 @@
                         "description": "The way down into its cellars is secret: what shows it on the ground floor (the hatch, the opening, the stair) is hidden from players until the GM shows it.",
                         "type": "boolean"
                     },
+                    "cellarSealed": {
+                        "default": false,
+                        "description": "No way between the ground floor and its cellars: neither the flight up from the top cellar nor its opening is drawn, while the flights between the cellars stand (a dig reached only from below or by another map).",
+                        "type": "boolean"
+                    },
                     "accessRoom": {
                         "default": null,
                         "description": "The ground-floor room the stair or ladder between storeys stands in (the living area’s floor-hatch down to engineering); null: a hall where there is one, else wherever every storey holds it.",

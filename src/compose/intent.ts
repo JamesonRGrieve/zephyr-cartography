@@ -647,6 +647,12 @@ const building = z
             .describe(
                 'The way down into its cellars is secret: what shows it on the ground floor (the hatch, the opening, the stair) is hidden from players until the GM shows it.',
             ),
+        cellarSealed: z
+            .boolean()
+            .default(false)
+            .describe(
+                'No way between the ground floor and its cellars: neither the flight up from the top cellar nor its opening is drawn, while the flights between the cellars stand (a dig reached only from below or by another map).',
+            ),
         accessRoom: text
             .nullable()
             .default(null)

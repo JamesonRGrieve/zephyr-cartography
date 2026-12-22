@@ -140,6 +140,37 @@ describe('composeMap', () => {
         expect(hiddenOn(secret).every((level) => level === ground)).toBe(true);
     });
 
+    it('leaves out the flight between the ground floor and a sealed cellar, and keeps those between the cellars', () => {
+        const stairLevels = (cellarSealed: boolean, cellars: readonly string[]): Set<string | undefined> => {
+            const { spec } = composeMap(
+                intentOf({
+                    buildings: [
+                        {
+                            key: 'tomb',
+                            width: 12,
+                            height: 10,
+                            rooms: [{ key: 'hall', purpose: 'hall', entrance: true }],
+                            cellars: cellars.map((key) => ({ name: key, rooms: [{ key, purpose: 'storage' as const }] })),
+                            cellarAccess: 'stairs',
+                            cellarSealed,
+                        },
+                    ],
+                }),
+                TEST_ROLES,
+            );
+            const named = new Map((spec.levels ?? []).map((l) => [l.key, l.name]));
+            const stairs = new Set((TEST_ROLES.get('stairs') ?? []).flatMap((s) => (s.climb?.direction === 'up' ? [s.key] : [])));
+            return new Set(spec.features.flatMap((f) => (f.type === 'stamp' && stairs.has(f.stamp) ? [named.get(f.level ?? '')] : [])));
+        };
+        // One spiral winds through every storey it joins, its last steps shown on the top one: the ground floor, or the dig.
+        const three = ['dig', 'vault', 'deep'];
+        expect(stairLevels(false, three)).toEqual(new Set(['Ground floor', ...three]));
+        expect(stairLevels(true, three)).toEqual(new Set(three));
+        // A single cellar has no other flight to keep.
+        expect(stairLevels(false, ['dig'])).toContain('dig');
+        expect(stairLevels(true, ['dig'])).toEqual(new Set());
+    });
+
     it('arms a named piece as a trap with its card, a trap without one, and never a card on a piece that is no trap', () => {
         const piece = { role: 'storage', width: 0.8, height: 0.8 };
         const { spec } = composeMap(
