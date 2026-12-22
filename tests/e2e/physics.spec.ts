@@ -45,11 +45,11 @@ test('a burning stamp warns in a hazard region, a low wall gives flagged cover, 
     expect(placed.hidden).toEqual([expect.stringContaining('crate.svg')]);
 
     // A token walking across the plate, bound well past it: it stops there, the game pauses, the GMs get the card,
-    // whispered, and the trap is spent.
+    // whispered, and the trap is spent. Its centre, which Foundry follows, runs through the plate's middle (y 700).
     await world.evaluate(async () => {
         game.togglePause?.(false, { broadcast: true });
-        const [token] = (await canvas?.scene?.createEmbeddedDocuments('Token', [{ name: 'Walker', x: 100, y: 700 }])) ?? [];
-        await token?.update({ x: 1100, y: 700 });
+        const [token] = (await canvas?.scene?.createEmbeddedDocuments('Token', [{ name: 'Walker', x: 100, y: 650 }])) ?? [];
+        await token?.update({ x: 1100, y: 650 });
     });
     const card = async (): Promise<{ text: string; whispered: boolean } | null> =>
         world.evaluate(() => {
