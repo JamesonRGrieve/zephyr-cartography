@@ -37,6 +37,7 @@ import { type ComposeProblem, distinctProblems } from './problems';
 import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, withoutFactions } from './roles';
 import { flawsOf, layOutStoreys, type Storeys, type Well, type Wells } from './storeys';
 import { tokenFeatures } from './tokens';
+import { triggerFeatures } from './triggers';
 import { type WindowSlot, windowSlots } from './windows';
 import { woodEdges } from './wood-edges';
 
@@ -1405,6 +1406,8 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         ...woodEdges(exterior.crowns, intent.width, intent.height, levelOf(0)),
         // Its names and orbits over it all.
         ...chartMarks(intent, levelOf(0), levelOf),
+        // The lines that set something off when crossed.
+        ...triggerFeatures(intent, levelOf),
         // And who stands on it.
         ...tokenFeatures(intent, levelOf),
     ]);

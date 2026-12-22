@@ -69,6 +69,10 @@ export interface EffectsLabels {
     readonly once: string;
     readonly events: string;
     readonly eventName: (event: RegionEvent) => string;
+    /** A trigger's name, what the GM reads aloud, and what happens. */
+    readonly triggerName: string;
+    readonly readAloud: string;
+    readonly happens: string;
     readonly macro: string;
     readonly everyone: string;
     readonly script: string;
@@ -294,6 +298,22 @@ function effectFields(index: number, effects: readonly AreaEffect[], labels: Eff
                     change({ ...effect, once });
                 }),
             ];
+        case 'trigger':
+            return [
+                labelledInput(labels.triggerName, 'text', effect.name, `${key}-name`, (called) => {
+                    change({ ...effect, name: called });
+                    return true;
+                }),
+                labelledTextArea(labels.readAloud, effect.readAloud, `${key}-read-aloud`, SCRIPT_ROWS, (readAloud) => {
+                    change({ ...effect, readAloud });
+                }),
+                labelledTextArea(labels.happens, effect.happens, `${key}-happens`, SCRIPT_ROWS, (happens) => {
+                    change({ ...effect, happens });
+                }),
+                onceCheck(effect.once, labels, key, (once) => {
+                    change({ ...effect, once });
+                }),
+            ];
         case 'macro':
             return [
                 labelledInput(labels.macro, 'text', effect.uuid ?? '', `${key}-uuid`, (typed) => {
@@ -336,7 +356,7 @@ function effectFields(index: number, effects: readonly AreaEffect[], labels: Eff
     return [];
 }
 
-/** Lines of a script's text area. */
+/** Lines of a script's text area, and of a trigger's texts. */
 const SCRIPT_ROWS = 4;
 
 /** Lines of the Active Effect UUIDs' text area. */

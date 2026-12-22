@@ -982,6 +982,20 @@ const mapLink = z
     .strict()
     .describe('A way to another map: a scene change for a token that walks into it, and the other map’s way leads back.');
 
+const trigger = z
+    .object({
+        name: text.describe('What it is called on the card and its region: "The Arrival".'),
+        from: point.describe('One end of the line.'),
+        to: point.describe('The other end: across the passage from the first, wall to wall, so no one walks round it.'),
+        storey: z.number().int().default(0).describe('The storey it lies on: 0 the ground, 1 the floor above it, -1 the top cellar.'),
+        readAloud: z.string().default('').describe('What the GM reads to the players, word for word; "" for nothing.'),
+        happens: z.string().default('').describe('What happens, for the GM: who acts, the test to call for, its damage.'),
+    })
+    .strict()
+    .describe(
+        'A line across a passage, like a tripwire, with nothing drawn there: the first token to cross it stops, the game pauses, and the GMs get a card. For an event of the story or an encounter; a trap that is really there is a fixture with `trap`.',
+    );
+
 export const mapIntentSchema = z
     .object({
         $schema: z.string().optional(),
@@ -1026,6 +1040,7 @@ export const mapIntentSchema = z
         platforms: z.array(platform).default([]),
         labels: z.array(mapLabel).default([]).describe('Names written on the map, over its art.'),
         tokens: z.array(mapToken).default([]).describe('Tokens placed on the map: the people and creatures it is populated with.'),
+        triggers: z.array(trigger).default([]).describe('Lines that set something off when a token crosses them.'),
         orbits: z.array(orbit).default([]).describe('Rings drawn round a star through the worlds that circle it.'),
         sceneFlags: sceneFlagsSpec.optional(),
         splats: z
@@ -1089,6 +1104,20 @@ export const mapIntentSchema = z
         intent.fixtures.forEach((f, i) => {
             if (f.storey < -deepest || f.storey > tallest) {
                 ctx.addIssue({ code: 'custom', path: ['fixtures', i, 'storey'], message: `no level at storey ${String(f.storey)}` });
+            }
+        });
+        intent.triggers.forEach((t, i) => {
+            const offMap = (p: { readonly x: number; readonly y: number }): boolean => p.x < 0 || p.y < 0 || p.x > intent.width || p.y > intent.height;
+            for (const end of ['from', 'to'] as const) {
+                if (offMap(t[end])) {
+                    ctx.addIssue({ code: 'custom', path: ['triggers', i, end], message: 'a point off the map' });
+                }
+            }
+            if (t.from.x === t.to.x && t.from.y === t.to.y) {
+                ctx.addIssue({ code: 'custom', path: ['triggers', i, 'to'], message: 'a line needs two different ends' });
+            }
+            if (t.storey < -deepest || t.storey > tallest) {
+                ctx.addIssue({ code: 'custom', path: ['triggers', i, 'storey'], message: `no level at storey ${String(t.storey)}` });
             }
         });
     });

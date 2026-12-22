@@ -521,8 +521,8 @@ export function behaviourData(behaviour: RegionBehaviour | null, hazardText: (ki
         return [{ type: 'changeLevel', system: { movementActions: behaviour.movement } }];
     }
     if (behaviour.kind === 'trap') {
-        // A card to the GMs the first time it is set off, then spent; the GM pauses by hand if the moment needs it.
-        return [{ type: TRAP_ALERT_TYPE, system: { trap: behaviour.name, note: behaviour.note ?? '', once: true } }];
+        // The token stopped, the game paused and a card to the GMs the first time it is set off, then spent (`trap-alert.ts`).
+        return [{ type: TRAP_ALERT_TYPE, system: { kind: 'trap', trap: behaviour.name, readAloud: '', note: behaviour.note ?? '', once: true } }];
     }
     if (behaviour.kind === 'surface') {
         return [
@@ -613,6 +613,11 @@ function effectBehaviour(effect: Exclude<AreaEffect, { readonly kind: 'toggle' }
             };
         case 'pause':
             return { type: 'pauseGame', system: { once: effect.once } };
+        case 'trigger':
+            return {
+                type: TRAP_ALERT_TYPE,
+                system: { kind: 'trigger', trap: effect.name, readAloud: effect.readAloud, note: effect.happens, once: effect.once },
+            };
         case 'macro':
             return { type: 'executeMacro', system: { events: [...effect.events], uuid: effect.uuid, everyone: effect.everyone } };
         case 'script':

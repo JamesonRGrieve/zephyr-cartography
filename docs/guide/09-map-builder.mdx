@@ -55,6 +55,10 @@ A spec or a map intent can mark the scene it builds for other modules and system
 - Each key is merged onto the scene's flags. Every other scope, and every other key in the same scope, stays as it was.
 - The module never reads these flags. The scope must be an active package's (a system, a module, `world` or `core`), and never this module's own scope (`zephyr-cartography`), which holds the map's features.
 
+## Triggers
+
+A map intent's `triggers` lay lines that set something off when a token crosses them. Each has a `name`, two ends (`from` and `to`), the `storey` it lies on, what to `readAloud` and what `happens`. See *Triggers* in [Regions, Pins, Labels and Zones](?path=/docs/guide-regions-pins-labels-and-zones--docs).
+
 ## Pre-placed tokens
 
 A map can be populated: a spec's `token` features, or a map intent's `tokens`, place the people and creatures that belong there. Each names its actor by UUID, a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), and may set its name, size in grid squares, disposition (friendly, neutral, hostile or secret) and whether it starts hidden; anything left out comes from the actor's prototype token. In a map intent each token also names its `storey`.

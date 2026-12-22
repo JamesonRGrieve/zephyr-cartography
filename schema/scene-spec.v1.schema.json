@@ -556,7 +556,7 @@
                                 "description": "Region behaviours on the area's Scene Region.",
                                 "type": "array",
                                 "items": {
-                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior.",
+                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior; or the module's own Trigger: the first token to move in stops, the game pauses, and the GMs get a card.",
                                     "oneOf": [
                                         {
                                             "type": "object",
@@ -675,6 +675,42 @@
                                                 },
                                                 "once": {
                                                     "default": false,
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "disabled": {
+                                                    "default": false,
+                                                    "description": "Start disabled, for a toggle to enable.",
+                                                    "type": "boolean"
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "const": "trigger"
+                                                },
+                                                "name": {
+                                                    "default": "",
+                                                    "description": "What the card calls it.",
+                                                    "type": "string"
+                                                },
+                                                "readAloud": {
+                                                    "default": "",
+                                                    "description": "What the GM reads to the players.",
+                                                    "type": "string"
+                                                },
+                                                "happens": {
+                                                    "default": "",
+                                                    "description": "What happens, for the GM.",
+                                                    "type": "string"
+                                                },
+                                                "once": {
+                                                    "default": true,
                                                     "type": "boolean"
                                                 }
                                             },
@@ -1101,7 +1137,7 @@
                                 "description": "Region behaviours on the area's Scene Region.",
                                 "type": "array",
                                 "items": {
-                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior.",
+                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior; or the module's own Trigger: the first token to move in stops, the game pauses, and the GMs get a card.",
                                     "oneOf": [
                                         {
                                             "type": "object",
@@ -1220,6 +1256,42 @@
                                                 },
                                                 "once": {
                                                     "default": false,
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "disabled": {
+                                                    "default": false,
+                                                    "description": "Start disabled, for a toggle to enable.",
+                                                    "type": "boolean"
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "const": "trigger"
+                                                },
+                                                "name": {
+                                                    "default": "",
+                                                    "description": "What the card calls it.",
+                                                    "type": "string"
+                                                },
+                                                "readAloud": {
+                                                    "default": "",
+                                                    "description": "What the GM reads to the players.",
+                                                    "type": "string"
+                                                },
+                                                "happens": {
+                                                    "default": "",
+                                                    "description": "What happens, for the GM.",
+                                                    "type": "string"
+                                                },
+                                                "once": {
+                                                    "default": true,
                                                     "type": "boolean"
                                                 }
                                             },
@@ -1804,7 +1876,7 @@
                                 "description": "Region behaviours on the area's Scene Region.",
                                 "type": "array",
                                 "items": {
-                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior.",
+                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior; or the module's own Trigger: the first token to move in stops, the game pauses, and the GMs get a card.",
                                     "oneOf": [
                                         {
                                             "type": "object",
@@ -1923,6 +1995,42 @@
                                                 },
                                                 "once": {
                                                     "default": false,
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "disabled": {
+                                                    "default": false,
+                                                    "description": "Start disabled, for a toggle to enable.",
+                                                    "type": "boolean"
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "const": "trigger"
+                                                },
+                                                "name": {
+                                                    "default": "",
+                                                    "description": "What the card calls it.",
+                                                    "type": "string"
+                                                },
+                                                "readAloud": {
+                                                    "default": "",
+                                                    "description": "What the GM reads to the players.",
+                                                    "type": "string"
+                                                },
+                                                "happens": {
+                                                    "default": "",
+                                                    "description": "What happens, for the GM.",
+                                                    "type": "string"
+                                                },
+                                                "once": {
+                                                    "default": true,
                                                     "type": "boolean"
                                                 }
                                             },
@@ -3045,7 +3153,7 @@
                                 "description": "Region behaviours on the area's Scene Region.",
                                 "type": "array",
                                 "items": {
-                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior.",
+                                    "description": "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior; or the module's own Trigger: the first token to move in stops, the game pauses, and the GMs get a card.",
                                     "oneOf": [
                                         {
                                             "type": "object",
@@ -3164,6 +3272,42 @@
                                                 },
                                                 "once": {
                                                     "default": false,
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "disabled": {
+                                                    "default": false,
+                                                    "description": "Start disabled, for a toggle to enable.",
+                                                    "type": "boolean"
+                                                },
+                                                "kind": {
+                                                    "type": "string",
+                                                    "const": "trigger"
+                                                },
+                                                "name": {
+                                                    "default": "",
+                                                    "description": "What the card calls it.",
+                                                    "type": "string"
+                                                },
+                                                "readAloud": {
+                                                    "default": "",
+                                                    "description": "What the GM reads to the players.",
+                                                    "type": "string"
+                                                },
+                                                "happens": {
+                                                    "default": "",
+                                                    "description": "What happens, for the GM.",
+                                                    "type": "string"
+                                                },
+                                                "once": {
+                                                    "default": true,
                                                     "type": "boolean"
                                                 }
                                             },

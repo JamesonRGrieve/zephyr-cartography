@@ -16,6 +16,7 @@ const KIND_NAMES: Readonly<Record<AreaEffectKind, string>> = {
     suppressWeather: 'Suppress Weather',
     text: 'Display Scrolling Text',
     pause: 'Pause Game',
+    trigger: 'Trigger',
     macro: 'Execute Macro',
     script: 'Execute Script',
     activeEffect: 'Apply Active Effect',
@@ -61,6 +62,9 @@ const LABELS: EffectsLabels = {
     once: 'Once',
     events: 'Events',
     eventName: (regionEvent) => EVENT_NAMES[regionEvent],
+    triggerName: 'Name',
+    readAloud: 'Read aloud',
+    happens: 'What happens',
     macro: 'Macro',
     everyone: 'Everyone',
     script: 'Script',
@@ -189,6 +193,20 @@ export const TrappedCorridor: Story = {
                 { kind: 'macro', uuid: 'Macro.dartTrap', everyone: false, events: ['tokenEnter'] },
                 { kind: 'script', source: 'ui.notifications.info("A draught.");', events: ['tokenExit'] },
                 { kind: 'activeEffect', effects: ['Compendium.world.effects.ActiveEffect.poisoned'] },
+            ],
+            display: DEFAULT_AREA_DISPLAY,
+            spawn: NO_SPAWN,
+        },
+    },
+};
+
+/** A tripwire's effect: what the GM reads aloud, apart from what happens. */
+export const StoryTrigger: Story = {
+    args: {
+        settings: {
+            movementCost: 1,
+            effects: [
+                { kind: 'trigger', name: 'The Arrival', readAloud: 'Something skitters in the dark.', happens: 'Two guards arrive in 1d5 rounds.', once: true },
             ],
             display: DEFAULT_AREA_DISPLAY,
             spawn: NO_SPAWN,

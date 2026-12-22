@@ -94,6 +94,18 @@ describe('area effects panel', () => {
         expect(input(root, 'Effects (one UUID per line)').value).toBe('a\nb');
     });
 
+    it('edits a trigger’s name, what to read aloud and what happens, and whether it is spent', () => {
+        const root = mount(stories.StoryTrigger);
+        expect(legends(root)).toEqual(['1. Trigger']);
+        expect([input(root, 'Name').value, input(root, 'Read aloud').value]).toEqual(['The Arrival', 'Something skitters in the dark.']);
+        change(input(root, 'Name'), 'The Descent');
+        change(input(root, 'Read aloud'), 'Silence.');
+        change(input(root, 'What happens'), 'Nothing yet.');
+        root.querySelector<HTMLInputElement>('input[data-zc-focus="effect-0-once"]')?.click();
+        expect(['Name', 'Read aloud', 'What happens'].map((field) => input(root, field).value)).toEqual(['The Descent', 'Silence.', 'Nothing yet.']);
+        expect(root.querySelector<HTMLInputElement>('input[data-zc-focus="effect-0-once"]')?.checked).toBe(false);
+    });
+
     it('sets who sees the region, how it is highlighted, its measurements, and the walls that shape it, with a priority only while shaped', () => {
         const root = mount(stories.OrdinaryGround);
         expect(select(root, 'zc-area-visibility').value).toBe('layer');

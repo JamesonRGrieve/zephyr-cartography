@@ -5,7 +5,8 @@
  * mirrors one behaviour type's fields in the 14.359 source
  * (`client/data/region-behaviors/`): Adjust Darkness Level, Suppress Weather,
  * Display Scrolling Text, Pause Game, Execute Macro, Execute Script and Apply
- * Active Effect. Pure and unit-tested; the boundary translates them.
+ * Active Effect; and the module's own Trigger (`foundry/trap-alert.ts`). Pure
+ * and unit-tested; the boundary translates them.
  */
 import { parseCssHex } from './colour';
 import { isRecord, stringArray } from './guards';
@@ -95,6 +96,8 @@ type AreaEffectBody =
           readonly events: readonly TextEvent[];
       }
     | { readonly kind: 'pause'; readonly once: boolean }
+    /** The first token to move in stops, the game pauses, and the GMs get a card: its name, what to read aloud, and what happens. */
+    | { readonly kind: 'trigger'; readonly name: string; readonly readAloud: string; readonly happens: string; readonly once: boolean }
     /** `uuid` is a Macro's, or null until one is chosen. */
     | { readonly kind: 'macro'; readonly uuid: string | null; readonly everyone: boolean; readonly events: readonly RegionEvent[] }
     | { readonly kind: 'script'; readonly source: string; readonly events: readonly RegionEvent[] }
@@ -114,6 +117,7 @@ export const AREA_EFFECT_KINDS = [
     'suppressWeather',
     'text',
     'pause',
+    'trigger',
     'macro',
     'script',
     'activeEffect',
@@ -129,6 +133,8 @@ export function newAreaEffect(kind: AreaEffectKind): AreaEffect {
             return { kind, text: '', colour: '#ffffff', visibility: 'anyone', once: false, events: [] };
         case 'pause':
             return { kind, once: false };
+        case 'trigger':
+            return { kind, name: '', readAloud: '', happens: '', once: true };
         case 'macro':
             return { kind, uuid: null, everyone: false, events: [] };
         case 'script':
@@ -381,6 +387,11 @@ function parseEffectBody(v: Record<string, unknown>): AreaEffect | null {
         }
         case 'pause':
             return { ...fresh, once: v['once'] === true };
+        case 'trigger': {
+            // eslint-disable-next-line no-restricted-syntax -- boundary: one field of a persisted effect from scene-flag JSON
+            const words = (field: unknown): string => (typeof field === 'string' ? field : '');
+            return { ...fresh, name: words(v['name']), readAloud: words(v['readAloud']), happens: words(v['happens']), once: v['once'] !== false };
+        }
         case 'macro':
             return {
                 ...fresh,

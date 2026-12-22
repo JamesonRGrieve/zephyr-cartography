@@ -492,10 +492,10 @@ function stampHazardRegion(stamp: StampFeature, levels: readonly Level[]): Regio
 
 /**
  * An armed trap (a pressure plate, a spike pit): a region over its footprint
- * that whispers the GMs a card the first time a token moves in, naming it, who
- * set it off, where, and what it does, for the GM to spring it (operator
- * 2026-12-01: a GM-only card, never the game paused); its tile is hidden from
- * players until then (see `behaviourOf`).
+ * that stops the first token to move in, pauses the game and whispers the GMs a
+ * card naming the trap, who set it off, where, and what it does, for the GM to
+ * spring it (operator 2026-12-21); its tile is hidden from players until then
+ * (see `behaviourOf`).
  */
 function stampTrapRegion(stamp: StampFeature, levels: readonly Level[]): RegionDoc | null {
     if (stamp.behaviour.trap !== true) {

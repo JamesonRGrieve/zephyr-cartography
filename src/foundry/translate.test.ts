@@ -596,6 +596,7 @@ describe('regionCreateData', () => {
                 { kind: 'macro', uuid: 'Macro.m', everyone: true, events: ['tokenEnter'] },
                 { kind: 'script', source: 'return;', events: ['tokenExit'] },
                 { kind: 'activeEffect', effects: ['Item.i.ActiveEffect.e'] },
+                { kind: 'trigger', name: 'The Arrival', readAloud: 'A click.', happens: 'Scarabs.', once: true },
             ],
         };
         const id = (i: number): string => `roomRegion00Bh0${i}`;
@@ -608,6 +609,11 @@ describe('regionCreateData', () => {
             { _id: id(4), type: 'executeMacro', system: { events: ['tokenEnter'], uuid: 'Macro.m', everyone: true } },
             { _id: id(5), type: 'executeScript', system: { events: ['tokenExit'], source: 'return;' } },
             { _id: id(6), type: 'applyActiveEffect', system: { effects: ['Item.i.ActiveEffect.e'] } },
+            {
+                _id: id(7),
+                type: 'zephyr-cartography.trapAlert',
+                system: { kind: 'trigger', trap: 'The Arrival', readAloud: 'A click.', note: 'Scarabs.', once: true },
+            },
         ]);
     });
 

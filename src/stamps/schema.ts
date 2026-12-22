@@ -637,7 +637,7 @@ const stampSchema = z
             .boolean()
             .optional()
             .describe(
-                'An armed trap: placed hidden from players, over a region that whispers the GMs a card the first time a token moves in, for the GM to spring it. Tagged `trap`, a stamp is one unless it says otherwise.',
+                'An armed trap: placed hidden from players, over a region that stops the first token to move in, pauses the game and whispers the GMs a card, for the GM to spring it. Tagged `trap`, a stamp is one unless it says otherwise.',
             ),
         shadow: z
             .number()

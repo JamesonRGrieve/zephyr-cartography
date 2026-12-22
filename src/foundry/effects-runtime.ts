@@ -8,6 +8,7 @@
  */
 import type { CartographyController } from '../canvas/controller';
 import { I18N } from '../i18n';
+import { TRAP_ALERT_TYPE } from '../module-id';
 import type { AreaEffectKind } from '../tools/area-effects';
 import { editListOver, editOver } from '../tools/edit-over';
 import { parseCostInput } from '../tools/terrain-cost';
@@ -24,6 +25,7 @@ const BEHAVIOUR_TYPES: Readonly<Record<AreaEffectKind, string>> = {
     suppressWeather: 'suppressWeather',
     text: 'displayScrollingText',
     pause: 'pauseGame',
+    trigger: TRAP_ALERT_TYPE,
     macro: 'executeMacro',
     script: 'executeScript',
     activeEffect: 'applyActiveEffect',
@@ -55,6 +57,9 @@ function labels(): EffectsLabels {
             observer: behaviour('displayScrollingText.VISIBILITY_MODES.OBSERVER.label'),
             anyone: behaviour('displayScrollingText.VISIBILITY_MODES.ANYONE.label'),
         },
+        triggerName: localize(I18N.trap.name),
+        readAloud: localize(I18N.trap.readAloud),
+        happens: localize(I18N.trap.happens),
         once: behaviour('base.FIELDS.once.label'),
         events: behaviour('base.FIELDS.events.label'),
         eventName: (regionEvent) => localize(`REGION.EVENTS.${regionEvent}.label`),

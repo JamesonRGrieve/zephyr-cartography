@@ -212,6 +212,15 @@ interface ScrollingTextSystem {
     readonly once: boolean;
 }
 
+/** The module's own alert's system: whether it is a trap or a trigger, its name, what to read aloud, what happens, and once only. */
+interface TrapAlertSystem {
+    readonly kind: 'trap' | 'trigger';
+    readonly trap: string;
+    readonly readAloud: string;
+    readonly note: string;
+    readonly once: boolean;
+}
+
 /**
  * The behaviour an area effect becomes, with its id chosen up front (so a
  * toggle can name it) and whether it starts disabled.
@@ -229,6 +238,8 @@ export type AreaEffectBehaviourBody =
           readonly system: ScrollingTextSystem;
       }
     | { readonly type: 'pauseGame'; readonly system: { readonly once: boolean } }
+    /** A trigger's: the module's own behaviour (`foundry/trap-alert.ts`). */
+    | { readonly type: typeof TRAP_ALERT_TYPE; readonly system: TrapAlertSystem }
     | { readonly type: 'executeMacro'; readonly system: { readonly events: readonly string[]; readonly uuid: string | null; readonly everyone: boolean } }
     | { readonly type: 'executeScript'; readonly system: { readonly events: readonly string[]; readonly source: string } }
     | { readonly type: 'applyActiveEffect'; readonly system: { readonly effects: readonly string[] } }
@@ -255,8 +266,8 @@ export interface RegionCreateData extends OnLevels {
         | { readonly type: 'modifyMovementCost'; readonly system: { readonly difficulties: Readonly<Record<string, number>> } }
         /** A hazard's warning, scrolled over a token coming in; Foundry chooses its id, as nothing names it. */
         | { readonly type: 'displayScrollingText'; readonly system: ScrollingTextSystem }
-        /** The module's own behaviour: a GM-whispered card when a token sets the trap off (`foundry/trap-alert.ts`). */
-        | { readonly type: typeof TRAP_ALERT_TYPE; readonly system: { readonly trap: string; readonly note: string; readonly once: boolean } }
+        /** An armed trap's: the token stopped, the game paused, a card to the GMs (`foundry/trap-alert.ts`). */
+        | { readonly type: typeof TRAP_ALERT_TYPE; readonly system: TrapAlertSystem }
         | AreaEffectBehaviour
     )[];
     readonly locked: boolean;

@@ -5196,6 +5196,79 @@
                 "additionalProperties": false
             }
         },
+        "triggers": {
+            "default": [],
+            "description": "Lines that set something off when a token crosses them.",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What it is called on the card and its region: \"The Arrival\"."
+                    },
+                    "from": {
+                        "type": "object",
+                        "properties": {
+                            "x": {
+                                "type": "number"
+                            },
+                            "y": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "x",
+                            "y"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One end of the line."
+                    },
+                    "to": {
+                        "type": "object",
+                        "properties": {
+                            "x": {
+                                "type": "number"
+                            },
+                            "y": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "x",
+                            "y"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The other end: across the passage from the first, wall to wall, so no one walks round it."
+                    },
+                    "storey": {
+                        "default": 0,
+                        "description": "The storey it lies on: 0 the ground, 1 the floor above it, -1 the top cellar.",
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                    },
+                    "readAloud": {
+                        "default": "",
+                        "description": "What the GM reads to the players, word for word; \"\" for nothing.",
+                        "type": "string"
+                    },
+                    "happens": {
+                        "default": "",
+                        "description": "What happens, for the GM: who acts, the test to call for, its damage.",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "from",
+                    "to"
+                ],
+                "additionalProperties": false,
+                "description": "A line across a passage, like a tripwire, with nothing drawn there: the first token to cross it stops, the game pauses, and the GMs get a card. For an event of the story or an encounter; a trap that is really there is a fixture with `trap`."
+            }
+        },
         "orbits": {
             "default": [],
             "description": "Rings drawn round a star through the worlds that circle it.",

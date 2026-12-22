@@ -31,6 +31,7 @@ describe('area effects', () => {
             { kind: 'suppressWeather' },
             { kind: 'text', text: '', colour: '#ffffff', visibility: 'anyone', once: false, events: [] },
             { kind: 'pause', once: false },
+            { kind: 'trigger', name: '', readAloud: '', happens: '', once: true },
             { kind: 'macro', uuid: null, everyone: false, events: [] },
             { kind: 'script', source: '', events: [] },
             { kind: 'activeEffect', effects: [] },
@@ -44,6 +45,7 @@ describe('area effects', () => {
             { kind: 'suppressWeather' },
             { kind: 'text', text: 'Hot!', colour: '#ff0000', visibility: 'gamemaster', once: true, events: ['tokenTurnStart'] },
             { kind: 'pause', once: true },
+            { kind: 'trigger', name: 'The Arrival', readAloud: 'A click.', happens: 'Scarabs.', once: false },
             { kind: 'macro', uuid: 'Macro.x', everyone: true, events: ['tokenEnter', 'behaviorActivated'] },
             { kind: 'script', source: 'return 1;', events: ['tokenExit'] },
             { kind: 'activeEffect', effects: ['Actor.a.ActiveEffect.b'] },
@@ -58,6 +60,7 @@ describe('area effects', () => {
                 { kind: 'teleport' },
                 { kind: 'darkness', mode: 'dim', modifier: 3 },
                 { kind: 'text', colour: 'red', visibility: 'players', events: ['tokenEnter', 'tokenTurnEnd'] },
+                { kind: 'trigger', name: 4 },
                 { kind: 'macro', uuid: '', events: 'tokenEnter' },
                 { kind: 'activeEffect', effects: ['', 'Item.e'] },
             ]),
@@ -65,6 +68,7 @@ describe('area effects', () => {
             { kind: 'darkness', mode: 'override', modifier: 0 },
             // Scrolling text cannot subscribe to a token entering.
             { kind: 'text', text: '', colour: '#ffffff', visibility: 'anyone', once: false, events: ['tokenTurnEnd'] },
+            { kind: 'trigger', name: '', readAloud: '', happens: '', once: true },
             { kind: 'macro', uuid: null, everyone: false, events: [] },
             { kind: 'activeEffect', effects: ['Item.e'] },
         ]);

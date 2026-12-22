@@ -12,7 +12,7 @@ Choose **Area effects** in Foundry's **Regions** group, and click painted ground
 | --- | --- |
 | **Movement cost (×)** | How many times the normal movement cost the area costs, 0 to 5. |
 | **Region** | The area's Foundry region settings: visibility, highlighting, measurements, whether players observe it, *Hidden: GM only, behaviours off*, and whether walls of a chosen kind shape it. |
-| **Region behaviours** | Add Foundry region behaviours with **New behaviour** and **Add behaviour**: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect and Toggle Behavior. **Remove** takes one away. |
+| **Region behaviours** | Add Foundry region behaviours with **New behaviour** and **Add behaviour**: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Trigger, Execute Macro, Execute Script, Apply Active Effect and Toggle Behavior. **Remove** takes one away. |
 | **Spawn** | Tokens to put into the area. List actors one per line, as a UUID or as a count then a UUID. Choose whether they **Arrive** *At the centre* or *Anywhere inside*, whether to **Snap to the grid** and **Avoid occupied spaces**, then click **Spawn now**. |
 
 ## Map pins
@@ -50,3 +50,7 @@ The panel sets its name, shape (circle, ellipse, ring, cone, line, rectangle, gr
 Save a zone you have set up as a preset: give it a **Preset name** and click **Save this zone as a preset**. To reuse it, pick it under **Preset** and click **Apply to this zone**. **Forget preset** deletes it. Presets are saved in the world.
 
 Use **Area effects** on a zone to give it a movement cost, behaviours or spawns.
+
+### Triggers
+
+A trigger works like a tripwire: draw a zone with the *line* shape across a passage, wall to wall, and add the **Trigger** behaviour to it. Nothing is drawn on the map for players. The first token to cross the line stops there, whoever moves it, the game pauses, and the GMs get a card in chat with the trigger's **Name**, the text to **Read aloud**, and **What happens**. With **Once** ticked, as it is to begin with, it goes off only the first time.

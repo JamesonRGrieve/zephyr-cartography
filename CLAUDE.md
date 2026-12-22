@@ -1045,7 +1045,11 @@ These make everything after them cheaper and safer, so they come first.
     schemas:
     - `adjustDarknessLevel`, `suppressWeather` and `applyActiveEffect`;
     - `displayScrollingText` (its narrower event set);
-    - `pauseGame`, `executeMacro` and `executeScript`.
+    - `pauseGame`, `executeMacro` and `executeScript`;
+    - `trigger`, the module's own (`zephyr-cartography.trapAlert`, `kind:
+      trigger`): the first token to move in stops, the game pauses, and the
+      GMs get a card with what to read aloud apart from what happens
+      (operator, 2026-12-21). On a line zone it is a tripwire.
 
     An area with a cost or effects always gets its Scene Region. A room's is
     labelled "Room" and sits over its floor. The effects come after any
@@ -1480,8 +1484,9 @@ or a tavern is. Composition is the layer above them (operator decisions,
     hang at their physical height.
   - **Traps** (tagged `trap`, or `trap` in the pack; a sprung variant says
     `false`): hidden from players, over a region whose trap alert
-    (`zephyr-cartography.trapAlert`) whispers the GMs a card the first time a
-    token moves in, spent before the card goes out; the GM springs it. A tile always says
+    (`zephyr-cartography.trapAlert`) stops the first token to move in (moved by a
+    player or the GM), pauses the game and whispers the GMs a card, spent
+    before the card goes out; the GM springs it. A tile always says
     whether it is hidden, so a sprung trap's tile, updated in place, shows.
     `tests/e2e/physics.spec.ts` proves hazards, cover walls, traps and a
     hinged variant's `anchor` in Foundry.
@@ -1741,6 +1746,10 @@ or a tavern is. Composition is the layer above them (operator decisions,
     square wide in the middle of its longest side (a native door, closed,
     for the GM to lock), and its way to the building's own map just
     inside it (a linked zone with no targets until the GM links it).
+  - **Triggers** (intent `triggers`, `compose/triggers.ts`): a line from one
+    point to another on a storey, made a thin line zone with a `trigger`
+    effect and no art. A story event or an encounter is a trigger; `trap` on
+    a fixture is only for a trap that is really there (operator, 2026-12-21).
   - **Ways to other maps** (intent `key` and `links`, `compose/links.ts`).
     A map with ways names itself by `key`; each way stands over a map edge
     (where a road runs off it, as wide as the road, else the edge's

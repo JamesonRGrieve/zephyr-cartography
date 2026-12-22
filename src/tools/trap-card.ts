@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * What a trap tells the GM when a token sets it off (operator 2026-12-01: "A
- * GM only card should pop up in chat", in place of pausing the game, which
- * left the table wondering why it had stopped). The card names the trap, who
+ * What a trap or a trigger tells the GM when a token sets it off (operator 2026-12-01: "A
+ * GM only card should pop up in chat"), as the game pauses and the token stops:
+ * without it the table wonders why it stopped. The card names the trap, who
  * set it off, where (its level and square), and the trap's note: what it does
  * and the test to call for. Pure and unit-tested; the boundary whispers it
  * (`foundry/trap-alert.ts`).
@@ -10,8 +10,12 @@
 
 /** What is known when a trap is set off. */
 export interface TrapEvent {
+    /** A trap that is really there, or a line of the story's that a token crossed. */
+    readonly kind: 'trap' | 'trigger';
     /** The trap's name, as its piece is named. */
     readonly trap: string;
+    /** What the GM reads to the players; blank for nothing. */
+    readonly readAloud: string;
     /** What it does and the test to call for; blank where the map says nothing. */
     readonly note: string;
     /** The token that set it off. */
@@ -27,7 +31,9 @@ export interface TrapCard {
     readonly title: string;
     /** Who set it off and where, as one line. */
     readonly where: string;
-    /** The trap's note, if it has one. */
+    /** What to read aloud, if anything. */
+    readonly readAloud: string | null;
+    /** What happens, if the map says. */
     readonly note: string | null;
 }
 
@@ -37,6 +43,7 @@ export type Format = (template: string, values: Readonly<Record<string, string>>
 /** The localised templates a card is written from. */
 export interface TrapCardText {
     readonly title: string;
+    readonly triggerTitle: string;
     readonly where: string;
     readonly whereOnLevel: string;
 }
@@ -48,8 +55,9 @@ export function trapCard(fired: TrapEvent, text: TrapCardText, format: Format): 
         fired.level === null
             ? format(text.where, { token: fired.token, square })
             : format(text.whereOnLevel, { token: fired.token, square, level: fired.level });
-    const note = fired.note.trim();
-    return { title: format(text.title, { trap: fired.trap }), where, note: note === '' ? null : note };
+    const said = (words: string): string | null => (words.trim() === '' ? null : words.trim());
+    const title = format(fired.kind === 'trigger' ? text.triggerTitle : text.title, { trap: fired.trap });
+    return { title, where, readAloud: said(fired.readAloud), note: said(fired.note) };
 }
 
 /** The square a scene point stands in, counted from 1 from the map's corner, on a grid of `size` px. */

@@ -69,6 +69,7 @@ const regionEvents = z.array(z.enum(REGION_EVENTS)).default([]).describe("Foundr
 
 const effectIndex = z.number().int().min(0);
 
+// Never describe one of the union's members: zod then publishes it as an `allOf` whose strict members refuse `disabled`.
 const areaEffectSpec = z
     .discriminatedUnion('kind', [
         z.object({ kind: z.literal('darkness'), mode: z.enum(DARKNESS_MODES).default('override'), modifier: z.number().min(0).max(1).default(0) }).strict(),
@@ -84,6 +85,15 @@ const areaEffectSpec = z
             })
             .strict(),
         z.object({ kind: z.literal('pause'), once: z.boolean().default(false) }).strict(),
+        z
+            .object({
+                kind: z.literal('trigger'),
+                name: z.string().default('').describe('What the card calls it.'),
+                readAloud: z.string().default('').describe('What the GM reads to the players.'),
+                happens: z.string().default('').describe('What happens, for the GM.'),
+                once: z.boolean().default(true),
+            })
+            .strict(),
         z
             .object({
                 kind: z.literal('macro'),
@@ -105,7 +115,7 @@ const areaEffectSpec = z
     ])
     .and(z.object({ disabled: z.boolean().default(false).describe('Start disabled, for a toggle to enable.') }))
     .describe(
-        "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior.",
+        "A region behaviour on the area, as Foundry's: Adjust Darkness Level, Suppress Weather, Display Scrolling Text, Pause Game, Execute Macro, Execute Script, Apply Active Effect or Toggle Behavior; or the module's own Trigger: the first token to move in stops, the game pauses, and the GMs get a card.",
     );
 
 const areaEffects = z

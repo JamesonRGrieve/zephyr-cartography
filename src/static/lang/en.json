@@ -435,6 +435,10 @@
         },
         "Trap": {
             "Title": "Trap set off: {trap}",
+            "TriggerTitle": "Trigger: {trap}",
+            "Name": "Name",
+            "ReadAloud": "Read aloud",
+            "Happens": "What happens",
             "Where": "By {token}, at square {square}.",
             "WhereOnLevel": "By {token}, at square {square} on {level}."
         },
@@ -469,7 +473,7 @@
     "TYPES": {
         "RegionBehavior": {
             "zephyr-cartography": {
-                "trapAlert": "Trap alert"
+                "trapAlert": "Trigger"
             }
         }
     }

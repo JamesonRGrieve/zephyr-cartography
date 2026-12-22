@@ -417,6 +417,10 @@ export const I18N = {
     },
     trap: {
         title: key('Trap.Title'),
+        triggerTitle: key('Trap.TriggerTitle'),
+        name: key('Trap.Name'),
+        readAloud: key('Trap.ReadAloud'),
+        happens: key('Trap.Happens'),
         where: key('Trap.Where'),
         whereOnLevel: key('Trap.WhereOnLevel'),
     },
