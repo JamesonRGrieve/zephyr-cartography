@@ -169,6 +169,18 @@ describe('hewn passages', () => {
         expect(plain.every((f) => f.type === 'room')).toBe(true);
     });
 
+    it('keeps a patch’s feather where one side of it nears a wall, drawing in that side alone', () => {
+        const chambers = [{ centre: { x: 15, y: 10 }, width: 16, height: 14 }];
+        // Its east side comes within its feather of the wall; the rest lies on open floor.
+        const near = { centre: { x: 19.2, y: 10 }, radius: 2.5, texture: 'floor.mud', blend: 1 };
+        const features = hewnFeatures(network({ chambers, patches: [near] }), MAP, seededRandom(4), {});
+        const patch = features.find((f) => f.type === 'region');
+        expect(patch?.type === 'region' ? patch.blend : undefined).toBeGreaterThanOrEqual(0.7);
+        expect(featheredOnFloor(features)).toEqual([]);
+        const xs = patch?.type === 'region' ? patch.points.map((p) => p.x) : [];
+        expect(19.2 - Math.min(...xs)).toBeGreaterThan(Math.max(...xs) - 19.2);
+    });
+
     it('narrows a patch’s feather to the floor round its edge, so it never bleeds past an oblique wall between two points', () => {
         // A passage slanting across the map, a flood wider than it laid down its middle: its feather must stop at both walls.
         const passages = [

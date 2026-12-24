@@ -91,6 +91,13 @@ export interface RoleStamp {
     readonly variant?: number;
     /** For a run piece, the gate and corner pieces of its kind (never drawn alone): what a named piece may ask for by its tag. */
     readonly parts?: readonly RoleStamp[];
+    /**
+     * Drawn only for a piece a map names, never strewn: `named`, side-on art beside art of its role seen from above;
+     * `cold`, art of arctic ground alone off that ground, and then only for a piece asking for the cold.
+     */
+    readonly askedOnly?: 'named' | 'cold';
+    /** Which of its pictures give no light, for a role that lights a room (a swept hearth, an unlit lamp); omitted where all do. */
+    readonly unlit?: { readonly byDefault: boolean; readonly variants: readonly number[] };
 }
 
 /** The first variant of a door stamp showing each door state. */
@@ -190,6 +197,8 @@ const PURPOSE_TAGS: Readonly<Record<string, readonly RoomPurpose[]>> = {
     throne: ['command', 'chapel'],
     // Fish hung to dry is a kitchen's, never strewn as a shelf through a wizard's laboratory.
     fish: ['kitchen'],
+    // A fireplace in a wall warms the rooms people sit and sleep in; a kitchen cooks at its own hearth or stove.
+    fireplace: ['common-room', 'bar', 'hall', 'bedroom', 'office'],
     // A baker's table, dough on it, is a kitchen's; an architect's drafting table an office's or a workshop's: neither is
     // a guest's writing table (both stood in an inn's guest rooms).
     baker: ['kitchen'],
@@ -246,12 +255,12 @@ const purposesOf = (tags: readonly string[]): RoomPurpose[] =>
     ROOM_PURPOSES.filter((purpose) => tags.includes(purpose) || tags.some((tag) => PURPOSE_TAGS[tag]?.includes(purpose) === true));
 
 /**
- * Small pieces a room holds many of, drawn afresh one by one (crates, barrels
- * and sacks; a room's clutter; what is set on a table; lamps): their isometric
- * art stays beside what is seen from above, for variety, standing as drawn. A room's matched furniture is drawn one way only.
- * Fittings are each one thing named by its tags (a pict-recorder, an iron maiden), no two alike: all their art stays.
+ * Small pieces a room holds many of (crates, barrels and sacks; a room's clutter; what is set on a table; lamps): their
+ * side-on art stays for a piece a map names, but is never strewn beside art seen from above. Strewn for variety, about
+ * fifty side-on pieces lay among plans on thirty-five of the grimdark one-shots (2026-12-23). A room's matched furniture
+ * is drawn one way only, named or not.
  */
-const MIXED_ROLES: readonly StampRole[] = ['storage', 'chest', 'clutter', 'tabletop', 'light', 'fitting'];
+const NAMED_SIDE_ON_ROLES: readonly StampRole[] = ['storage', 'chest', 'clutter', 'tabletop', 'light'];
 
 /**
  * Roles a map is unplayable without (a way between levels; a bed in a guest
@@ -363,11 +372,30 @@ function roleStampOf(stamp: CatalogStamp, role: StampRole, variant: CatalogStamp
         purposes: purposesOf(stamp.tags),
         tags: stamp.tags,
         ...(stamp.door === undefined ? {} : { doorStates: doorStatesOf(stamp) }),
+        ...unlitOf(stamp, role),
         // A state to ask for only where there is another to choose from.
         ...(stamp.variants.length > 1
             ? { states: stamp.variants.map((v) => v.state), sharpness: stamp.variants.map((v) => pixelsOf(v.resolution)), sizes }
             : {}),
     };
+}
+
+/** Roles whose pieces light the room they stand in. */
+const LIGHT_SOURCES: readonly StampRole[] = ['light', 'hearth'];
+
+/** Which pictures of `stamp`, of a role that lights a room, give no light by its pack (a variant's own light before the stamp's). */
+function unlitOf(stamp: CatalogStamp, role: StampRole): Pick<RoleStamp, 'unlit'> {
+    if (!LIGHT_SOURCES.includes(role)) {
+        return {};
+    }
+    const variants = stamp.variants.flatMap((v, i) => ((v.light === undefined ? stamp.light : v.light) ? [] : [i]));
+    return variants.length === 0 ? {} : { unlit: { byDefault: variants.includes(stamp.defaultVariant), variants } };
+}
+
+/** Whether `art`, drawn in `variant` (omitted: its default), lights the room it stands in. */
+export function givesLight(art: RoleStamp, variant?: number): boolean {
+    const dark = variant === undefined ? art.unlit?.byDefault : art.unlit?.variants.includes(variant);
+    return LIGHT_SOURCES.includes(art.role) && dark !== true;
 }
 
 /** A pack resolution step (`512`, `2K`) as the long side in pixels; 0 where the pack does not say. */
@@ -500,6 +528,16 @@ export function groundFree(variants: readonly { readonly state: string }[], i: n
 /** Whether `art` belongs on arctic ground alone (a "Snowy" twin): drawn elsewhere only where a piece asks for the cold. */
 export const arcticOnly = (art: RoleStamp): boolean => art.habitats.length > 0 && art.habitats.every((habitat) => habitat === 'arctic');
 
+/** `index` with art of arctic ground alone kept for pieces that ask for the cold: what a map off that ground composes from. */
+export function offColdGround(index: RoleIndex): RoleIndex {
+    return new Map([...index].map(([role, list]) => [role, list.map((s) => (arcticOnly(s) ? { ...s, askedOnly: 'cold' as const } : s))] as const));
+}
+
+/** `index` without the art only a named piece draws: what a map strews and furnishes from. */
+export function strewable(index: RoleIndex): RoleIndex {
+    return new Map([...index].map(([role, list]) => [role, list.filter((s) => s.askedOnly === undefined)] as const));
+}
+
 /**
  * Index `stamps` by role, keeping only those carrying one of `settings` when
  * any are given. Isometric and front art stands as drawn, never turned:
@@ -572,10 +610,14 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
     }
     // Art drawn straight down is preferred within the map's settings and, apart, among what is borrowed; borrowed art comes
     // last, flagged, for whoever needs a way between levels the settings lack (`access.ts` takes the settings' own first).
-    // Small pieces that vary one by one keep their isometric art too: it stands as drawn, never turned.
+    // Small pieces keep their side-on art for a piece a map names. Fittings are each one thing named by its tags (a
+    // pict-recorder, an iron maiden), no two alike: all their art stays.
     const preferFlat = (role: StampRole, list: readonly RoleStamp[]): readonly RoleStamp[] => {
         const flat = list.filter((s) => orthographic.has(s.key));
-        return flat.length > 0 && !MIXED_ROLES.includes(role) ? flat : list;
+        if (flat.length === 0 || role === 'fitting') {
+            return list;
+        }
+        return NAMED_SIDE_ON_ROLES.includes(role) ? list.map((s) => (orthographic.has(s.key) ? s : { ...s, askedOnly: 'named' as const })) : flat;
     };
     const roles = new Set([...index.keys(), ...borrowed.keys()]);
     return new Map(

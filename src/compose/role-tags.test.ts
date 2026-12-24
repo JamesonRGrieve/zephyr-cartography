@@ -13,6 +13,9 @@ describe('roleFromTags', () => {
         expect(roleFromTags(['cobbler', 'bench'])).toBe('workbench');
         expect(roleFromTags(['armour', 'bench'])).toBe('rack');
         expect(roleFromTags(['long', 'bench'])).toBe('bench');
+        // A fireplace built into a wall is a house's hearth; a fireplace alone is what a map names.
+        expect(roleFromTags(['wall', 'fireplace', 'setting-fantasy'])).toBe('hearth');
+        expect(roleFromTags(['fireplace', 'setting-fantasy'])).toBe('fitting');
         // A basket of carrots is stores: its 'root' names a vegetable, not a tree's roots on the forest floor.
         expect(roleFromTags(['root', 'vegetables', 'setting-fantasy'])).toBe('storage');
         // A barrel of acid is an alchemist's, set where a map names it: never a yard's stores.

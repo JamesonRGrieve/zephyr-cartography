@@ -65,20 +65,32 @@ describe('composeMap', () => {
         }
         const snowy: RoleStamp = { ...tree, key: 'test:snowy-tree', tags: ['snowy', ...tree.tags], habitats: ['arctic'] };
         const roles: RoleIndex = new Map([...TEST_ROLES, ['tree', [tree, snowy]]]);
-        // A pine named on the map, sharing every tag of both trees: on grass the plain one, on snow either may be drawn.
-        const drawn = (ground: string): readonly string[] =>
+        // A pine named on the map: off the snow it is the snowy one only where it is asked for by name.
+        const drawn = (ground: string, called: string): readonly string[] =>
             composeMap(
                 intentOf({
                     seed: 3,
                     width: 24,
                     height: 18,
                     ground,
-                    fixtures: [{ name: 'snowy pine', role: 'tree', tags: ['snowy'], width: 2, height: 2, at: { x: 12, y: 9 } }],
+                    fixtures: [{ name: called, role: 'tree', tags: [], width: 2, height: 2, at: { x: 12, y: 9 } }],
                 }),
                 roles,
             ).spec.features.flatMap((f) => (f.type === 'stamp' ? [f.stamp] : []));
-        expect(drawn('grassland')).not.toContain('test:snowy-tree');
-        expect(drawn('snow')).toContain('test:snowy-tree');
+        expect(drawn('grassland', 'pine')).not.toContain('test:snowy-tree');
+        expect(drawn('snow', 'snowy pine')).toContain('test:snowy-tree');
+        // A cave has no ground to be cold: its ice is what its pieces are named.
+        const onlySnowy = (called: string): readonly string[] =>
+            composeMap(
+                intentOf({
+                    seed: 3,
+                    width: 24,
+                    height: 18,
+                    fixtures: [{ name: called, role: 'tree', tags: ['snowy'], width: 2, height: 2, at: { x: 12, y: 9 } }],
+                }),
+                roles,
+            ).spec.features.flatMap((f) => (f.type === 'stamp' ? [f.stamp] : []));
+        expect(onlySnowy('frozen pine')).toContain('test:snowy-tree');
         // A yard's crates on snow are strewn in their snowy picture too; never off it.
         const [crate] = TEST_ROLES.get('storage') ?? [];
         if (crate === undefined) {
@@ -692,6 +704,11 @@ describe('composeMap', () => {
         for (const room of rooms) {
             expect(room.lit).toBe(!glows(room));
         }
+        // A hearth and lamps that give no light leave every room its own.
+        const cold = new Map([...TEST_ROLES].map(([role, list]) => [role, list.map((s) => ({ ...s, unlit: { byDefault: true, variants: [0] } }))] as const));
+        const unlit = composeMap({ ...INN_IN_THE_WOODS, lighting: 'night' }, cold).spec.features;
+        expect(unlit.some((f) => f.type === 'stamp' && f.stamp === 'test:hearth')).toBe(true);
+        expect(unlit.every((f) => f.type !== 'room' || f.lit !== false)).toBe(true);
         // By day every room keeps its light.
         expect(compose(INN_IN_THE_WOODS).spec.features.every((f) => f.type !== 'room' || f.lit)).toBe(true);
     });

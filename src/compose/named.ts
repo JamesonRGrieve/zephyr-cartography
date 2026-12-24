@@ -243,7 +243,8 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
               )
             : (pool.get(role) ?? []).filter((s) => !isPlaceholder(s.key) && (tags.length === 0 || tags.some((tag) => s.tags.includes(tag))))
     )
-        .filter((s, _, all) => asksCold || !arcticOnly(s) || all.every(arcticOnly))
+        // Off arctic ground the map keeps that art for pieces asking for the cold, even where nothing else is loaded.
+        .filter((s, _, all) => asksCold || (s.askedOnly !== 'cold' && (!arcticOnly(s) || all.every(arcticOnly))))
         .map((s) => inState(s, piece.state, { width: piece.width, height: piece.height }));
     // A state names a picture (a "large farmhouse with outbuildings"): the art that has one in that state is the art meant,
     // before art of the same tags that draws no such thing (another set's farmhouse, drawn another way).

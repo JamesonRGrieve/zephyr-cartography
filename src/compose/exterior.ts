@@ -1666,7 +1666,7 @@ function wander(start: Point, radius: number, random: Random): Point[] {
 /** A region's texture field: the role given, or none for its biome's own. */
 const textured = (texture: string | null): { texture?: string } => (texture === null ? {} : { texture });
 
-/** The outdoors of `intent` around `sites`: ground, zones, paths and what stands among them. */
+/** The outdoors of `intent` around `sites`: ground, zones, paths and what stands among them, its named pieces drawn from `nameable`. */
 export function composeExterior(
     intent: MapIntent,
     sites: readonly Site[],
@@ -1675,6 +1675,7 @@ export function composeExterior(
     preferences: Preferences,
     levelOf: (storey: number) => { readonly level?: string },
     confined: readonly string[] = [],
+    nameable: RoleIndex = stamps,
 ): { features: FeatureInput[]; problems: ComposeProblem[]; paths: readonly LaidPath[]; crowns: readonly Crown[] } {
     const features: FeatureInput[] = [];
     const problems: ComposeProblem[] = [];
@@ -1809,7 +1810,7 @@ export function composeExterior(
             continue;
         }
         const fixture = { ...asked, at };
-        const { placed, piece, boxed } = standingAt(fixture, stamps);
+        const { placed, piece, boxed } = standingAt(fixture, nameable);
         if (boxed) {
             problems.push({ kind: 'placeholder', piece: fixture.name, wantedIn: OUTSIDE_PLACE });
         }

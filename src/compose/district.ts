@@ -217,7 +217,7 @@ function streetGrime(
     level: { level?: string },
 ): FeatureInput[] {
     // Plain dirt only: a decal kept to a kind of room (effluent's green stain, coloured light) reads as moss or a spill strewn in a street.
-    const decals = (stamps.get('decal') ?? []).filter((s) => !isPlaceholder(s.key) && s.purposes.length === 0);
+    const decals = (stamps.get('decal') ?? []).filter((s) => !isPlaceholder(s.key) && s.askedOnly === undefined && s.purposes.length === 0);
     if (district.streetGrime <= 0 || decals.length === 0) {
         return [];
     }

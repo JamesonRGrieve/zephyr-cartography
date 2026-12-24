@@ -1412,7 +1412,7 @@ export function furnishRoom(
     const missing = new Set<StampRole>();
     floor.applyClaims();
     // What the room's own named pieces placed, by role: the purpose adds only what they leave wanting.
-    const roleByKey = new Map([...given.values()].flat().map((st) => [st.key, st.role] as const));
+    const roleByKey = new Map([...given.values(), ...byName.values()].flat().map((st) => [st.key, st.role] as const));
     const namedRoles = floor.placed.flatMap((p) => roleByKey.get(p.stamp) ?? []);
     // A washroom whose fittings are named (a head, a bath, a latrine) is those fittings: no purpose dresses it, whatever kind
     // of room its brief files it under (Solenne review renders goal111-112, 2026-11-16: heads filed as stores took bookcases,
@@ -1440,7 +1440,7 @@ export function furnishRoom(
         random,
     );
     // Grime and rugs lie beneath everything: first in the drawing order, the grime under the rugs.
-    const under = (role: StampRole): Set<string> => new Set((given.get(role) ?? []).map((s) => s.key));
+    const under = (role: StampRole): Set<string> => new Set([...(given.get(role) ?? []), ...(byName.get(role) ?? [])].map((s) => s.key));
     const [grime, rugs] = [under('decal'), under('rug')];
     const placed = [
         ...floor.placed.filter((p) => grime.has(p.stamp)),

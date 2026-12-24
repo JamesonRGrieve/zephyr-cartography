@@ -19,7 +19,8 @@ function platformOf(given: object): PlatformIntent {
 
 const LEVELS = { ground: { level: 'ground' }, above: { level: 'floor-2' }, below: false } as const;
 
-const compose = (platform: PlatformIntent, stamps: RoleIndex = TEST_ROLES) => platformFeatures([platform], { stamps, random: seededRandom(1), ...LEVELS });
+const compose = (platform: PlatformIntent, stamps: RoleIndex = TEST_ROLES) =>
+    platformFeatures([platform], { stamps, nameable: stamps, random: seededRandom(1), ...LEVELS });
 
 describe('platformFeatures', () => {
     it('lays a platform’s railed floor on the level above, open where its stair climbs to it from the ground', () => {
@@ -46,6 +47,7 @@ describe('platformFeatures', () => {
         const drawn = [1, 2, 3, 4, 5, 6].map((seed) => {
             const { features } = platformFeatures([platformOf({ rect: { x: 10, y: 4, w: 8, h: 3 }, stair: { side: 'left', at: 0.5 } })], {
                 stamps,
+                nameable: stamps,
                 random: seededRandom(seed),
                 ...LEVELS,
             });

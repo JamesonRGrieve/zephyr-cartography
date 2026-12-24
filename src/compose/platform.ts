@@ -93,20 +93,22 @@ export function platformFeatures(
     platforms: readonly PlatformIntent[],
     context: {
         readonly stamps: RoleIndex;
+        /** What its named pieces draw from. */
+        readonly nameable: RoleIndex;
         readonly random: Random;
         readonly ground: { readonly level?: string };
         readonly above: { readonly level?: string };
         readonly below: boolean;
     },
 ): { features: FeatureInput[]; problems: ComposeProblem[] } {
-    const { stamps, random, ground, above, below } = context;
+    const { stamps, nameable, random, ground, above, below } = context;
     const composed = platforms.map((platform, i) => {
         const { rect, floor } = platform;
         const wantedIn = `platform-${i + 1}`;
         const { head, flight, problems } = platform.stair === null ? NO_STAIR : stairUp(rect, platform.stair, { stamps, random, ground, below, wantedIn });
         const deck: FeatureInput = { ...roomSpec(rect, head, { floor, wall: null, wallKind: 'invisible', ceiling: false }), key: wantedIn, ...above };
         // What stands on it, on its level, drawn over its floor.
-        const standing = platform.fixtures.map((fixture) => standingAt(fixture, stamps));
+        const standing = platform.fixtures.map((fixture) => standingAt(fixture, nameable));
         const onIt: FeatureInput[] = standing.flatMap(({ placed }) => placed.map((s): FeatureInput => ({ type: 'stamp', ...s, ...above })));
         const boxed = platform.fixtures.flatMap((fixture, n) =>
             standing[n]?.boxed === true ? [{ kind: 'placeholder' as const, piece: fixture.name, wantedIn }] : [],

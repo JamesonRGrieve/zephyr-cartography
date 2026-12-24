@@ -86,7 +86,8 @@ export function placesOf(intent: MapIntent): { place: string; what: string; role
 }
 
 /** A role's candidates in a question: those it offers a choice between (more than one). */
-const candidatesOf = (stamps: RoleIndex, role: StampRole): readonly RoleStamp[] => (stamps.get(role) ?? []).slice(0, MAX_CANDIDATES);
+const candidatesOf = (stamps: RoleIndex, role: StampRole): readonly RoleStamp[] =>
+    (stamps.get(role) ?? []).filter((s) => s.askedOnly === undefined).slice(0, MAX_CANDIDATES);
 
 /**
  * Every candidate stamp a choosing question offers, numbered from 1, so the

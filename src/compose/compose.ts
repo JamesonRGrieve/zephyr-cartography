@@ -14,7 +14,6 @@ import { type Random, seededRandom } from '../generate/random';
 import { SCENE_SPEC_SCHEMA_VERSION, type SceneSpecInput } from '../generate/spec';
 import { boundsOf } from '../geometry/bounds';
 import type { Point } from '../geometry/spline';
-import type { StampRole } from '../stamps/schema';
 import type { BiomeKind } from '../tools/biome';
 import { DAYLIGHT_MAX_DARKNESS } from '../tools/daylight';
 import { WALL_BAND_SQUARES } from '../tools/materials';
@@ -34,7 +33,7 @@ import { drawPlaceholders, isPlaceholder, missing, placeholder, withPlaceholders
 import { platformFeatures } from './platform';
 import { NO_PREFERENCES, narrowedIndex, type Preferences, roomPlace } from './preferences';
 import { type ComposeProblem, distinctProblems } from './problems';
-import { arcticOnly, drawnAs, type RoleIndex, type RoleStamp, withoutFactions } from './roles';
+import { drawnAs, givesLight, offColdGround, type RoleIndex, type RoleStamp, strewable, withoutFactions } from './roles';
 import { flawsOf, layOutStoreys, type Storeys, type Well, type Wells } from './storeys';
 import { tokenFeatures } from './tokens';
 import { triggerFeatures } from './triggers';
@@ -129,6 +128,8 @@ interface StoreyContext {
     readonly called: string;
     readonly footprint: Rect;
     readonly stamps: RoleIndex;
+    /** What its rooms' named pieces draw from: `stamps`, and the art kept for pieces a map names. */
+    readonly nameable: RoleIndex;
     readonly random: Random;
     /** Floor left clear on every storey: the stairwell. */
     readonly reserved: readonly Box[];
@@ -159,9 +160,6 @@ interface StoreyContext {
  */
 const KEEP_DAY_OUT = { kind: 'darkness', mode: 'override', modifier: 1, disabled: true } as const;
 
-/** Roles whose pieces give light: a room holding one needs no light of its own by night. */
-const LIGHT_SOURCES: readonly StampRole[] = ['light', 'hearth'];
-
 /**
  * The ground a window's art takes across its wall: as wide as the widest window art (`WINDOW_SPAN`) centred on its slot,
  * half a square either side of the wall line.
@@ -183,8 +181,9 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
 
 /** One storey's rooms and furniture. */
 function composeStorey(layout: BuildingLayout, context: StoreyContext): { features: FeatureInput[]; problems: ComposeProblem[] } {
-    const { building, called, footprint, stamps, random, reserved, onLevel, night, preferences, confined, indoors, windowed, windowable, keptClear } = context;
-    const roleOf = new Map([...stamps.values()].flat().map((s) => [s.key, s.role]));
+    const { building, called, footprint, stamps, nameable, random, reserved, onLevel, night, preferences, confined, indoors, windowed, windowable, keptClear } =
+        context;
+    const artOf = new Map([...stamps.values(), ...nameable.values()].flat().map((s) => [s.key, s]));
     const problems: ComposeProblem[] = layout.unmet.map(([room, other]) => ({ kind: 'not-beside', building: called, room, other }));
     const rooms: FeatureInput[] = [];
     const furniture: FeatureInput[] = [];
@@ -225,14 +224,19 @@ function composeStorey(layout: BuildingLayout, context: StoreyContext): { featur
         };
         const cut = chamferCorners(room.rect, chamfer, room.intent.chamferAt);
         const corners = cut.filter(enclosed);
-        const preferred = narrowedIndex(stamps, preferences.get(roomPlace(called, room.key)));
+        const place = preferences.get(roomPlace(called, room.key));
+        const preferred = narrowedIndex(nameable, place);
         // A faction kept to its own rooms is strewn only in them; the room's named pieces still draw it.
         const strewn = withoutFactions(
-            preferred,
+            narrowedIndex(stamps, place),
             confined.filter((faction) => !room.intent.factions.includes(faction)),
         );
         const furnished = furnishRoom(floor, strewn, random, [...reserved, ...cut.map(boundsOf)], preferred);
-        const glows = furnished.stamps.some((s) => LIGHT_SOURCES.some((role) => roleOf.get(s.stamp) === role));
+        // A swept hearth or an unlit lamp lights nothing: a room with no other keeps its own light by night.
+        const glows = furnished.stamps.some((s) => {
+            const art = artOf.get(s.stamp);
+            return art !== undefined && givesLight(art, s.variant);
+        });
         // Its own doorways, and each neighbour's into it as an opening in its side of the wall: the door is the neighbour's to draw.
         const slots = layout.doors.flatMap((d) => {
             if (hung.has(d) && d.room === room.key) {
@@ -481,6 +485,8 @@ type LevelOf = (storey: number) => { level?: string };
 /** What composing a building needs from the map: its stamps, randomness, the level of each storey, the time of day and the stamps chosen for each place. */
 interface MapContext {
     readonly stamps: RoleIndex;
+    /** What its named pieces draw from: `stamps`, and the art kept for pieces a map names. */
+    readonly nameable: RoleIndex;
     readonly random: Random;
     readonly levelOf: LevelOf;
     readonly night: boolean;
@@ -756,7 +762,7 @@ function composeBuilding(
     footprint: Rect,
     map: MapContext,
 ): { features: FeatureInput[]; problems: ComposeProblem[]; ground: BuildingLayout | null; annexes: Rect[]; clear: Rect[] } {
-    const { stamps, random, levelOf, night, preferences, confined, depth, outdoor } = map;
+    const { stamps, nameable, random, levelOf, night, preferences, confined, depth, outdoor } = map;
     // Windows in a building's outer walls out of doors, where it has them; cellars are below ground, with none.
     const windowableOn = (storey: number): boolean => outdoor && storey >= 0;
     const windowedOn = (storey: number): boolean => windowableOn(storey) && building.windows;
@@ -813,6 +819,7 @@ function composeBuilding(
             called: storeyCalled,
             footprint,
             stamps,
+            nameable,
             random,
             reserved: reservedOn(storey),
             onLevel: levelOf(storey),
@@ -856,9 +863,9 @@ function composeBuilding(
     }
     const porch = building.porch === null ? null : porchOf(storeys.ground, footprint, building.porch);
     if (porch) {
-        const preferred = narrowedIndex(stamps, preferences.get(roomPlace(called, PORCH)));
+        const place = preferences.get(roomPlace(called, PORCH));
         // A porch is out of doors: no faction kept to its rooms is strewn on it.
-        const furnished = furnishRoom(porch.floor, withoutFactions(preferred, confined), random, [], preferred);
+        const furnished = furnishRoom(porch.floor, withoutFactions(narrowedIndex(stamps, place), confined), random, [], narrowedIndex(nameable, place));
         features.push(boardsOver(porch.floor.rect, levelOf(0)), ...furnished.stamps.map((s) => ({ ...stampFeature(s), ...levelOf(0) })));
         problems.push(...furnished.missing.flatMap((role) => missing(role, `${called}/${PORCH}`, stamps.get(role)?.[0]) ?? []));
         problems.push(...furnished.boxed.map((piece) => ({ kind: 'placeholder' as const, piece, wantedIn: `${called}/${PORCH}` })));
@@ -1261,27 +1268,25 @@ const GROUND_LEVEL_NAME = 'Ground floor';
 /** Ground a map lies on that is arctic: where art of arctic ground alone is drawn. */
 const COLD_GROUND: readonly BiomeKind[] = ['snow', 'ice', 'tundra'];
 
-/** `loaded` with no art of arctic ground alone. */
-function withoutArcticOnly(loaded: RoleIndex): RoleIndex {
-    return new Map([...loaded].map(([role, list]) => [role, list.filter((stamp) => !arcticOnly(stamp))] as const));
-}
-
 /** Compose `intent` with the stamps `stamps` offers, drawing each place's pieces from those `preferences` chose for it (none: any). */
 export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Preferences = NO_PREFERENCES): Composition {
     const random = seededRandom(intent.seed);
-    // A role no loaded stamp fills still stands where it is wanted, as a labelled box its size.
     // Art of arctic ground alone (a Snowy twin) is composed only on cold ground: its plain twin shares every tag, and every
     // way a role is drawn (props, waymarks, yards, named pieces) would otherwise take it as often as the plain one
     // (2026-12-03: a temperate inn's rain butts and outhouse, a grassland well and shrine, a road's cliff, all snowy).
     const cold = intent.ground !== null && COLD_GROUND.includes(intent.ground);
-    const stamps = withPlaceholders(cold ? loaded : withoutArcticOnly(loaded));
+    // A piece naming the cold still draws it there: a frost chamber's ice in a cave, which has no ground to be cold.
+    const offered = cold ? loaded : offColdGround(loaded);
+    // A role no loaded stamp fills still stands where it is wanted, as a labelled box its size.
+    const stamps = withPlaceholders(strewable(offered));
+    const nameable = withPlaceholders(offered);
     // Factions some room keeps to itself (a tower's sanctum naming chaos): strewn in those rooms alone, never outside.
     const confined = [
         ...new Set(
             intent.buildings.flatMap((b) => [b.rooms, ...b.floors.map((f) => f.rooms), ...b.cellars.map((c) => c.rooms)].flat().flatMap((r) => r.factions)),
         ),
     ];
-    const outdoors = withoutFactions(stamps, confined);
+    const outdoors = withoutFactions(nameable, confined);
     // Levels below the ground: a building's cellars, or a cave cut on storeys below it.
     const depth = mapDepth(intent);
     // A raised platform stands on the level above the ground.
@@ -1308,11 +1313,21 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         return {
             building,
             footprint,
-            ...composeBuilding(building, buildingName(building, i), footprint, { stamps, random, levelOf, night, preferences, confined, depth, outdoor }),
+            ...composeBuilding(building, buildingName(building, i), footprint, {
+                stamps,
+                nameable,
+                random,
+                levelOf,
+                night,
+                preferences,
+                confined,
+                depth,
+                outdoor,
+            }),
         };
     });
     // Raised platforms over the ground, each with its stair up from it: after the buildings, so they move nothing in them.
-    const platforms = platformFeatures(intent.platforms, { stamps, random, ground: levelOf(0), above: levelOf(1), below: depth > 0 });
+    const platforms = platformFeatures(intent.platforms, { stamps, nameable, random, ground: levelOf(0), above: levelOf(1), below: depth > 0 });
     // Curtain walls round baileys and camps; nothing outdoors grows or stands on their masonry.
     const curtains = intent.curtains.flatMap((c) => curtainFeatures(c, levelOf(0)));
     const masonry = curtains.flatMap((f): Rect[] => (f.type === 'room' ? [boundsOf(f.points)] : []));
@@ -1342,6 +1357,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         preferences,
         levelOf,
         confined,
+        nameable,
     );
     // Out of doors is the ground level's, but for a piece set on a level below it (a cave's lower galleries).
     const outside = layered

@@ -48,10 +48,13 @@ const BRIDGE: RoomDoor = { segment: 0, type: 'opening', state: 'open', sound: nu
 /**
  * A floor patch's outline: points round it, and how far its edge wanders in and out, as a share of its radius. Each
  * point is drawn in by PATCH_STEP squares until it lies on the floor as drawn (the rooms' traced outlines, which stand a
- * little inside the cut) with PATCH_LEAST_FEATHER of it every way round, each on its own, so a patch laid against a wall is cut by it, never dropped whole for its one short side (2026-12-05: a
- * flood laid against a stope's walls drew nothing). Its feather is then narrowed to the floor its outline really has
- * round it, in every direction (render goal63: patches near a chamber's ragged wall glowed over the dark rock beyond
- * it; 2026-12-06: a feather checked only along each point's own ray bled past an oblique wall between two points).
+ * little inside the cut) with its feather's width of it every way round, each on its own, so a patch laid against a wall
+ * is cut by it, never dropped whole for its one short side (2026-12-05: a flood laid against a stope's walls drew nothing).
+ * Where keeping the whole feather clear costs too much of the patch (PATCH_KEEPS), a narrower one of FEATHER_SHARES is
+ * kept: narrowed at once to its tightest point, one side near a wall gave a patch a hard edge all round (four caves,
+ * 2026-12-24). Its feather never passes the floor its outline really has round it, in every direction (render goal63:
+ * patches near a chamber's ragged wall glowed over the dark rock beyond it; 2026-12-06: a feather checked only along each
+ * point's own ray bled past an oblique wall between two points).
  */
 const PATCH_POINTS = 14;
 const PATCH_WANDER = 0.3;
@@ -65,6 +68,10 @@ const PATCH_FEATHER = 0.75;
 const PATCH_LEAST = 0.4;
 /** The narrowest feather a patch is drawn with, in squares: the floor every outline point keeps past it. */
 const PATCH_LEAST_FEATHER = 0.1;
+/** Shares of a patch's feather tried in turn, widest first; after them the least feather alone. */
+const FEATHER_SHARES = [1, 0.75, 0.5, 0.25] as const;
+/** The least share of the area a patch has at its least feather that a wider one must leave it. */
+const PATCH_KEEPS = 0.7;
 /** Directions round an outline point probed for the wall nearest it. */
 const CLEARANCE_RAYS = 16;
 /** Squares between the rings probed out from an outline point for the wall nearest it. */
@@ -232,15 +239,39 @@ export function hewnFeatures(
     const onFloor = (p: Point): boolean => drawn.some((outline) => pointInPolygon(p, outline));
     const patches = network.patches.flatMap(({ centre, radius, texture, blend }): FeatureInput[] => {
         const feather = blend ?? PATCH_FEATHER;
-        const points = Array.from({ length: PATCH_POINTS }, (_, i) => {
-            const turn = (i / PATCH_POINTS) * 2 * Math.PI;
-            const along = (r: number): Point => ({ x: centre.x + Math.cos(turn) * r, y: centre.y + Math.sin(turn) * r });
-            let reach = radius * (1 + centred(wander, along(2)) * PATCH_WANDER);
-            while (reach > 0 && !(onFloor(along(reach)) && clearance(along(reach), PATCH_LEAST_FEATHER, onFloor) >= PATCH_LEAST_FEATHER)) {
-                reach -= PATCH_STEP;
+        // Its outline with `clear` squares of floor every way round each point, and round each side's middle too.
+        const outlineClear = (clear: number): Point[] => {
+            const along = (i: number, r: number): Point => {
+                const turn = (i / PATCH_POINTS) * 2 * Math.PI;
+                return { x: centre.x + Math.cos(turn) * r, y: centre.y + Math.sin(turn) * r };
+            };
+            const fits = (p: Point): boolean => onFloor(p) && clearance(p, clear, onFloor) >= clear;
+            const reaches = Array.from({ length: PATCH_POINTS }, (_, i) => {
+                let reach = radius * (1 + centred(wander, along(i, 2)) * PATCH_WANDER);
+                while (reach > 0 && !fits(along(i, reach))) {
+                    reach -= PATCH_STEP;
+                }
+                return Math.max(0, reach);
+            });
+            const at = (i: number): Point => along(i, reaches[i] ?? 0);
+            // A corner of rock between two points: both draw in until it is as far off as they are.
+            for (let i = 0; i < PATCH_POINTS; i++) {
+                const next = (i + 1) % PATCH_POINTS;
+                const middle = (): Point => ({ x: (at(i).x + at(next).x) / 2, y: (at(i).y + at(next).y) / 2 });
+                while (Math.max(reaches[i] ?? 0, reaches[next] ?? 0) > 0 && !fits(middle())) {
+                    reaches[i] = Math.max(0, (reaches[i] ?? 0) - PATCH_STEP);
+                    reaches[next] = Math.max(0, (reaches[next] ?? 0) - PATCH_STEP);
+                }
             }
-            return along(Math.max(0, reach));
-        });
+            return reaches.map((_, i) => at(i));
+        };
+        const least = outlineClear(PATCH_LEAST_FEATHER);
+        const kept = PATCH_KEEPS * polygonArea(least);
+        const points =
+            FEATHER_SHARES.map((share) => share * feather)
+                .filter((clear) => clear > PATCH_LEAST_FEATHER)
+                .map(outlineClear)
+                .find((outline) => polygonArea(outline) >= kept) ?? least;
         if (polygonArea(points) < Math.PI * (radius * PATCH_LEAST) ** 2) {
             report({ kind: 'no-room', piece: `${texture} patch at ${centre.x}, ${centre.y}`, wantedIn: network.name ?? `storey ${network.storey}` });
             return [];

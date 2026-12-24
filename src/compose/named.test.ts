@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Side } from '../generate/floor-plan';
 import { fittedTo, inState, namedArt, namedBox, runEnds, runOf, standingAt, standsAs } from './named';
-import type { RoleIndex, RoleStamp } from './roles';
+import { offColdGround, type RoleIndex, type RoleStamp } from './roles';
 import { TEST_ROLES } from './test-roles';
 
 const desk = (key: string, tags: readonly string[], upright = false): RoleStamp => {
@@ -520,6 +520,22 @@ describe('named pieces', () => {
     });
 });
 
+describe('a flawed picture', () => {
+    it('gives way to a whole one of the state asked, however sharp it is, and is drawn where it is asked for', () => {
+        const cable: RoleStamp = {
+            ...desk('cable', ['cable']),
+            states: ['coiled, cut flaw', 'coiled'],
+            sharpness: [512, 128],
+            sizes: [
+                { width: 1, height: 1 },
+                { width: 1, height: 1 },
+            ],
+        };
+        expect(inState(cable, 'coiled')).toMatchObject({ variant: 1 });
+        expect(inState(cable, 'coiled, cut flaw')).toMatchObject({ variant: 0 });
+    });
+});
+
 describe('arctic-only art', () => {
     const cliff = (key: string, tags: readonly string[], habitats: RoleStamp['habitats']): RoleStamp => ({
         ...desk(key, tags),
@@ -538,6 +554,13 @@ describe('arctic-only art', () => {
         expect(asked('cliff edge')).toBe('cliff-edge');
         expect(asked('snowy cliff edge')).toBe('snowy-cliff-edge');
         expect(asked('cliff edge', ['cliff', 'edge', 'snowy'])).toBe('snowy-cliff-edge');
+    });
+
+    it('draws art a map keeps for the cold only for a piece asking for it, even where nothing else is loaded', () => {
+        const kept: RoleIndex = offColdGround(new Map([['fitting', [snowy]]]));
+        const from = (called: string): string | undefined => namedArt({ name: called, role: 'fitting', tags: ['cliff'], width: 4, height: 1 }, kept)?.key;
+        expect(from('cliff edge')).toBeUndefined();
+        expect(from('icy cliff edge')).toBe('snowy-cliff-edge');
     });
 
     it('still draws arctic-only art where nothing else of the kind is loaded', () => {

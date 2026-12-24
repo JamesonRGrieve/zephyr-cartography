@@ -74,7 +74,9 @@ const ROLE_RULES: readonly (readonly [StampRole, readonly (string | readonly str
     // A cook's kit is a pot and its embers set down, not a kitchen's fire: as a hearth it stood as a tavern kitchen's only
     // fire, a bowl a third of a square across (library refresh render goal92, 2026-11-14).
     ['clutter', [['cook', 'kit']]],
-    ['hearth', ['hearth', 'cook']],
+    // A fireplace built into a wall is a house's fire: as a fitting it lit nothing and no brief could ask for it as a hearth
+    // (some fifteen interiors stood a smith's forge in its place, 2026-12-24).
+    ['hearth', ['hearth', 'cook', ['wall', 'fireplace']]],
     ['workbench', ['workbench', 'forge']],
     ['console', ['console', 'terminal', 'radio', 'telepathic', ['service', 'bot']]],
     ['machine', ['machine', 'press', 'hopper', 'reactor', 'vat', 'crusher', 'pump']],

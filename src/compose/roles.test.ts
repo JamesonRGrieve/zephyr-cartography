@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest';
 import { type CatalogStamp, loadPacks } from '../stamps/catalog';
+import type { StampRole } from '../stamps/schema';
 import { namedArt } from './named';
-import { drawnAs, groundFree, partsOf, roleIndex, soundFirst, withoutFactions } from './roles';
+import { drawnAs, givesLight, groundFree, partsOf, roleIndex, type RoleIndex, soundFirst, strewable, withoutFactions } from './roles';
 
 function stamps(defs: readonly object[], referenceGridSize = 100): readonly CatalogStamp[] {
     const packs = loadPacks([{ moduleId: 'pack', manifest: { schemaVersion: 1, id: 'pack', name: 'Pack', referenceGridSize, stamps: defs } }]);
@@ -370,6 +371,57 @@ describe('roleIndex factions', () => {
         const keys = (settings: readonly string[]): string[] => (roleIndex(pack, settings).get('altar') ?? []).map((s) => s.key);
         expect(keys(['setting-grimdark-chaotic'])).toEqual(['pack:cult-altar']);
         expect(keys(['setting-grimdark-chaotic', 'setting-demon-violent'])).toEqual(['pack:cult-altar', 'pack:violent-altar']);
+    });
+});
+
+describe('side-on art beside art seen from above', () => {
+    const lamp = (id: string, perspective: string, over: object = {}): object => stampDef(id, { role: 'light', tags: ['lamp', id], perspective, ...over });
+    const keysOf = (index: RoleIndex, role: StampRole): string[] => (index.get(role) ?? []).map((s) => s.key);
+
+    it('is kept for a piece a map names and never strewn, where its role has any art seen from above', () => {
+        const index = roleIndex(stamps([lamp('floor-lamp', 'orthographic'), lamp('lantern', 'front')]), []);
+        expect(keysOf(index, 'light')).toEqual(['pack:floor-lamp', 'pack:lantern']);
+        expect(keysOf(strewable(index), 'light')).toEqual(['pack:floor-lamp']);
+        expect(namedArt({ name: 'lantern', role: 'light', tags: ['lantern'], width: 2, height: 1 }, index)?.key).toBe('pack:lantern');
+    });
+
+    it('is strewn where it is all its role has', () => {
+        const index = roleIndex(stamps([lamp('lantern', 'front')]), []);
+        expect(keysOf(strewable(index), 'light')).toEqual(['pack:lantern']);
+    });
+
+    it('leaves a room’s matched furniture drawn one way, named or not', () => {
+        const pack = stamps([
+            stampDef('plan-desk', { role: 'desk', perspective: 'orthographic' }),
+            stampDef('side-desk', { role: 'desk', perspective: 'front' }),
+        ]);
+        expect(keysOf(roleIndex(pack, []), 'desk')).toEqual(['pack:plan-desk']);
+    });
+});
+
+describe('givesLight', () => {
+    const fire = { dim: 6, bright: 2 };
+    const lit = (variants: readonly object[], over: object = {}): boolean[] => {
+        const index = roleIndex(stamps([stampDef('fire', { role: 'hearth', perspective: 'orthographic', variants, ...over })]), []);
+        const art = index.get('hearth')?.[0];
+        return art === undefined ? [] : [givesLight(art), ...variants.map((_, i) => givesLight(art, i))];
+    };
+    const picture = (state: string, over: object = {}): object => ({ state, image: `stamps/${state}.png`, width: 100, height: 50, ...over });
+
+    it('is by the picture drawn: a swept hearth is dark, embers glow by a light of their own', () => {
+        expect(lit([picture('lit'), picture('swept', { light: null }), picture('embers', { light: { dim: 4, bright: 1 } })], { light: fire })).toEqual([
+            true,
+            true,
+            false,
+            true,
+        ]);
+        expect(lit([picture('swept', { light: null }), picture('lit')], { light: fire })).toEqual([false, false, true]);
+    });
+
+    it('is never so for a hearth its pack gives no light, nor for a piece of another role', () => {
+        expect(lit([picture('lit')])).toEqual([false, false]);
+        const chest = roleIndex(stamps([stampDef('chest', { role: 'chest', light: fire })]), []).get('chest')?.[0];
+        expect(chest && givesLight(chest)).toBe(false);
     });
 });
 
