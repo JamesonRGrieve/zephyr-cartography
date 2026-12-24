@@ -187,20 +187,46 @@ function tower(c: Point, size: number, round: boolean, inward: Point, build: Roo
     return roomSpec(rect, [door], build, round ? size * ROUND_CUT : 0);
 }
 
-/** A gate's passage through the wall centred on `c` along side `i`: its gate on the outer face, its inner face open. */
-function gatePassage(line: Line, c: Point, i: number, gate: CurtainIntent['gates'][number], half: number, build: RoomBuild): FeatureInput {
+/** What a map gives its curtains' gates: the ground their passages show, and the art hung in one, turned `rotation` (none: a plain gate). */
+export interface GateDressing {
+    readonly ground: RoomBuild['floor'] | null;
+    readonly hang: (gate: CurtainIntent['gates'][number], centre: Point, rotation: number) => FeatureInput | null;
+}
+
+/** Gates left plain, their passages floored as the wall is. */
+const PLAIN_GATES: GateDressing = { ground: null, hang: () => null };
+
+/**
+ * A gate's passage through the wall centred on `c` along side `i`: its gate on the outer face, its inner face open, then the
+ * art hung in it, which is the gate, so the passage gaps for it. Floored in the ground, never the wall's own brick: a
+ * strongpoint's gate read as unbroken wall (40k render b67, 2026-12-24).
+ */
+function gatePassage(
+    line: Line,
+    c: Point,
+    i: number,
+    gate: CurtainIntent['gates'][number],
+    half: number,
+    build: RoomBuild,
+    dressing: GateDressing,
+): FeatureInput[] {
     const u = line.direction(i);
     const out = line.outward(i);
     const w = gate.width / 2;
     const corner = (along: number, across: number): Point => ({ x: c.x + u.x * along + out.x * across, y: c.y + u.y * along + out.y * across });
     // The outer face first, then round: segment 0 the gate, segment 2 the way in.
     const points = [corner(-w, half), corner(w, half), corner(w, -half), corner(-w, -half)];
+    const facingOut = (Math.round((Math.atan2(out.x, -out.y) * 180) / Math.PI) + 360) % 360;
+    const art = gate.state === 'gap' ? null : dressing.hang(gate, { x: c.x + out.x * half, y: c.y + out.y * half }, facingOut);
     const shut: RoomDoor =
-        gate.state === 'gap' ? OPEN : { segment: 0, type: 'door', state: gate.state === 'open' ? 'open' : 'closed', sound: null, animation: gate.animation };
-    return outlineRoomSpec(points, build, [
+        gate.state === 'gap' || art !== null
+            ? OPEN
+            : { segment: 0, type: 'door', state: gate.state === 'open' ? 'open' : 'closed', sound: null, animation: gate.animation };
+    const passage = outlineRoomSpec(points, { ...build, floor: gate.floor ?? dressing.ground ?? build.floor }, [
         { ...shut, segment: 0 },
         { ...OPEN, segment: 2 },
     ]);
+    return art === null ? [passage] : [passage, art];
 }
 
 /** How finely a moat is traced: fine enough for its banks to wander, coarse enough to stay smooth. */
@@ -263,7 +289,7 @@ export function moatOutlines(curtain: CurtainIntent, random: Random): Point[][] 
  * its towers and gates a solid walled strip, each tower a room with its door
  * into the bailey, each gate a passage with its gate.
  */
-export function curtainFeatures(curtain: CurtainIntent, level: { level?: string }): FeatureInput[] {
+export function curtainFeatures(curtain: CurtainIntent, level: { level?: string }, dressing: GateDressing = PLAIN_GATES): FeatureInput[] {
     const line = new Line(curtain.points);
     const half = curtain.thickness / 2;
     const build: RoomBuild = { floor: curtain.walk ?? curtain.wall, wall: curtain.wall, wallKind: 'solid', ceiling: true };
@@ -299,9 +325,9 @@ export function curtainFeatures(curtain: CurtainIntent, level: { level?: string 
         const { p } = line.pointAt(s);
         return { ...tower(p, size, round, { x: centre.x - p.x, y: centre.y - p.y }, build), ...level };
     });
-    const gates = gateAt.map(({ gate, s }): FeatureInput => {
+    const gates = gateAt.flatMap(({ gate, s }): FeatureInput[] => {
         const { p, i } = line.pointAt(s);
-        return { ...gatePassage(line, p, i, gate, half, build), ...level };
+        return gatePassage(line, p, i, gate, half, build, dressing).map((f) => ({ ...f, ...level }));
     });
     return [...strips, ...towers, ...gates];
 }

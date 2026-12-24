@@ -9,7 +9,7 @@ import { OPPOSITE_SIDE, type Side } from '../generate/floor-plan';
 import type { StampRole } from '../stamps/schema';
 import type { ForeignFlags } from '../tools/foreign-flags';
 import { isPlaceholder, placeholder } from './placeholders';
-import { arcticOnly, drawnAs, NO_GROUND, partsOf, type PieceDoor, type RoleIndex, type RoleStamp, type RunEnd } from './roles';
+import { arcticOnly, drawnAs, NO_GROUND, partsOf, type PieceDoor, type RoleIndex, type RoleStamp, type RunEnd, WRECKED_STATE } from './roles';
 
 /** What a named piece asks for. */
 export interface NamedPiece {
@@ -77,6 +77,20 @@ const wordsOf = (said: string): readonly string[] =>
         .toLowerCase()
         .split(/[^a-z0-9]+/u)
         .filter((word) => word !== '');
+
+/**
+ * `list`, each drawn in its picture for `words`, without the side-on art where art seen from above that is as close by its
+ * tags (`shared`) has a picture in that state too: a crate asked `open` is the crate drawn from above "open, bundles", not
+ * another drawn side-on as "open" (two one-shots, 2026-12-24). A wreck's picture stands in only for a wreck asked for.
+ */
+function fromAbove(list: readonly RoleStamp[], words: string, shared: (art: RoleStamp) => number): readonly RoleStamp[] {
+    const whole = (art: RoleStamp): boolean => {
+        const drawn = art.variant === undefined ? undefined : art.states?.[art.variant];
+        return drawn === undefined || !WRECKED_STATE.test(drawn) || WRECKED_STATE.test(words);
+    };
+    const flat = list.filter((art) => art.askedOnly !== 'named' && whole(art));
+    return list.filter((art) => art.askedOnly !== 'named' || flat.every((other) => shared(other) < shared(art)));
+}
 
 /** Of `list`, each drawn in its picture for `words` (`inState`), those whose picture adds fewest words to them. */
 function plainest(list: readonly RoleStamp[], words: string): readonly RoleStamp[] {
@@ -249,6 +263,7 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
     // A state names a picture (a "large farmhouse with outbuildings"): the art that has one in that state is the art meant,
     // before art of the same tags that draws no such thing (another set's farmhouse, drawn another way).
     const { state } = piece;
+    const sharedTags = (s: RoleStamp): number => tags.filter((tag) => s.tags.includes(tag)).length;
     // Of those, the art whose picture adds fewest words to the state asked, across stamps as `inState` ranks them within
     // one: a ", lettering" redraw made a stamp of its own never draws a piece asking for the plain picture (Harrowgate
     // Customs House, 2026-12-05: the name's hash drew the private redraws, a pale shadow painted round each).
@@ -256,14 +271,17 @@ export function namedArt(piece: NamedPiece, pool: RoleIndex): RoleStamp | undefi
         state === undefined
             ? []
             : plainest(
-                  asked.filter((s) => hasState(s, state)),
+                  fromAbove(
+                      asked.filter((s) => hasState(s, state)),
+                      state,
+                      sharedTags,
+                  ),
                   state,
               );
     const statedOrAsked = stated.length > 0 ? stated : asked;
     // Of that, the art carrying the most of the tags asked that fills the piece: a "grimdark undead stone bench" is the tomb's
     // stone bench, before an oak bench that shares only "bench" (and would otherwise win by running further along the
     // piece). Where none of the closest fills it, the next closest, and so on: a rug asked for as "runner" still lies.
-    const sharedTags = (s: RoleStamp): number => tags.filter((tag) => s.tags.includes(tag)).length;
     // A named piece stands exactly where asked, facing the way asked: art seen from above, which turns, before isometric art
     // (a chest against a side wall cannot be drawn in art that will not turn to face out from it).
     const turnable = statedOrAsked.filter((s) => !s.upright);

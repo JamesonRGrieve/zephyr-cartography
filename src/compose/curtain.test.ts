@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { seededRandom } from '../generate/random';
 import { parseSceneSpec, type RoomSpec, SCENE_SPEC_SCHEMA_VERSION } from '../generate/spec';
 import { pointInPolygon } from '../geometry/hit';
-import { curtainFeatures, moatOutlines } from './curtain';
+import { curtainFeatures, type GateDressing, moatOutlines } from './curtain';
 import { type CurtainIntent, parseMapIntent } from './intent';
 
 /** A curtain with its defaults filled, as the composer receives it. */
@@ -70,6 +70,30 @@ describe('curtain walls', () => {
         // A breach has no gate at all.
         const breach = rooms(curtainFeatures(curtainOf({ points: SQUARE, towers: { corners: false }, gates: [{ edge: 0, state: 'gap' }] }), {}));
         expect(breach.find((r) => r.doors.length === 2)?.doors.map((d) => d.type)).toEqual(['opening', 'opening']);
+    });
+
+    it('floors a gate’s passage in the ground or its own floor, never the wall’s brick, and gaps for the art hung in it', () => {
+        const walled = (gate: object): CurtainIntent =>
+            curtainOf({ points: SQUARE, thickness: 2, towers: { corners: false }, gates: [{ edge: 1, width: 4, ...gate }] });
+        const hung: string[] = [];
+        const dressing: GateDressing = {
+            ground: 'rock',
+            hang: (gate, centre, rotation) => {
+                hung.push(`${centre.x},${centre.y},${rotation}`);
+                return gate.doorTags.length === 0 ? null : { type: 'stamp', stamp: 'pack:gate', ...centre, rotation };
+            },
+        };
+        const passage = (gate: object): RoomSpec | undefined => rooms(curtainFeatures(walled(gate), {}, dressing)).find((r) => r.doors.length === 2);
+        expect(passage({})?.floor).toBe('rock');
+        expect(passage({ floor: 'floor.deck-plating' })?.floor).toBe('floor.deck-plating');
+        expect(passage({})?.doors.map((d) => d.type)).toEqual(['door', 'opening']);
+        expect(passage({ doorTags: ['cargo'] })?.doors.map((d) => d.type)).toEqual(['opening', 'opening']);
+        // On the right side's outer face, its back to the outside.
+        expect(new Set(hung)).toEqual(new Set(['31,20,90']));
+        expect(curtainFeatures(walled({ doorTags: ['cargo'] }), {}, dressing).filter((f) => f.type === 'stamp')).toHaveLength(1);
+        hung.length = 0;
+        passage({ state: 'gap', doorTags: ['cargo'] });
+        expect(hung).toEqual([]);
     });
 
     it('rings the wall with a moat outside it, a bank between, its corners rounded round the towers, never a ruled square', () => {

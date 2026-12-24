@@ -4731,6 +4731,28 @@
                                         "swing",
                                         "swivel"
                                     ]
+                                },
+                                "floor": {
+                                    "default": null,
+                                    "description": "Texture role its passage is floored in (`floor.<name>`); none: the map’s own ground.",
+                                    "anyOf": [
+                                        {
+                                            "type": "string",
+                                            "minLength": 1
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "doorTags": {
+                                    "default": [],
+                                    "description": "Door art hung in it must carry one of these tags (`cargo`, `blast`) and be as wide as its passage; none: a plain gate.",
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
                                 }
                             },
                             "required": [

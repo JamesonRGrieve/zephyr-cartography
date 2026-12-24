@@ -374,6 +374,39 @@ describe('roleIndex factions', () => {
     });
 });
 
+describe('doors and end pieces drawn more than one way', () => {
+    const picture = (state: string, over: object = {}): object => ({ state, image: `stamps/${state}.png`, width: 100, height: 20, ...over });
+
+    it('shows a door’s state from above before a side view listed first, and the side view where no other shows it', () => {
+        const airlock = stampDef('airlock', {
+            role: 'door',
+            perspective: 'orthographic',
+            door: { type: 'door' },
+            defaultVariant: 2,
+            variants: [
+                picture('shut-side', { doorState: 'closed', perspective: 'front' }),
+                picture('open-side', { doorState: 'open', perspective: 'front' }),
+                picture('shut', { doorState: 'closed' }),
+            ],
+        });
+        expect(roleIndex(stamps([airlock]), []).get('door')?.[0]?.doorStates).toEqual({ closed: 2, open: 1 });
+    });
+
+    it('caps a section seen from above with an end seen from above, never one drawn side-on', () => {
+        const shelf = (id: string, tags: readonly string[], perspective: string): object => stampDef(id, { role: 'shelf', tags, perspective });
+        const section = shelf('section', ['bar', 'shelf', 'segment'], 'orthographic');
+        const side = shelf('side-end', ['bar', 'shelf', 'end'], 'front');
+        const capOf = (defs: readonly object[]): string | undefined => {
+            const art = roleIndex(stamps(defs), [])
+                .get('shelf')
+                ?.find((s) => s.key === 'pack:section');
+            return art?.run?.cap?.key;
+        };
+        expect(capOf([section, side])).toBeUndefined();
+        expect(capOf([section, side, shelf('plan-end', ['bar', 'shelf', 'end'], 'orthographic')])).toBe('pack:plan-end');
+    });
+});
+
 describe('side-on art beside art seen from above', () => {
     const lamp = (id: string, perspective: string, over: object = {}): object => stampDef(id, { role: 'light', tags: ['lamp', id], perspective, ...over });
     const keysOf = (index: RoleIndex, role: StampRole): string[] => (index.get(role) ?? []).map((s) => s.key);
@@ -383,6 +416,57 @@ describe('side-on art beside art seen from above', () => {
         expect(keysOf(index, 'light')).toEqual(['pack:floor-lamp', 'pack:lantern']);
         expect(keysOf(strewable(index), 'light')).toEqual(['pack:floor-lamp']);
         expect(namedArt({ name: 'lantern', role: 'light', tags: ['lantern'], width: 2, height: 1 }, index)?.key).toBe('pack:lantern');
+    });
+
+    it('draws a piece named in a state from above before side-on art of the same tags, but never as a wreck', () => {
+        const crate = (id: string, perspective: string, state: string): object =>
+            stampDef(id, {
+                role: 'storage',
+                tags: ['crate'],
+                perspective,
+                variants: ['shut', state].map((said, i) => ({ state: said, image: `stamps/${id}${i}.png`, width: 100, height: 100 })),
+            });
+        const drawn = (planState: string, asked: string): string | undefined =>
+            namedArt(
+                { name: 'crate', role: 'storage', tags: ['crate'], state: asked, width: 1, height: 1 },
+                roleIndex(stamps([crate('plan', 'orthographic', planState), crate('side', 'isometric', 'open')]), []),
+            )?.key;
+        expect(drawn('open, bundles', 'open')).toBe('pack:plan');
+        expect(drawn('burnt, open', 'open')).toBe('pack:side');
+        expect(drawn('sealed', 'open')).toBe('pack:side');
+    });
+
+    it('never strews a burning barrel among stores, and still draws it for a piece named', () => {
+        const barrel = (id: string, tags: readonly string[]): object => stampDef(id, { role: 'storage', tags, perspective: 'orthographic' });
+        const index = roleIndex(stamps([barrel('fire', ['burn', 'barrel']), barrel('ale', ['ale', 'barrel'])]), []);
+        expect(keysOf(strewable(index), 'storage')).toEqual(['pack:ale']);
+        expect(namedArt({ name: 'burn barrel', role: 'storage', tags: ['burn'], width: 1, height: 1 }, index)?.key).toBe('pack:fire');
+    });
+
+    it('keeps a town’s house in the front view asked by its state, though another is drawn from above', () => {
+        const house = (id: string, perspective: string, state: string): object =>
+            stampDef(id, {
+                role: 'fitting',
+                scale: 'city',
+                tags: ['house'],
+                perspective,
+                variants: [{ state, image: `stamps/${id}.png`, width: 100, height: 100 }],
+            });
+        const index = roleIndex(stamps([house('roof', 'orthographic', 'gable end, shingles'), house('front', 'front', 'gable end')]), [], 'city');
+        expect(namedArt({ name: 'house', role: 'fitting', tags: ['house'], state: 'gable end', width: 1, height: 1 }, index)?.key).toBe('pack:front');
+    });
+
+    it('never strews art with no whole picture where its role has any, and still draws it for a piece named', () => {
+        const cache = stampDef('cache', {
+            role: 'storage',
+            tags: ['cache'],
+            perspective: 'orthographic',
+            variants: [{ state: 'cratered burnt cache', image: 'stamps/cache.png', width: 100, height: 100 }],
+        });
+        const both = roleIndex(stamps([cache, stampDef('crate', { role: 'storage', tags: ['crate'], perspective: 'orthographic' })]), []);
+        expect(keysOf(strewable(both), 'storage')).toEqual(['pack:crate']);
+        expect(namedArt({ name: 'blown cache', role: 'storage', tags: ['cache'], width: 1, height: 1 }, both)?.key).toBe('pack:cache');
+        expect(keysOf(strewable(roleIndex(stamps([cache]), [])), 'storage')).toEqual(['pack:cache']);
     });
 
     it('is strewn where it is all its role has', () => {

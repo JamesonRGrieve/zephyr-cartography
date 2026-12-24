@@ -92,7 +92,8 @@ export interface RoleStamp {
     /** For a run piece, the gate and corner pieces of its kind (never drawn alone): what a named piece may ask for by its tag. */
     readonly parts?: readonly RoleStamp[];
     /**
-     * Drawn only for a piece a map names, never strewn: `named`, side-on art beside art of its role seen from above;
+     * Drawn only for a piece a map names, never strewn: `named`, side-on art beside art of its role seen from above, or
+     * art with no whole picture (a cache drawn only cratered and burnt) or a fire barrel beside other art of its role;
      * `cold`, art of arctic ground alone off that ground, and then only for a piece asking for the cold.
      */
     readonly askedOnly?: 'named' | 'cold';
@@ -100,14 +101,21 @@ export interface RoleStamp {
     readonly unlit?: { readonly byDefault: boolean; readonly variants: readonly number[] };
 }
 
-/** The first variant of a door stamp showing each door state. */
-function doorStatesOf(stamp: CatalogStamp): Partial<Record<DoorState, number>> {
+/**
+ * The variant of a door stamp showing each door state: the first sound one seen from above, where the door is drawn so
+ * (`flat`), else the first of all (thirteen one-shots hung Airlock Door's side view, listed before its plan, 2026-12-24).
+ */
+function doorStatesOf(stamp: CatalogStamp, flat: boolean): Partial<Record<DoorState, number>> {
     const states: Partial<Record<DoorState, number>> = {};
-    stamp.variants.forEach((v, i) => {
-        if (v.doorState !== undefined && states[v.doorState] === undefined) {
-            states[v.doorState] = i;
-        }
-    });
+    const take = (suits: (v: CatalogStamp['variants'][number]) => boolean): void => {
+        stamp.variants.forEach((v, i) => {
+            if (v.doorState !== undefined && states[v.doorState] === undefined && suits(v)) {
+                states[v.doorState] = i;
+            }
+        });
+    };
+    take((v) => v.flaw === undefined && seenFromAbove(stamp, v) === flat);
+    take(() => true);
     return states;
 }
 
@@ -371,7 +379,7 @@ function roleStampOf(stamp: CatalogStamp, role: StampRole, variant: CatalogStamp
         borrowed: !inSetting,
         purposes: purposesOf(stamp.tags),
         tags: stamp.tags,
-        ...(stamp.door === undefined ? {} : { doorStates: doorStatesOf(stamp) }),
+        ...(stamp.door === undefined ? {} : { doorStates: doorStatesOf(stamp, flat) }),
         ...unlitOf(stamp, role),
         // A state to ask for only where there is another to choose from.
         ...(stamp.variants.length > 1
@@ -419,7 +427,7 @@ export const drawnAs = (art: RoleStamp): { readonly stamp: string; readonly vari
 });
 
 /** Words of a variant's state showing its piece wrecked. */
-const WRECKED_STATE = /\b(burnt|burned|cratered|destroyed|ruined|broken|wrecked|smashed|toppled|collapsed|shattered)\b/u;
+export const WRECKED_STATE = /\b(burnt|burned|cratered|destroyed|ruined|broken|wrecked|smashed|toppled|collapsed|shattered)\b/u;
 
 /**
  * The variant `stamp` is drawn in: its default, unless that one is drawn side-on and another looks down on the piece, then
@@ -549,6 +557,8 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
     const index = new Map<StampRole, RoleStamp[]>();
     const borrowed = new Map<StampRole, RoleStamp[]>();
     const orthographic = new Set<string>();
+    // Art drawn in a wreck's picture, having no whole one seen from above.
+    const wrecked = new Set<string>();
     // The end pieces of runs, set apart to cap the sections of their kind.
     const ends: RoleStamp[] = [];
     // A run's gates, corners and a counter's ends, kept out of every list, carried by the run pieces of their kind.
@@ -580,6 +590,9 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
         if (seenFromAbove(stamp, variant)) {
             orthographic.add(stamp.key);
         }
+        if (WRECKED_STATE.test(variant.state)) {
+            wrecked.add(stamp.key);
+        }
         const part = partOf(role, stamp.tags);
         if (part !== undefined) {
             if (part === 'end') {
@@ -594,11 +607,12 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
         const into = inSetting ? index : borrowed;
         into.set(role, [...(into.get(role) ?? []), entry]);
     }
-    // A section with an end piece of its kind stands capped at both ends, never with its cut ends bare.
+    // A section with an end piece of its kind, drawn as it is, stands capped at both ends, never with its cut ends bare. An
+    // end drawn side-on never caps a section seen from above (a tavern's back bar, 2026-12-24).
     const withEnds = (entry: RoleStamp): RoleStamp => {
         const kind = kindOf(entry);
         const ofKind = (piece: RoleStamp): boolean => piece.role === entry.role && kindOf(piece).some((tag) => kind.includes(tag));
-        const end = RUN_ROLES.includes(entry.role) ? ends.find(ofKind) : undefined;
+        const end = RUN_ROLES.includes(entry.role) ? ends.find((piece) => ofKind(piece) && piece.upright === entry.upright) : undefined;
         const parts = RUN_ROLES.includes(entry.role) ? apart.filter(ofKind) : [];
         const withParts = parts.length === 0 ? entry : { ...entry, parts };
         return end === undefined ? withParts : capped(withParts, end);
@@ -617,7 +631,14 @@ export function roleIndex(stamps: readonly CatalogStamp[], settings: readonly st
         if (flat.length === 0 || role === 'fitting') {
             return list;
         }
-        return NAMED_SIDE_ON_ROLES.includes(role) ? list.map((s) => (orthographic.has(s.key) ? s : { ...s, askedOnly: 'named' as const })) : flat;
+        if (!NAMED_SIDE_ON_ROLES.includes(role)) {
+            return flat;
+        }
+        // A cache drawn only as a burnt crater lay among an intact store's crates (Stack Nine, 2026-12-24).
+        // Nor is a barrel with a fire in it stores: two burned beside a bunker store's rations and ammunition (40k b67, same day).
+        const whole = flat.filter((s) => !wrecked.has(s.key) && !(role === 'storage' && s.tags.includes('burn')));
+        const strewn = new Set((whole.length > 0 ? whole : flat).map((s) => s.key));
+        return list.map((s) => (strewn.has(s.key) ? s : { ...s, askedOnly: 'named' as const }));
     };
     const roles = new Set([...index.keys(), ...borrowed.keys()]);
     return new Map(

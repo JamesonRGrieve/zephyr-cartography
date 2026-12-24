@@ -19,7 +19,7 @@ import { DAYLIGHT_MAX_DARKNESS } from '../tools/daylight';
 import { WALL_BAND_SQUARES } from '../tools/materials';
 import { type Flight, flightFor, narrowestFlight, type StormDoorway, stormDoorway, wayDownOver, withStairTags } from './access';
 import { chartMarks } from './chart-marks';
-import { curtainFeatures, moatOutlines } from './curtain';
+import { curtainFeatures, type GateDressing, moatOutlines } from './curtain';
 import { grown } from './detour';
 import { districtFeatures } from './district';
 import { composeExterior, type LaidPath } from './exterior';
@@ -343,6 +343,23 @@ function hungDoor(slot: DoorSlot, rect: Rect, stamps: RoleIndex, tags: readonly 
         rotation: (BACK_TO_WALL[slot.side] + art.turn) % FULL_TURN,
         variant,
         scale: (art.scale ?? 1) * (width / art.width),
+    };
+}
+
+/** The ground a map's curtain gates show in their passages, and the door art hung in a gate that asks for some, as in a doorway. */
+function gateDressing(intent: MapIntent, stamps: RoleIndex): GateDressing {
+    const painted = intent.groundTexture !== null && /^floor\..+/u.test(intent.groundTexture) ? intent.groundTexture : null;
+    return {
+        ground: painted ?? intent.ground,
+        hang: (gate, centre, rotation) => {
+            if (gate.doorTags.length === 0) {
+                return null;
+            }
+            // Hung as in the top wall of a box as wide as the gate, then stood in the gate's own face.
+            const slot: DoorSlot = { side: 'top', at: 0, width: gate.width, open: gate.state === 'open' };
+            const door = hungDoor(slot, { x: 0, y: 0, w: gate.width, h: 1 }, stamps, gate.doorTags);
+            return door?.type === 'stamp' ? { ...door, ...centre, rotation: ((door.rotation ?? 0) + rotation) % FULL_TURN } : null;
+        },
     };
 }
 
@@ -1329,7 +1346,7 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
     // Raised platforms over the ground, each with its stair up from it: after the buildings, so they move nothing in them.
     const platforms = platformFeatures(intent.platforms, { stamps, nameable, random, ground: levelOf(0), above: levelOf(1), below: depth > 0 });
     // Curtain walls round baileys and camps; nothing outdoors grows or stands on their masonry.
-    const curtains = intent.curtains.flatMap((c) => curtainFeatures(c, levelOf(0)));
+    const curtains = intent.curtains.flatMap((c) => curtainFeatures(c, levelOf(0), gateDressing(intent, stamps)));
     const masonry = curtains.flatMap((f): Rect[] => (f.type === 'room' ? [boundsOf(f.points)] : []));
     // A curtain's moat is still water like any lake: its shore dressed, nothing growing in it.
     const moatRandom = seededRandom(intent.seed + MOAT_STREAM);

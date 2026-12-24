@@ -377,6 +377,11 @@ const curtain = z
                             .enum(DOOR_ANIMATIONS)
                             .default('swing')
                             .describe('How its gate opens: `swing` leaves, `ascend` a portcullis, `slide` a sliding gate.'),
+                        floor: text.nullable().default(null).describe('Texture role its passage is floored in (`floor.<name>`); none: the map’s own ground.'),
+                        doorTags: z
+                            .array(text)
+                            .default([])
+                            .describe('Door art hung in it must carry one of these tags (`cargo`, `blast`) and be as wide as its passage; none: a plain gate.'),
                     })
                     .strict(),
             )
