@@ -610,6 +610,7 @@ describe('roleIndex purposes', () => {
                 stampDef('evidence', { role: 'storage', tags: ['stasis', 'evidence', 'locker'] }),
                 stampDef('smuggled', { role: 'storage', tags: ['smuggler', 'cache'] }),
                 stampDef('augmetic', { role: 'shelf', tags: ['augmetic', 'parts', 'shelf'] }),
+                stampDef('bionic', { role: 'shelf', tags: ['bionic', 'parts', 'shelf'] }),
                 stampDef('troop', { role: 'bench', tags: ['troop', 'seat', 'bench'] }),
                 stampDef('effluent', { role: 'decal', tags: ['effluent', 'stain'] }),
                 stampDef('coolant', { role: 'decal', tags: ['coolant', 'stain'] }),

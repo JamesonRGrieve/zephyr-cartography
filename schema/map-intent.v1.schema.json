@@ -4042,48 +4042,105 @@
                         "description": "Patches of other ground over its floor (damp, grit, moss), laid over the cut floor so it is never one even tone.",
                         "type": "array",
                         "items": {
-                            "type": "object",
-                            "properties": {
-                                "centre": {
+                            "anyOf": [
+                                {
                                     "type": "object",
                                     "properties": {
-                                        "x": {
-                                            "type": "number"
+                                        "centre": {
+                                            "type": "object",
+                                            "properties": {
+                                                "x": {
+                                                    "type": "number"
+                                                },
+                                                "y": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "x",
+                                                "y"
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "In grid squares from the map’s top-left corner."
                                         },
-                                        "y": {
-                                            "type": "number"
+                                        "radius": {
+                                            "type": "number",
+                                            "exclusiveMinimum": 0
+                                        },
+                                        "texture": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Ground texture role of the patch (`floor.mud` for a damp hollow, `floor.gravel` for loose grit)."
+                                        },
+                                        "blend": {
+                                            "description": "How wide its edge fades into the floor, in squares.",
+                                            "type": "number",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 4
                                         }
                                     },
                                     "required": [
-                                        "x",
-                                        "y"
+                                        "centre",
+                                        "radius",
+                                        "texture"
                                     ],
                                     "additionalProperties": false,
-                                    "description": "In grid squares from the map’s top-left corner."
+                                    "description": "A soft patch of other ground on its floor, its edge irregular and feathered."
                                 },
-                                "radius": {
-                                    "type": "number",
-                                    "exclusiveMinimum": 0
-                                },
-                                "texture": {
-                                    "type": "string",
-                                    "minLength": 1,
-                                    "description": "Ground texture role of the patch (`floor.mud` for a damp hollow, `floor.gravel` for loose grit)."
-                                },
-                                "blend": {
-                                    "description": "How wide its edge fades into the floor, in squares.",
-                                    "type": "number",
-                                    "exclusiveMinimum": 0,
-                                    "maximum": 4
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "centre": {
+                                            "type": "object",
+                                            "properties": {
+                                                "x": {
+                                                    "type": "number"
+                                                },
+                                                "y": {
+                                                    "type": "number"
+                                                }
+                                            },
+                                            "required": [
+                                                "x",
+                                                "y"
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "In grid squares from the map’s top-left corner."
+                                        },
+                                        "size": {
+                                            "type": "object",
+                                            "properties": {
+                                                "width": {
+                                                    "type": "number",
+                                                    "exclusiveMinimum": 0
+                                                },
+                                                "height": {
+                                                    "type": "number",
+                                                    "exclusiveMinimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "width",
+                                                "height"
+                                            ],
+                                            "additionalProperties": false,
+                                            "description": "The rectangle it covers, exactly: a chamber’s own size."
+                                        },
+                                        "texture": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "Ground texture role of the floor laid."
+                                        }
+                                    },
+                                    "required": [
+                                        "centre",
+                                        "size",
+                                        "texture"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "Another floor over one whole chamber: an exact, crisp-edged rectangle, given the chamber’s own centre and size."
                                 }
-                            },
-                            "required": [
-                                "centre",
-                                "radius",
-                                "texture"
-                            ],
-                            "additionalProperties": false,
-                            "description": "A soft patch of other ground on its floor, its edge irregular and feathered."
+                            ]
                         }
                     }
                 },
@@ -4211,6 +4268,15 @@
                         "description": "Texture role of the courtyards open in its larger blocks.",
                         "type": "string",
                         "minLength": 1
+                    },
+                    "doorTags": {
+                        "default": [],
+                        "description": "Door art hung in its blocks’ front doors must carry one of these tags (`bulkhead`, `timber`) and be a square wide; none: plain doors.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "minLength": 1
+                        }
                     },
                     "streetPieces": {
                         "default": [],

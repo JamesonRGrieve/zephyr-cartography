@@ -187,6 +187,7 @@ const PURPOSE_TAGS: Readonly<Record<string, readonly RoomPurpose[]>> = {
     kennel: ['storage'],
     containment: ['storage', 'medicae', 'interrogation'],
     augmetic: ['workshop', 'medicae', 'storage'],
+    bionic: ['workshop', 'medicae', 'storage'],
     troop: ['barracks', 'mess', 'command'],
     // Effluent's green stain is a works' or a store's floor, never a wash-house's or a home's: strewn as grime it read as moss
     // (the laundromat's hall, Solenne review render goal112, 2026-11-16; twice before on the corpse-paste maps).

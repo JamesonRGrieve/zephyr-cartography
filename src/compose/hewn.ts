@@ -237,7 +237,20 @@ export function hewnFeatures(
     // so a network without them keeps the random stream every map composed before them had.
     const wander = noiseField(random, 1);
     const onFloor = (p: Point): boolean => drawn.some((outline) => pointInPolygon(p, outline));
-    const patches = network.patches.flatMap(({ centre, radius, texture, blend }): FeatureInput[] => {
+    const patches = network.patches.flatMap((patch): FeatureInput[] => {
+        const { centre, texture } = patch;
+        // One laid by its size is that rectangle exactly, a chamber floored edge to edge: no wander, no drawing in.
+        if ('size' in patch) {
+            const [dx, dy] = [patch.size.width / 2, patch.size.height / 2];
+            const corners = [
+                { x: centre.x - dx, y: centre.y - dy },
+                { x: centre.x + dx, y: centre.y - dy },
+                { x: centre.x + dx, y: centre.y + dy },
+                { x: centre.x - dx, y: centre.y + dy },
+            ];
+            return [{ type: 'region', biome: 'rock', texture, points: corners, sharp: true, ...level }];
+        }
+        const { radius, blend } = patch;
         const feather = blend ?? PATCH_FEATHER;
         // Its outline with `clear` squares of floor every way round each point, and round each side's middle too.
         const outlineClear = (clear: number): Point[] => {

@@ -346,20 +346,25 @@ function hungDoor(slot: DoorSlot, rect: Rect, stamps: RoleIndex, tags: readonly 
     };
 }
 
+/** Door art carrying one of `tags`, `width` squares wide, hung as in a room's top wall, then stood on `centre` and turned `rotation`. */
+function doorArtAt(
+    { width, open: ajar }: { readonly width: number; readonly open: boolean },
+    centre: Point,
+    rotation: number,
+    stamps: RoleIndex,
+    tags: readonly string[],
+): FeatureInput | null {
+    const door = hungDoor({ side: 'top', at: 0, width, open: ajar }, { x: 0, y: 0, w: width, h: 1 }, stamps, tags);
+    return door?.type === 'stamp' ? { ...door, ...centre, rotation: ((door.rotation ?? 0) + rotation) % FULL_TURN } : null;
+}
+
 /** The ground a map's curtain gates show in their passages, and the door art hung in a gate that asks for some, as in a doorway. */
 function gateDressing(intent: MapIntent, stamps: RoleIndex): GateDressing {
     const painted = intent.groundTexture !== null && /^floor\..+/u.test(intent.groundTexture) ? intent.groundTexture : null;
     return {
         ground: painted ?? intent.ground,
-        hang: (gate, centre, rotation) => {
-            if (gate.doorTags.length === 0) {
-                return null;
-            }
-            // Hung as in the top wall of a box as wide as the gate, then stood in the gate's own face.
-            const slot: DoorSlot = { side: 'top', at: 0, width: gate.width, open: gate.state === 'open' };
-            const door = hungDoor(slot, { x: 0, y: 0, w: gate.width, h: 1 }, stamps, gate.doorTags);
-            return door?.type === 'stamp' ? { ...door, ...centre, rotation: ((door.rotation ?? 0) + rotation) % FULL_TURN } : null;
-        },
+        hang: (gate, centre, rotation) =>
+            gate.doorTags.length === 0 ? null : doorArtAt({ width: gate.width, open: gate.state === 'open' }, centre, rotation, stamps, gate.doorTags),
     };
 }
 
@@ -1404,10 +1409,17 @@ export function composeMap(intent: MapIntent, loaded: RoleIndex, preferences: Pr
         ...intent.props.flatMap((p) => ('at' in p ? [squareAround(p.at, PROP_CLEARANCE)] : [])),
     ];
     const districts = intent.districts.map((d, i) =>
-        districtFeatures(d, outdoors, random, levelOf(0), {
-            boxes: [...standing, ...intent.districts.slice(0, i).map((earlier) => earlier.area)],
-            paths: exterior.paths,
-        }),
+        districtFeatures(
+            d,
+            outdoors,
+            random,
+            levelOf(0),
+            {
+                boxes: [...standing, ...intent.districts.slice(0, i).map((earlier) => earlier.area)],
+                paths: exterior.paths,
+            },
+            (width, centre, turn) => (d.doorTags.length === 0 ? null : doorArtAt({ width, open: false }, centre, turn, stamps, d.doorTags)),
+        ),
     );
     // Networks cut on one level open into each other where they overlap (joinNetworks).
     // A cut that runs into a building stops at its walls (openIntoBuildings).

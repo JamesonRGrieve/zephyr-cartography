@@ -314,15 +314,25 @@ const hewn = z
             .default([]),
         patches: z
             .array(
-                z
-                    .object({
-                        centre: point,
-                        radius: squares,
-                        texture: text.describe('Ground texture role of the patch (`floor.mud` for a damp hollow, `floor.gravel` for loose grit).'),
-                        blend: z.number().positive().max(4).optional().describe('How wide its edge fades into the floor, in squares.'),
-                    })
-                    .strict()
-                    .describe('A soft patch of other ground on its floor, its edge irregular and feathered.'),
+                z.union([
+                    z
+                        .object({
+                            centre: point,
+                            radius: squares,
+                            texture: text.describe('Ground texture role of the patch (`floor.mud` for a damp hollow, `floor.gravel` for loose grit).'),
+                            blend: z.number().positive().max(4).optional().describe('How wide its edge fades into the floor, in squares.'),
+                        })
+                        .strict()
+                        .describe('A soft patch of other ground on its floor, its edge irregular and feathered.'),
+                    z
+                        .object({
+                            centre: point,
+                            size: z.object({ width: squares, height: squares }).strict().describe('The rectangle it covers, exactly: a chamber’s own size.'),
+                            texture: text.describe('Ground texture role of the floor laid.'),
+                        })
+                        .strict()
+                        .describe('Another floor over one whole chamber: an exact, crisp-edged rectangle, given the chamber’s own centre and size.'),
+                ]),
             )
             .default([])
             .describe('Patches of other ground over its floor (damp, grit, moss), laid over the cut floor so it is never one even tone.'),
@@ -416,6 +426,10 @@ const district = z
         roofs: z.array(text).min(1).default(['floor.deck-plating']).describe('Texture roles its roofs are drawn in, one to a block, chosen among them.'),
         wall: text.default('wall.concrete').describe('Wall texture role round each block.'),
         courtyard: text.default('floor.concrete').describe('Texture role of the courtyards open in its larger blocks.'),
+        doorTags: z
+            .array(text)
+            .default([])
+            .describe('Door art hung in its blocks’ front doors must carry one of these tags (`bulkhead`, `timber`) and be a square wide; none: plain doors.'),
         streetPieces: z
             .array(z.object({ ...namedPieceSize }).strict())
             .default([])

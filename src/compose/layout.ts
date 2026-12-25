@@ -283,6 +283,38 @@ export function sharedWall(a: Rect, b: Rect): { side: Side; from: number; to: nu
     return null;
 }
 
+/** The corners at the ends of each side of a room, in the order its wall runs (left to right, top to bottom). */
+const END_CORNERS: Readonly<Record<Side, readonly [RoomIntent['chamferAt'][number], RoomIntent['chamferAt'][number]]>> = {
+    top: ['top-left', 'top-right'],
+    right: ['top-right', 'bottom-right'],
+    bottom: ['bottom-left', 'bottom-right'],
+    left: ['top-left', 'bottom-left'],
+};
+
+/** The stretch of `room`'s `side` wall left between the corners its chamfer cuts, in whole squares. */
+function uncutSpan({ rect, intent }: PlacedRoom, side: Side): { from: number; to: number } {
+    const { from, to } = edgeSpan(rect, side);
+    const depth = Math.ceil(intent.chamfer ?? 0);
+    const [first, last] = END_CORNERS[side];
+    return { from: from + (intent.chamferAt.includes(first) ? depth : 0), to: to - (intent.chamferAt.includes(last) ? depth : 0) };
+}
+
+/**
+ * The wall two rooms share and the stretch of it a door may stand in: clear of the corners either room has cut off, which
+ * are solid masonry (40k render b76, 2026-12-24: a sacristy's door opened into its sanctuary's cut corner). Null where
+ * they share no wall or none of it is clear.
+ */
+function openWall(a: PlacedRoom, b: PlacedRoom): { side: Side; whole: { from: number; to: number }; clear: { from: number; to: number } } | null {
+    const wall = sharedWall(a.rect, b.rect);
+    if (!wall) {
+        return null;
+    }
+    const { side, from, to } = wall;
+    const [mine, theirs] = [uncutSpan(a, side), uncutSpan(b, OPPOSITE_SIDE[side])];
+    const clear = { from: Math.max(from, mine.from, theirs.from), to: Math.min(to, mine.to, theirs.to) };
+    return clear.to - clear.from < 1 ? null : { side, whole: { from, to }, clear };
+}
+
 /** A door square along [from, to): away from the corners when the wall is long enough. */
 function doorAt(from: number, to: number, random: Random): number {
     return to - from >= 3 ? randomInt(random, from + 1, to - 2) : randomInt(random, from, to - 1);
@@ -306,20 +338,25 @@ const edgeSpan = (room: Rect, side: Side): { from: number; to: number } =>
 const ARCH_PIER = 1;
 
 /**
- * Where an archway opens the wall two rooms share (from `from` to `to`):
- * `width` squares of it centred at `at` of the wall's length (its middle
- * when null), kept a pier in from each end; where no width is asked, the
- * whole wall but a pier at each end where it is wide enough to keep them (a
- * corridor's mouth is open wall to wall).
+ * Where an archway opens the wall two rooms share, within its `wall` clear of
+ * cut corners: `width` squares centred at `at` of the `whole` wall's length
+ * (its middle when null), kept a pier in from each end; where no width is
+ * asked, all that is clear but a pier at each end where it is wide enough to
+ * keep them (a corridor's mouth is open wall to wall).
  */
-function archSpan(wall: { readonly from: number; readonly to: number }, width: number | null, at: number | null): { at: number; width: number } {
+function archSpan(
+    wall: { readonly from: number; readonly to: number },
+    whole: { readonly from: number; readonly to: number },
+    width: number | null,
+    at: number | null,
+): { at: number; width: number } {
     const span = wall.to - wall.from;
     const pier = span > 2 * ARCH_PIER + 1 ? ARCH_PIER : 0;
     const most = span - 2 * pier;
     if (width === null || width >= most) {
         return { at: wall.from + pier, width: most };
     }
-    const centre = wall.from + (at ?? 1 / 2) * span;
+    const centre = whole.from + (at ?? 1 / 2) * (whole.to - whole.from);
     const start = Math.round(Math.min(Math.max(centre - width / 2, wall.from + pier), wall.to - pier - width));
     return { at: start, width };
 }
@@ -334,18 +371,18 @@ function interiorDoors(rooms: readonly PlacedRoom[], random: Random): { doors: P
         return up === key ? key : rootOf(up);
     };
     const connect = (a: PlacedRoom, b: PlacedRoom, joint: Joint = 'door'): boolean => {
-        const wall = sharedWall(a.rect, b.rect);
+        const wall = openWall(a, b);
         if (!wall) {
             return false;
         }
-        const span = wall.to - wall.from;
+        const { whole, clear } = wall;
         if (joint === 'arch') {
             doors.push({
                 room: a.key,
                 to: b.key,
                 slot: {
                     side: wall.side,
-                    ...archSpan(wall, a.intent.archWidth ?? b.intent.archWidth, a.intent.archAt ?? b.intent.archAt),
+                    ...archSpan(clear, whole, a.intent.archWidth ?? b.intent.archWidth, a.intent.archAt ?? b.intent.archAt),
                     open: true,
                     arch: true,
                 },
@@ -353,7 +390,8 @@ function interiorDoors(rooms: readonly PlacedRoom[], random: Random): { doors: P
         } else {
             // Where either room asks, there along the wall they share: a row of cells with their doors alike.
             const asked = a.intent.doorAt ?? b.intent.doorAt;
-            const at = asked === null ? doorAt(wall.from, wall.to, random) : wall.from + Math.round(asked * (span - 1));
+            const wanted = asked === null ? doorAt(clear.from, clear.to, random) : whole.from + Math.round(asked * (whole.to - whole.from - 1));
+            const at = Math.min(Math.max(wanted, clear.from), clear.to - 1);
             // Locked where either room is locked, else standing open where either is left open.
             const locked = a.intent.doorLocked || b.intent.doorLocked;
             const leftOpen = a.intent.doorOpen || b.intent.doorOpen;
@@ -375,8 +413,8 @@ function interiorDoors(rooms: readonly PlacedRoom[], random: Random): { doors: P
     // Rooms still cut off: join them to what they touch, the longest shared walls first.
     const touching = rooms.flatMap((a, i) =>
         rooms.slice(i + 1).flatMap((b) => {
-            const wall = sharedWall(a.rect, b.rect);
-            return wall ? [{ a, b, length: wall.to - wall.from }] : [];
+            const wall = openWall(a, b);
+            return wall ? [{ a, b, length: wall.clear.to - wall.clear.from }] : [];
         }),
     );
     touching.sort((x, y) => y.length - x.length);

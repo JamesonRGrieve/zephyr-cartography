@@ -18,6 +18,7 @@ const district = (over: Partial<DistrictIntent>): DistrictIntent => ({
     frontage: 0.3,
     streetGrime: 0,
     roofPieces: [],
+    doorTags: [],
     ...over,
 });
 
@@ -223,6 +224,33 @@ describe('districts', () => {
         expect(front.inside).toEqual({ x: 2.5, y: 0, w: 1, h: 1 });
         // An outline with no sides still answers, its door at the origin.
         expect(withFrontDoor([]).door).toBe(0);
+    });
+
+    it('hangs the art it is given in each block’s front door, its back to the street, the wall gapping for it; plain without', () => {
+        const turns: number[] = [];
+        const hung = districtFeatures(district({}), TEST_ROLES, seededRandom(5), { level: 'ground' }, undefined, (width, centre, turn) => {
+            expect(width).toBe(1);
+            turns.push(turn);
+            return { type: 'stamp', stamp: 'test:street-door', ...centre, rotation: turn };
+        }).features;
+        const doorsIn = (features: typeof hung): string[] =>
+            features.flatMap((f) => (f.type === 'room' && f.floor === 'floor.deck-plating' ? (f.doors ?? []).map((d) => String(d.type)) : []));
+        const art = hung.flatMap((f) => (f.type === 'stamp' && f.stamp === 'test:street-door' ? [f] : []));
+        expect(art.length).toBeGreaterThan(1);
+        expect(art.every((f) => f.level === 'ground')).toBe(true);
+        expect(new Set(doorsIn(hung))).toEqual(new Set(['opening']));
+        expect(doorsIn(hung)).toHaveLength(art.length);
+        expect(turns.every((turn) => [0, 90, 180, 270].includes(turn))).toBe(true);
+        // Each stands on its block's edge, its back outward.
+        const blocks = rooms(hung).filter((r) => r.floor === 'floor.deck-plating');
+        const step: Readonly<Record<number, readonly [number, number]>> = { 0: [0, -0.5], 90: [0.5, 0], 180: [0, 0.5], 270: [-0.5, 0] };
+        for (const { x, y, rotation } of art) {
+            const [dx, dy] = step[rotation ?? 0] ?? [0, 0];
+            const inside = { x: x - dx, y: y - dy, w: 0.01, h: 0.01 };
+            expect(blocks.some((b) => overlaps(b, inside))).toBe(true);
+        }
+        const plain = districtFeatures(district({}), TEST_ROLES, seededRandom(5), {}).features;
+        expect(new Set(doorsIn(plain))).toEqual(new Set(['door']));
     });
 
     it('never ruled: blocks stand back differently, some lose a corner to a yard, larger ones keep a courtyard', () => {

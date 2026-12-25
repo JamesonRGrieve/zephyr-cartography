@@ -169,6 +169,42 @@ describe('hewn passages', () => {
         expect(plain.every((f) => f.type === 'room')).toBe(true);
     });
 
+    it('lays a patch given a size as that exact rectangle, never out into the gallery leaving its chamber', () => {
+        const over = {
+            ruled: true,
+            chambers: [{ centre: { x: 10, y: 10 }, width: 8, height: 6 }],
+            passages: [
+                {
+                    points: [
+                        { x: 14, y: 10 },
+                        { x: 24, y: 10 },
+                    ],
+                    width: 2,
+                },
+            ],
+        };
+        const soft = { centre: { x: 10, y: 10 }, radius: 2, texture: 'floor.mud' };
+        const floor = { centre: { x: 10, y: 10 }, size: { width: 8, height: 6 }, texture: 'floor.gravel' };
+        const regions = (patches: HewnIntent['patches']) =>
+            hewnFeatures(network({ ...over, patches }), MAP, seededRandom(4), { level: 'cellar-1' }).filter((f) => f.type === 'region');
+        const [laid, after] = regions([floor, soft]);
+        expect(laid).toEqual({
+            type: 'region',
+            biome: 'rock',
+            texture: 'floor.gravel',
+            points: [
+                { x: 6, y: 7 },
+                { x: 14, y: 7 },
+                { x: 14, y: 13 },
+                { x: 6, y: 13 },
+            ],
+            sharp: true,
+            level: 'cellar-1',
+        });
+        // A ragged patch in the same network draws as it does alone.
+        expect(after).toEqual(regions([soft])[0]);
+    });
+
     it('keeps a patch’s feather where one side of it nears a wall, drawing in that side alone', () => {
         const chambers = [{ centre: { x: 15, y: 10 }, width: 16, height: 14 }];
         // Its east side comes within its feather of the wall; the rest lies on open floor.

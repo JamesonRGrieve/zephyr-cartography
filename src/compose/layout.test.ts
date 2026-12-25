@@ -274,6 +274,42 @@ describe('doors as the design places them', () => {
         expect(archOf(narthex({ archWidth: 40 }))).toMatchObject({ at: 1, width: 15 });
     });
 
+    it('opens no door or archway into a cut corner, whichever of the two rooms is cut, and none where the cuts leave no wall', () => {
+        const between = (sanctuary: object, sacristy: object, seed: number): object | undefined =>
+            layOut(
+                pinned([
+                    { key: 'sanctuary', purpose: 'chapel', rect: { x: 0, y: 0, w: 12, h: 10 }, entrance: true, ...sanctuary },
+                    { key: 'sacristy', purpose: 'storage', rect: { x: 12, y: 0, w: 8, h: 10 }, ...sacristy },
+                ]),
+                { x: 0, y: 0, w: 20, h: 10 },
+                seed,
+            ).doors.find((d) => d.to !== null)?.slot;
+        const atOf = (slot: object | undefined): number => (slot !== undefined && 'at' in slot && typeof slot.at === 'number' ? slot.at : NaN);
+        const cut = { chamfer: 3, chamferAt: ['top-left', 'top-right'] };
+        for (let seed = 1; seed <= 24; seed++) {
+            // The sanctuary's top right corner is cut three squares down the wall they share.
+            expect(atOf(between(cut, { opensTo: ['sanctuary'] }, seed))).toBeGreaterThanOrEqual(3);
+            // The sacristy cut instead, at the same end of that wall.
+            expect(atOf(between({}, { opensTo: ['sanctuary'], ...cut }, seed))).toBeGreaterThanOrEqual(3);
+            // Cut at the wall's far end.
+            expect(atOf(between({ chamfer: 3, chamferAt: ['bottom-right'] }, { opensTo: ['sanctuary'] }, seed))).toBeLessThanOrEqual(6);
+        }
+        // Asked for within the cut, it stands at the nearest clear square; asked for clear of it, where asked.
+        expect(between(cut, { opensTo: ['sanctuary'], doorAt: 0 }, 1)).toMatchObject({ at: 3 });
+        expect(between(cut, { opensTo: ['sanctuary'], doorAt: 0.5 }, 1)).toMatchObject({ at: 5 });
+        // An archway opens what is clear, but its piers.
+        expect(between(cut, { archTo: ['sanctuary'] }, 1)).toMatchObject({ at: 4, width: 5, arch: true });
+        const none = layOut(
+            pinned([
+                { key: 'sanctuary', purpose: 'chapel', rect: { x: 0, y: 0, w: 12, h: 10 }, entrance: true, chamfer: 5 },
+                { key: 'sacristy', purpose: 'storage', rect: { x: 12, y: 0, w: 8, h: 10 }, opensTo: ['sanctuary'] },
+            ]),
+            { x: 0, y: 0, w: 20, h: 10 },
+            1,
+        );
+        expect(none.unmet).toEqual([['sacristy', 'sanctuary']]);
+    });
+
     it('puts a room’s doors where along the wall it asks, alike in a row of cells', () => {
         const cells = [0, 5, 10, 15].map((x, i) => ({ key: `cell-${i}`, purpose: 'bedroom', rect: { x, y: 0, w: 5, h: 6 }, opensTo: ['hall'], doorAt: 0.25 }));
         const layout = layOut(

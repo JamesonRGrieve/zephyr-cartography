@@ -373,6 +373,20 @@ export function withFrontDoor(outline: readonly Point[]): { readonly points: Poi
     };
 }
 
+/** The middle of a block's front door and the turn that stands its back outward (0 in a top wall, 90 in a right one). */
+function doorwayOf({ points, door }: ReturnType<typeof withFrontDoor>): { readonly centre: Point; readonly turn: number } {
+    const [a, b] = [points[door] ?? ORIGIN, points[door + 1] ?? ORIGIN];
+    // The outline runs clockwise, so outward lies to the left of the way it runs.
+    const out = { x: b.y - a.y, y: a.x - b.x };
+    return {
+        centre: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        turn: (Math.round((Math.atan2(out.x, -out.y) * HALF_TURN) / Math.PI) + 2 * HALF_TURN) % (2 * HALF_TURN),
+    };
+}
+
+/** The door art a map hangs in a block's front door centred on `centre`, its back turned `turn`; null: a plain door. */
+export type StreetDoor = (width: number, centre: Point, turn: number) => FeatureInput | null;
+
 /** The turn that stands a piece against a block's `side`, outside it: its back (the image's top) to the block. */
 const BACK_TO_BLOCK: Readonly<Record<Side, number>> = { top: 180, right: 270, bottom: 0, left: 90 };
 
@@ -510,7 +524,8 @@ const HALF_TURN = 180;
  * The blocks `district` builds: each a walled roof (a room floored in its
  * roof), a large one round a courtyard (a room floored in the street's paving
  * within it), none on the ground kept open; and its streets' pieces against
- * their frontages, with the names of those no art draws.
+ * their frontages, with the names of those no art draws. `hang` gives the
+ * art its front doors are hung with; the wall gaps for it, as it is the door.
  */
 export function districtFeatures(
     district: DistrictIntent,
@@ -518,6 +533,7 @@ export function districtFeatures(
     random: Random,
     level: { level?: string },
     clear: DistrictClearance = NO_CLEARANCE,
+    hang: StreetDoor = () => null,
 ): { features: FeatureInput[]; boxed: string[] } {
     const build = (floor: string): RoomBuild => ({ floor, wall: district.wall, wallKind: 'solid', ceiling: true });
     const outlines: Point[][] = [];
@@ -557,7 +573,13 @@ export function districtFeatures(
             outlines.push(outline);
             const roofing = district.roofs[randomInt(random, 0, district.roofs.length - 1)] ?? 'floor.deck-plating';
             const front = withFrontDoor(outline);
-            const door = { segment: front.door, type: 'door' as const, state: 'closed' as const, sound: null, animation: null };
+            const { centre, turn } = doorwayOf(front);
+            const art = hang(BLOCK_DOOR, centre, turn);
+            const door =
+                art === null
+                    ? { segment: front.door, type: 'door' as const, state: 'closed' as const, sound: null, animation: null }
+                    : { segment: front.door, type: 'opening' as const, state: 'open' as const, sound: null, animation: null };
+            const hung = art === null ? [] : [{ ...art, ...level }];
             const roof: FeatureInput = { ...outlineRoomSpec(front.points, build(roofing), [door]), ...level };
             // The way into the building's own map, just inside its door; leading nowhere until the GM links it.
             const { inside } = front;
@@ -572,7 +594,7 @@ export function districtFeatures(
             };
             if (!courtyard) {
                 dressRoof(outline, null);
-                return [roof, way];
+                return [roof, way, ...hung];
             }
             // Its size and where it lies differ block to block, never nearer the edge than a quarter of the block.
             const share = (): number => COURTYARD.share[0] + random() * (COURTYARD.share[1] - COURTYARD.share[0]);
@@ -588,7 +610,7 @@ export function districtFeatures(
             ];
             dressRoof(outline, { x: cx, y: cy, w: cw, h: ch });
             // Drawn after the roof, so it lies over it: a room within a room is drawn above it.
-            return [roof, { ...outlineRoomSpec(court, build(district.courtyard)), ...level }, way];
+            return [roof, { ...outlineRoomSpec(court, build(district.courtyard)), ...level }, way, ...hung];
         });
     const dressed = frontagePieces(district, outlines.map(boundsOf), stamps, random, level, clear.boxes);
     const grime = streetGrime(district, outlines.map(boundsOf), [...clear.boxes, ...district.keepOpen, ...dressed.spots], stamps, random, level);
