@@ -351,6 +351,38 @@ describe('districts', () => {
         expect(stains.every((stain) => blocks.some((b) => overlaps(grownBox(stain, 0.55), b)))).toBe(true);
     });
 
+    it('stands no street piece before a block’s own front door (2026-12-24: Hab District 7)', () => {
+        const dressed = district({ street: 4, streetPieces: [{ name: 'market stall', tags: [], width: 3, height: 1 }], frontage: 1 });
+        const inWay: string[] = [];
+        let stalls = 0;
+        for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+            const { features } = districtFeatures(dressed, TEST_ROLES, seededRandom(seed), {}, undefined, (_width, centre, turn) => ({
+                type: 'stamp',
+                stamp: 'test:street-door',
+                ...centre,
+                rotation: turn,
+            }));
+            const stamps = features.flatMap((f) => (f.type === 'stamp' ? [f] : []));
+            const outward: Readonly<Record<number, readonly [number, number]>> = { 0: [0, -1], 90: [1, 0], 180: [0, 1], 270: [-1, 0] };
+            const steps = stamps
+                .filter((f) => f.stamp === 'test:street-door')
+                .map((f) => {
+                    const [dx, dy] = outward[f.rotation ?? 0] ?? [0, 0];
+                    return { x: f.x + dx / 2 - 0.45, y: f.y + dy / 2 - 0.45, w: 0.9, h: 0.9 };
+                });
+            for (const stall of stamps.filter((f) => f.stamp.includes('market stall'))) {
+                stalls += 1;
+                const [w, h] = (stall.rotation ?? 0) % 180 === 0 ? [3, 1] : [1, 3];
+                const box = { x: stall.x - w / 2, y: stall.y - h / 2, w, h };
+                if (steps.some((step) => overlaps(step, box))) {
+                    inWay.push(`seed ${String(seed)}: ${String(stall.x)},${String(stall.y)}`);
+                }
+            }
+        }
+        expect(stalls).toBeGreaterThan(8);
+        expect(inWay).toEqual([]);
+    });
+
     it('dresses its streets against the frontages and its roofs with their pieces, boxed where no art draws them', () => {
         const pieces = [{ name: 'utility cabinet', tags: [], width: 1, height: 0.6 }];
         const { features, boxed } = districtFeatures(

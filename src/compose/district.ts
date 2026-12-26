@@ -384,6 +384,13 @@ function doorwayOf({ points, door }: ReturnType<typeof withFrontDoor>): { readon
     };
 }
 
+/** The street before a front door: a square of the door's width out from its wall, for whoever goes in or out. */
+function doorstepOf({ centre, turn }: ReturnType<typeof doorwayOf>): Rect {
+    const angle = (turn * Math.PI) / HALF_TURN;
+    const [x, y] = [centre.x + (Math.sin(angle) * BLOCK_DOOR) / 2, centre.y - (Math.cos(angle) * BLOCK_DOOR) / 2];
+    return { x: x - BLOCK_DOOR / 2, y: y - BLOCK_DOOR / 2, w: BLOCK_DOOR, h: BLOCK_DOOR };
+}
+
 /** The door art a map hangs in a block's front door centred on `centre`, its back turned `turn`; null: a plain door. */
 export type StreetDoor = (width: number, centre: Point, turn: number) => FeatureInput | null;
 
@@ -395,8 +402,8 @@ const SIDES: readonly Side[] = ['top', 'right', 'bottom', 'left'];
 /**
  * Street pieces against the blocks' frontages: now and then (the district's
  * `frontage` share of blocks) one stands in the street against a side of a
- * block, its back to the wall, clear of every other block and piece and
- * inside the district. In its art where a pack draws it, else a box.
+ * block, its back to the wall, clear of every other block, piece and front
+ * door and inside the district. In its art where a pack draws it, else a box.
  */
 function frontagePieces(
     district: DistrictIntent,
@@ -553,6 +560,7 @@ export function districtFeatures(
     const standing = clear.boxes.filter((box) => overlaps(grown(box, district.street), district.area) && !district.keepOpen.some((kept) => within(box, kept)));
     const large = standing.filter((box) => Math.min(box.w, box.h) >= district.block[0]);
     const small = standing.filter((box) => Math.min(box.w, box.h) < district.block[0]);
+    const doorsteps: Rect[] = [];
     const buildings = carve(district.area, [...district.keepOpen, ...large], district.street, district.block[0])
         .flatMap((part) => blocksIn(part, district, random))
         // House-sized blocks: a road takes only those it runs across or against; a small piece cuts back the block it
@@ -573,8 +581,9 @@ export function districtFeatures(
             outlines.push(outline);
             const roofing = district.roofs[randomInt(random, 0, district.roofs.length - 1)] ?? 'floor.deck-plating';
             const front = withFrontDoor(outline);
-            const { centre, turn } = doorwayOf(front);
-            const art = hang(BLOCK_DOOR, centre, turn);
+            const doorway = doorwayOf(front);
+            doorsteps.push(doorstepOf(doorway));
+            const art = hang(BLOCK_DOOR, doorway.centre, doorway.turn);
             const door =
                 art === null
                     ? { segment: front.door, type: 'door' as const, state: 'closed' as const, sound: null, animation: null }
@@ -612,7 +621,7 @@ export function districtFeatures(
             // Drawn after the roof, so it lies over it: a room within a room is drawn above it.
             return [roof, { ...outlineRoomSpec(court, build(district.courtyard)), ...level }, way, ...hung];
         });
-    const dressed = frontagePieces(district, outlines.map(boundsOf), stamps, random, level, clear.boxes);
+    const dressed = frontagePieces(district, outlines.map(boundsOf), stamps, random, level, [...clear.boxes, ...doorsteps]);
     const grime = streetGrime(district, outlines.map(boundsOf), [...clear.boxes, ...district.keepOpen, ...dressed.spots], stamps, random, level);
     // Grime lies flat under the street's pieces: first among them in the drawing order.
     return { features: [...buildings, ...onRoofs, ...grime, ...dressed.features], boxed: [...boxed, ...dressed.boxed] };
