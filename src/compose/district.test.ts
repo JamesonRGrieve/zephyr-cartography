@@ -383,6 +383,25 @@ describe('districts', () => {
         expect(inWay).toEqual([]);
     });
 
+    it('stands no roof piece just inside a block’s own front door (2026-12-26: Landing Pad 14-Theta)', () => {
+        const dressed = district({ roofPieces: [{ name: 'vent stack', tags: [], width: 1.5, height: 1.5 }] });
+        const inWay: string[] = [];
+        let vents = 0;
+        for (const seed of Array.from({ length: 24 }, (_, i) => i + 1)) {
+            const { features } = districtFeatures(dressed, TEST_ROLES, seededRandom(seed), {});
+            const ways = features.flatMap((f) => (f.type === 'zone' && f.shape.kind === 'rectangle' ? [{ x: f.x - 0.45, y: f.y - 0.45, w: 0.9, h: 0.9 }] : []));
+            expect(ways.length).toBeGreaterThan(0);
+            for (const vent of features.flatMap((f) => (f.type === 'stamp' && f.stamp.includes('vent stack') ? [f] : []))) {
+                vents += 1;
+                if (ways.some((way) => overlaps(way, { x: vent.x - 0.75, y: vent.y - 0.75, w: 1.5, h: 1.5 }))) {
+                    inWay.push(`seed ${String(seed)}: ${String(vent.x)},${String(vent.y)}`);
+                }
+            }
+        }
+        expect(vents).toBeGreaterThan(24);
+        expect(inWay).toEqual([]);
+    });
+
     it('dresses its streets against the frontages and its roofs with their pieces, boxed where no art draws them', () => {
         const pieces = [{ name: 'utility cabinet', tags: [], width: 1, height: 0.6 }];
         const { features, boxed } = districtFeatures(

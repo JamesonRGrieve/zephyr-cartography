@@ -58,19 +58,20 @@ describe('parseSceneSpec', () => {
         expect(result.ok).toBe(true);
     });
 
-    it('takes tokens, what they leave out the actor’s own, and refuses one with no actor or a disposition Foundry lacks', () => {
+    it('takes tokens, what they leave out the actor’s own, and refuses one with neither an actor nor a description, or a disposition Foundry lacks', () => {
         const parsed = parseSceneSpec({ schemaVersion: 1, features: [{ type: 'token', x: 1, y: 2, actor: 'Actor.a' }] });
         expect(parsed.ok && parsed.spec.features[0]).toEqual({
             type: 'token',
             x: 1,
             y: 2,
             actor: 'Actor.a',
+            description: null,
             name: null,
-            hidden: false,
             disposition: null,
             size: null,
         });
         expect(parseSceneSpec({ schemaVersion: 1, features: [{ type: 'token', x: 1, y: 2 }] }).ok).toBe(false);
+        expect(parseSceneSpec({ schemaVersion: 1, features: [{ type: 'token', x: 1, y: 2, description: 'A gate guard' }] }).ok).toBe(true);
         expect(parseSceneSpec({ schemaVersion: 1, features: [{ type: 'token', x: 1, y: 2, actor: 'Actor.a', disposition: 'enemy' }] }).ok).toBe(false);
         expect(parseSceneSpec({ schemaVersion: 1, features: [{ type: 'token', x: 1, y: 2, actor: 'Actor.a', size: 0 }] }).ok).toBe(false);
     });

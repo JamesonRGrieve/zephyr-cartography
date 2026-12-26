@@ -60,6 +60,62 @@ describe('pre-placed tokens', () => {
         expect(c.getFeature(id)?.docs.tokens).toEqual(['T1']);
     });
 
+    describe('placeholders', () => {
+        const enginseer = { type: 'token', x: 2.5, y: 3.5, name: 'Enginseer', description: 'A nervous enginseer', disposition: 'neutral' };
+        const build = async (): Promise<ReturnType<typeof makeHarness> & { id: string }> => {
+            const harness = makeHarness();
+            const { features } = await realizeSpec(harness.c, spec({ features: [enginseer] }), { origin: { x: 0, y: 0 }, gridSize: GRID });
+            return { ...harness, id: features[0] ?? '' };
+        };
+
+        it('build hidden, with no actor, unless the spec shows them', async () => {
+            const { d } = await build();
+            expect(d.tokens.flat()).toEqual([
+                { x: 250, y: 350, elevation: 0, level: null, actor: null, name: 'Enginseer', hidden: true, disposition: 'neutral', size: null },
+            ]);
+            const shown = makeHarness();
+            await realizeSpec(shown.c, spec({ features: [{ ...enginseer, hidden: false }] }), { origin: { x: 0, y: 0 }, gridSize: GRID });
+            expect(shown.d.tokens.flat()[0]).toMatchObject({ hidden: false });
+        });
+
+        it('filled, their Token is replaced by the actor’s where it stands; undo and redo replace it too', async () => {
+            const { c, d, id } = await build();
+            await c.followToken('T0', { x: 400, y: 450 }, 0, null, true);
+            expect(await c.setTokenActor(id, 'Actor.vell')).toBe(true);
+            expect(d.deletedIds()).toEqual(['T0']);
+            expect(d.tokens.flat().at(-1)).toMatchObject({ x: 400, y: 450, actor: 'Actor.vell', name: null, hidden: true, disposition: 'neutral' });
+            expect(c.getFeature(id)?.docs.tokens).toEqual(['T1']);
+            await c.undo();
+            expect(c.tokenSettings(id)).toMatchObject({ actor: null, name: 'Enginseer' });
+            expect(d.tokens.flat().at(-1)).toMatchObject({ actor: null, name: 'Enginseer' });
+            await c.redo();
+            expect(d.tokens.flat().at(-1)).toMatchObject({ actor: 'Actor.vell' });
+            expect(c.getFeature(id)?.docs.tokens).toHaveLength(1);
+        });
+
+        it('are turned back into who was meant, and refuse a change that is none', async () => {
+            const { c, id } = await build();
+            expect(await c.setTokenActor(id, null)).toBe(false);
+            await c.setTokenActor(id, 'Actor.vell');
+            expect(await c.setTokenActor(id, 'Actor.vell')).toBe(false);
+            expect(await c.describeToken(id, 'Magos', 'A magos')).toBe(false);
+            expect(await c.setTokenActor(id, null)).toBe(true);
+            expect(c.tokenSettings(id)).toMatchObject({ actor: null, name: 'Enginseer', intent: { description: 'A nervous enginseer' } });
+            expect(await c.setTokenActor('nope', 'Actor.vell')).toBe(false);
+            expect(c.tokenSettings('nope')).toBeNull();
+        });
+
+        it('placed by hand start undescribed and hidden, and take a name their Token shows', async () => {
+            const { c, d } = makeHarness();
+            const id = await c.placeToken({ x: 100, y: 100 });
+            expect(d.tokens.flat()[0]).toMatchObject({ actor: null, name: null, hidden: true });
+            expect(await c.describeToken(id, 'Guard', 'A gate guard')).toBe(true);
+            expect(c.tokenSettings(id)).toMatchObject({ name: 'Guard', intent: { name: 'Guard', description: 'A gate guard' } });
+            expect(d.tokens.flat().at(-1)).toMatchObject({ name: 'Guard' });
+            expect(await c.describeToken('nope', null, '')).toBe(false);
+        });
+    });
+
     it('follow play onto their feature without rewriting the Token, and a re-sync updates it in place', async () => {
         const { c, d } = makeHarness();
         await c.addLevel('above', 'Ground');

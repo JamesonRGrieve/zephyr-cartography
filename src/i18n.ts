@@ -34,6 +34,7 @@ export const I18N = {
         pin: key('Tools.Pin'),
         label: key('Tools.Label'),
         zone: key('Tools.Zone'),
+        token: key('Tools.Token'),
         generator: key('Tools.Generator'),
     },
     generator: {
@@ -246,6 +247,18 @@ export const I18N = {
         defaultFont: key('Labels.DefaultFont'),
         rotation: key('Labels.Rotation'),
         hidden: key('Labels.Hidden'),
+    },
+    tokens: {
+        title: key('Tokens.Title'),
+        intended: key('Tokens.Intended'),
+        unnamed: key('Tokens.Unnamed'),
+        name: key('Tokens.Name'),
+        description: key('Tokens.Description'),
+        actor: key('Tokens.Actor'),
+        drop: key('Tokens.Drop'),
+        uuid: key('Tokens.Uuid'),
+        refused: key('Tokens.Refused'),
+        unbind: key('Tokens.Unbind'),
     },
     pins: {
         title: key('Pins.Title'),

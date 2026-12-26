@@ -219,6 +219,14 @@
     opacity: 1;
 }
 
+/* Where an actor is dropped to fill a placeholder token. */
+.zephyr-cartography .zc-drop {
+    padding: 0.75rem;
+    border: 2px dashed currentcolor;
+    border-radius: 4px;
+    text-align: center;
+}
+
 /* A tinted stamp's colour (its HUD's left column): the colour input and the way back to its palette's pick. */
 .placeable-hud .zephyr-cartography-hud-tint {
     display: flex;

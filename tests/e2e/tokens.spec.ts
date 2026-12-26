@@ -8,6 +8,7 @@
  * compendium are made from plain script.
  */
 import { expect, savedFeatures, test } from './lib/foundry';
+import { panelSelector } from './lib/ux';
 
 /** Every token on the scene, as the assertions read it. */
 interface PlacedToken {
@@ -103,4 +104,50 @@ test('a spec’s token whose actor is not in the world is reported by index and 
     // Its feature stays, to be placed by a later build once the actor exists.
     expect(outcome).toEqual({ ok: true, features: 2, problems: [{ index: 1, problem: 'token', actor: missing }] });
     await expect.poll(async () => world.evaluate<string[]>('canvas.scene.tokens.contents.map((t) => t.name)')).toEqual(['Gate guard']);
+});
+
+test('a placeholder token is filled with an actor from its panel, keeps what the map says of it, and turns back', async ({ world }) => {
+    const guard = await world.evaluate<string>(`Actor.create({ name: 'Magos Vell', type: 'npc' }).then((a) => a.uuid)`);
+    const built = await world.evaluate<{ ok: boolean; problems: unknown[] }>(`(async () => {
+        const outcome = await game.modules.get('zephyr-cartography').api.buildSpec({
+            schemaVersion: 1,
+            features: [{ type: 'token', x: 4.5, y: 4.5, name: 'Enginseer', description: 'A nervous enginseer', disposition: 'neutral', hidden: true }],
+        });
+        return { ok: outcome.ok, problems: outcome.ok ? outcome.report.problems : [] };
+    })()`);
+    expect(built).toEqual({ ok: true, problems: [] });
+    const tokens = async (): Promise<Omit<PlacedToken, 'id' | 'width'>[]> =>
+        world.evaluate(`canvas.scene.tokens.contents.map((t) => ({
+            name: t.name, actorId: t.actorId, x: t.x, y: t.y, hidden: t.hidden, disposition: t.disposition,
+        }))`);
+    const gridSize = await world.evaluate<number>('canvas.scene.grid.size');
+    const place = { x: 4 * gridSize, y: 4 * gridSize, hidden: true, disposition: 0 };
+    await expect.poll(tokens).toEqual([{ name: 'Enginseer', actorId: null, ...place }]);
+
+    // The button the module adds to Foundry's Token HUD opens the panel, which says who is meant.
+    await world.evaluate(`(async () => {
+        const token = canvas.tokens.placeables[0];
+        canvas.tokens.activate();
+        token.control({ releaseOthers: true });
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        await canvas.tokens.hud.bind(token);
+    })()`);
+    await world.locator('#token-hud .fa-user-pen').click();
+    const panel = world.locator(panelSelector('token'));
+    await expect(panel.locator('[data-zc-focus="token-description"]')).toHaveValue('A nervous enginseer');
+
+    // A UUID that names no actor is refused, and nothing changes; the actor's own fills the token where it stands.
+    const uuid = panel.locator('[data-zc-focus="token-actor"]');
+    await uuid.fill('Actor.notInThisWorld0');
+    await uuid.press('Enter');
+    await expect(panel.getByRole('alert')).toBeVisible();
+    await uuid.fill(guard);
+    await uuid.press('Enter');
+    await expect.poll(tokens).toEqual([{ name: 'Magos Vell', actorId: guard.replace('Actor.', ''), ...place }]);
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+
+    // Turned back, it is the placeholder the map described.
+    await panel.locator('[data-zc-focus="token-unbind"]').click();
+    await expect.poll(tokens).toEqual([{ name: 'Enginseer', actorId: null, ...place }]);
+    await expect.poll(async () => (await savedFeatures(world)).filter((f) => f.type === 'token').length).toBe(1);
 });

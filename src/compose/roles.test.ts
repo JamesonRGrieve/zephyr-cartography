@@ -634,6 +634,19 @@ describe('roleIndex purposes', () => {
         expect(index.get('decal')?.[0]?.purposes).toEqual(['shrine', 'chapel']);
     });
 
+    it('never strews a blast’s scorch as dirt, and still draws one a map names', () => {
+        const index = roleIndex(
+            stamps([stampDef('blast', { role: 'decal', tags: ['blast', 'scorch'] }), stampDef('dust', { role: 'decal', tags: ['dust'] })]),
+            [],
+        );
+        expect(
+            strewable(index)
+                .get('decal')
+                ?.map((s) => s.key),
+        ).toEqual(['pack:dust']);
+        expect(namedArt({ name: 'crater', role: 'decal', tags: ['blast', 'scorch'], width: 2, height: 1 }, index)?.key).toBe('pack:blast');
+    });
+
     it('keeps a laundry bin where people sleep or in a store, never out in a mess or a hall', () => {
         const index = roleIndex(stamps([stampDef('laundry', { role: 'clutter', tags: ['laundry', 'bin'] })]), []);
         expect(index.get('clutter')?.[0]?.purposes).toEqual(expect.arrayContaining(['bedroom', 'storage']));

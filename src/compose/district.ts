@@ -469,14 +469,15 @@ const ROOF_TRIES = 6;
 
 /**
  * What stands on a block's roof: a few of the district's roof pieces, each
- * inside the roof clear of its edge, of its courtyard (`court`) and of one
- * another, turned square at random. In its art where a pack draws it, else
+ * inside the roof clear of its edge, of its courtyard (`court`), of the way in
+ * through its front door (`inside`) and of one another, turned square at random. In its art where a pack draws it, else
  * a box.
  */
 function roofPieces(
     district: DistrictIntent,
     outline: readonly Point[],
     court: Rect | null,
+    inside: Rect,
     stamps: RoleIndex,
     random: Random,
     level: { level?: string },
@@ -497,7 +498,8 @@ function roofPieces(
         );
     const features: FeatureInput[] = [];
     const boxed: string[] = [];
-    const taken: Rect[] = court === null ? [] : [grown(court, ROOF.margin / 2)];
+    // A vent stood right behind two doors of a landing pad's blocks (2026-12-26).
+    const taken: Rect[] = court === null ? [inside] : [inside, grown(court, ROOF.margin / 2)];
     const scale = Math.min(ROOF_SCALE_MAX, Math.max(1, (roof.w * roof.h) / ROOF_AREA_NOMINAL));
     const count = district.roofPieces.length === 0 ? 0 : Math.round(randomInt(random, ROOF.pieces[0], ROOF.pieces[1]) * scale);
     for (let n = 0, tries = 0; n < count && tries < count * ROOF_TRIES; tries++) {
@@ -547,8 +549,8 @@ export function districtFeatures(
     const onRoofs: FeatureInput[] = [];
     const boxed: string[] = [];
     /** A block's roof pieces, kept for after the buildings, so they stand on the roofs. */
-    const dressRoof = (outline: readonly Point[], court: Rect | null): void => {
-        const roofed = roofPieces(district, outline, court, stamps, random, level);
+    const dressRoof = (outline: readonly Point[], court: Rect | null, inside: Rect): void => {
+        const roofed = roofPieces(district, outline, court, inside, stamps, random, level);
         onRoofs.push(...roofed.features);
         boxed.push(...roofed.boxed);
     };
@@ -602,7 +604,7 @@ export function districtFeatures(
                 ...level,
             };
             if (!courtyard) {
-                dressRoof(outline, null);
+                dressRoof(outline, null, inside);
                 return [roof, way, ...hung];
             }
             // Its size and where it lies differ block to block, never nearer the edge than a quarter of the block.
@@ -617,7 +619,7 @@ export function districtFeatures(
                 { x: cx + cw, y: cy + ch },
                 { x: cx, y: cy + ch },
             ];
-            dressRoof(outline, { x: cx, y: cy, w: cw, h: ch });
+            dressRoof(outline, { x: cx, y: cy, w: cw, h: ch }, inside);
             // Drawn after the roof, so it lies over it: a room within a room is drawn above it.
             return [roof, { ...outlineRoomSpec(court, build(district.courtyard)), ...level }, way, ...hung];
         });

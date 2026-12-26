@@ -29,11 +29,17 @@ describe('tokenFeatures', () => {
             throw new Error(JSON.stringify(parsed.issues));
         }
         const { spec } = composeMap(parsed.intent, new Map());
-        expect(spec.features.at(-1)).toEqual({ type: 'token', x: 3, y: 3, actor: 'Actor.watch', hidden: false });
+        expect(spec.features.at(-1)).toEqual({ type: 'token', x: 3, y: 3, actor: 'Actor.watch' });
         expect(parseSceneSpec(spec).ok).toBe(true);
     });
 
-    it('refuse a token without an actor, or one of a disposition Foundry lacks', () => {
+    it('carry who is meant where no actor is named, as a valid scene spec takes it', () => {
+        const [placeholder] = tokenFeatures({ tokens: [{ description: 'A gate guard', at: { x: 1, y: 2 }, storey: 0 }] }, () => ({}));
+        expect(placeholder).toEqual({ type: 'token', x: 1, y: 2, description: 'A gate guard' });
+        expect(parseSceneSpec({ schemaVersion: 1, features: [placeholder] }).ok).toBe(true);
+    });
+
+    it('refuse a token with neither an actor nor a description, or one of a disposition Foundry lacks', () => {
         const base = { schemaVersion: 1, seed: 1, width: 20, height: 20 };
         expect(parseMapIntent({ ...base, tokens: [{ at: { x: 1, y: 1 } }] }).ok).toBe(false);
         expect(parseMapIntent({ ...base, tokens: [{ actor: 'Actor.a', at: { x: 1, y: 1 }, disposition: 'enemy' }] }).ok).toBe(false);

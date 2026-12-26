@@ -20,6 +20,7 @@ import { gmNotesModeOn, setGmNotesMode } from './readable-note';
 import { migrateFeatureFlags } from './scene-store';
 import { SUN_FLAG } from './shadow-layer';
 import { spawnInto, type SpawnResult } from './spawner';
+import { fillToken } from './token-panel-runtime';
 import { exportViewedLevel, type UvttExportOptions } from './uvtt-export';
 
 /** Revision of the API shape; additive changes keep it. */
@@ -49,6 +50,13 @@ interface CartographyApi {
      * permission) are thrown as they are.
      */
     readonly spawn: (featureId: string) => Promise<SpawnResult>;
+    /**
+     * Fill a placeholder token (by feature id) with the actor `uuid` names, or
+     * (null) turn it back into its placeholder, as one undo step. False, and
+     * nothing changed, when the UUID names no actor, or the feature is no
+     * token, is already so, or was never described.
+     */
+    readonly setTokenActor: (featureId: string, uuid: string | null) => Promise<boolean>;
     /** How many terrain images are still loading; the drawn map is complete once none are. */
     readonly terrainImagesLoading: () => number;
     /**
@@ -135,6 +143,10 @@ export function registerApi(controller: () => CartographyController | null, stam
             const settings = active?.areaSettings(featureId) ?? null;
             const regionId = active?.areaRegionId(featureId) ?? null;
             return settings === null || regionId === null ? { spawned: 0, missing: [] } : spawnInto(regionId, settings.spawn);
+        },
+        setTokenActor: async (featureId, uuid) => {
+            const active = controller();
+            return active !== null && fillToken(active, featureId, uuid);
         },
         terrainImagesLoading,
         exportUvtt: async (options = {}) => exportViewedLevel(options),

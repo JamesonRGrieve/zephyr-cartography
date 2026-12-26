@@ -542,9 +542,12 @@ export function offColdGround(index: RoleIndex): RoleIndex {
     return new Map([...index].map(([role, list]) => [role, list.map((s) => (arcticOnly(s) ? { ...s, askedOnly: 'cold' as const } : s))] as const));
 }
 
+/** A blast's scorch, the mark of a fight: only where a map names it, never strewn as a floor's dirt (a wash-house, 2026-12-26). */
+const blastMark = (art: RoleStamp): boolean => art.role === 'decal' && art.tags.includes('blast');
+
 /** `index` without the art only a named piece draws: what a map strews and furnishes from. */
 export function strewable(index: RoleIndex): RoleIndex {
-    return new Map([...index].map(([role, list]) => [role, list.filter((s) => s.askedOnly === undefined)] as const));
+    return new Map([...index].map(([role, list]) => [role, list.filter((s) => s.askedOnly === undefined && !blastMark(s))] as const));
 }
 
 /**

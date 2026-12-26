@@ -868,17 +868,21 @@ const mapLabel = z
 /** A token placed on the map: an actor's, by UUID, standing at a point on one of the map's storeys. */
 const mapToken = z
     .object({
-        actor: text.describe(
-            "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once.",
-        ),
+        actor: text
+            .optional()
+            .describe(
+                "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once. Omitted: a placeholder the GM fills, from its description.",
+            ),
+        description: text.optional().describe('Who is meant to stand here, shown to the GM alone when picking an actor. Needed where no actor is named.'),
         at: point.describe("The token's centre."),
         storey: z.number().int().default(0).describe('The storey it stands on, where the map has levels: 0 the ground, 1 the floor above, -1 the top cellar.'),
         name: text.optional().describe("The token's name; omitted: the actor's prototype token's."),
-        hidden: z.boolean().default(false).describe('Hidden from players until the GM reveals it.'),
+        hidden: z.boolean().optional().describe('Hidden from players until the GM reveals it; omitted: a placeholder is hidden, an actor is not.'),
         disposition: z.enum(TOKEN_DISPOSITIONS).optional().describe("Friend or foe; omitted: the actor's prototype token's."),
         size: z.number().positive().optional().describe("Squares across; omitted: the actor's prototype token's."),
     })
-    .strict();
+    .strict()
+    .refine((token) => token.actor !== undefined || token.description !== undefined, 'a token names its actor, or describes who is meant');
 
 /** A world's orbit round its star on a system chart: a faint ring through it. */
 const orbit = z.object({ centre: point.describe('What it circles (the star).'), radius: squares }).strict();

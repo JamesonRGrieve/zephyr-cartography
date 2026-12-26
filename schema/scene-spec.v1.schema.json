@@ -3860,9 +3860,30 @@
                                 "type": "number"
                             },
                             "actor": {
-                                "type": "string",
-                                "minLength": 1,
-                                "description": "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once."
+                                "default": null,
+                                "description": "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once. Null: a placeholder the GM fills, from its description.",
+                                "anyOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "description": {
+                                "default": null,
+                                "description": "Who is meant to stand here, shown to the GM alone when picking an actor. Needed where no actor is named.",
+                                "anyOf": [
+                                    {
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
                             },
                             "name": {
                                 "default": null,
@@ -3878,8 +3899,7 @@
                                 ]
                             },
                             "hidden": {
-                                "default": false,
-                                "description": "Hidden from players until the GM reveals it.",
+                                "description": "Hidden from players until the GM reveals it; omitted: a placeholder is hidden, an actor is not.",
                                 "type": "boolean"
                             },
                             "disposition": {
@@ -3922,11 +3942,10 @@
                         "required": [
                             "type",
                             "x",
-                            "y",
-                            "actor"
+                            "y"
                         ],
                         "additionalProperties": false,
-                        "description": "A pre-placed token: a native Token of an actor, from its prototype token with what the spec sets over it."
+                        "description": "A pre-placed token: a native Token of an actor, from its prototype token with what the spec sets over it; with a description and no actor, a placeholder the GM fills."
                     }
                 ]
             },

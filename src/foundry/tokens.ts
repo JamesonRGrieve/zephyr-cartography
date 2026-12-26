@@ -54,6 +54,23 @@ async function worldActor(uuid: string): Promise<Actor.Implementation | null> {
     return isActor(imported) ? imported : null;
 }
 
+/** The placeholder of a token whose actor the GM has yet to pick: Foundry's own default token, with no actor. */
+function placeholderData(token: TokenDoc, id: string, scene: Scene.Implementation): IdentifiedCreateData {
+    const size = token.size ?? 1;
+    return {
+        ...tokenPlacement(token, size, size, scene.grid.size),
+        _id: id,
+        name: token.name ?? '',
+        width: size,
+        height: size,
+        actorId: null,
+        actorLink: false,
+        texture: { src: CONST.DEFAULT_TOKEN },
+        displayName: CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER,
+        ...(token.disposition === null ? {} : { disposition: dispositionOf(token.disposition) }),
+    };
+}
+
 /**
  * The create data of `token`, with the id `id`, on `scene`: its actor's
  * prototype token, standing where the plan puts it, with the plan's name,
@@ -66,6 +83,9 @@ export async function tokenCreateData(
     scene: Scene.Implementation,
     missing: (uuid: string) => void,
 ): Promise<IdentifiedCreateData | null> {
+    if (token.actor === null) {
+        return placeholderData(token, id, scene);
+    }
     const actor = await worldActor(token.actor);
     if (!actor) {
         missing(token.actor);

@@ -49,6 +49,7 @@ import { registerSwitchDoorControl } from './foundry/switch-door-control';
 import { createSwitchLinker, type SwitchLinker } from './foundry/switch-linker';
 import { createTerrainLayer } from './foundry/terrain-layer';
 import { followTints } from './foundry/tint-texture';
+import { registerTokenPanel } from './foundry/token-panel-runtime';
 import { followTokens } from './foundry/token-runtime';
 import { tokenCreateData } from './foundry/tokens';
 import { registerTrapAlert } from './foundry/trap-alert';
@@ -119,6 +120,8 @@ const pins = registerPinRuntime(() => state?.controller ?? null, packs.icons);
 const labels = registerLabelRuntime(() => state?.controller ?? null);
 
 const zones = registerZoneRuntime(() => state?.controller ?? null);
+
+const tokens = registerTokenPanel(() => state?.controller ?? null);
 
 followPileStates(() => state?.controller ?? null);
 followNoteReveals(() => state?.controller ?? null);
@@ -477,6 +480,15 @@ function onPointerDown(st: DrawState, pointerEvent: PIXI.FederatedPointerEvent):
                 (id) => st.controller.zoneSettings(id) !== null,
                 async (at) => st.controller.placeZone(at),
                 zones.edit,
+            );
+            return;
+        case 'token':
+            void placeOrOpen(
+                st.controller,
+                pt,
+                (id) => st.controller.tokenSettings(id) !== null,
+                async (at) => st.controller.placeToken(at),
+                tokens.edit,
             );
             return;
         case 'erase':
@@ -1016,6 +1028,7 @@ const NATIVE_TOOL_LOOKS: Readonly<Record<NativeTool, ToolLook>> = {
     pin: { title: I18N.tools.pin, icon: 'fa-solid fa-map-pin' },
     label: { title: I18N.tools.label, icon: 'fa-solid fa-font' },
     zone: { title: I18N.tools.zone, icon: 'fa-solid fa-circle-radiation' },
+    token: { title: I18N.tools.token, icon: 'fa-solid fa-user-pen' },
 };
 
 /** Every pointer tool, by name, in toolbar order: paths, painting, then the tools native groups share. */

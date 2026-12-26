@@ -72,6 +72,19 @@ A map can be populated: a spec's `token` features, or a map intent's `tokens`, p
 - **Erase** and **Undo** remove and restore them with the rest of the map, and deleting one with Foundry's own tools removes it from the map.
 - A UUID that names no actor places no token. The build reports it among its problems, with the feature's index and the UUID (`{ index, problem: "token", actor }` from `buildSpec` and `compose`). The feature stays, and the token is placed by the next build or edit once the actor is in the world.
 
+### Placeholders
+
+A map can say who belongs somewhere before you have the actor. A token with a `description` and no `actor` is placed as a placeholder: a token with no actor, hidden from players unless `hidden` is `false`.
+
+```json
+{ "type": "token", "x": 12.5, "y": 8.5, "name": "Enginseer", "description": "A nervous enginseer at the logic-engine", "disposition": "neutral" }
+```
+
+- To place one by hand, pick **Placeholder token** in Foundry's Tokens controls and click the map, then type who is meant.
+- To fill one, click it with the same tool, or right-click the token and use the button on its HUD. Drop an actor on the panel from the Actors sidebar or a compendium, or paste its UUID.
+- The new token stands where the placeholder stood, with its disposition, still hidden if the placeholder was. Its name and size are the actor's own.
+- **Turn back into a placeholder** brings the description back. **Undo** does too.
+
 ## The macro API
 
 Macros and other modules can use the module through `game.modules.get('zephyr-cartography').api`:
@@ -82,6 +95,7 @@ Macros and other modules can use the module through `game.modules.get('zephyr-ca
 | `compose(intent)` | Composes a map intent and builds it. |
 | `generateFloorPlan(options)` | Returns a floor plan as a scene spec. |
 | `spawn(featureId)` | Spawns an area's listed tokens. |
+| `setTokenActor(featureId, uuid)` | Fills a placeholder token with an actor, or with `null` turns it back. Returns whether it did. |
 | `setSun({ azimuth, elevation } \| null, sceneId)` | Sets or clears a scene's sun, for drop shadows. |
 | `exportUvtt({ image, imageGridSize })` | Exports the viewed level in Universal VTT (`.dd2vtt`) format. |
 | `terrainImagesLoading()` | How many terrain images are still loading. |

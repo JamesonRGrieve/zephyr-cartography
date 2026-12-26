@@ -10,8 +10,10 @@ describe('tool placement', () => {
         expect(NATIVE_TOOLS.tiles).toContain('stamp');
     });
 
-    it('places tools in the Walls, Tiles, Lighting, Regions, Notes and Drawings groups only', () => {
-        expect(NATIVE_GROUPS).toEqual(['walls', 'tiles', 'lighting', 'regions', 'notes', 'drawings']);
+    it('places tools in the Walls, Tiles, Lighting, Regions, Notes, Drawings and Tokens groups only', () => {
+        expect(NATIVE_GROUPS).toEqual(['walls', 'tiles', 'lighting', 'regions', 'notes', 'drawings', 'tokens']);
+        expect(NATIVE_TOOLS.tokens).toEqual(['token', 'erase']);
+        expect(moduleTool('tokens', 'zephyr-token', OWN)).toBe('token');
         expect(NATIVE_TOOLS.drawings).toEqual(['label', 'edit', 'erase']);
         expect(NATIVE_TOOLS.lighting).toEqual(['link']);
         expect(NATIVE_TOOLS.regions).toEqual(['zone', 'effects', 'edit', 'erase']);

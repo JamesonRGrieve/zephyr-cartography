@@ -484,17 +484,27 @@ const tokenSpec = z
         key: featureKey,
         x: z.number().describe("The token's centre."),
         y: z.number(),
-        actor: text.describe(
-            "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once.",
-        ),
+        actor: text
+            .nullable()
+            .default(null)
+            .describe(
+                "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once. Null: a placeholder the GM fills, from its description.",
+            ),
+        description: text
+            .nullable()
+            .default(null)
+            .describe('Who is meant to stand here, shown to the GM alone when picking an actor. Needed where no actor is named.'),
         name: text.nullable().default(null).describe("The token's name; null: the actor's prototype token's."),
-        hidden: z.boolean().default(false).describe('Hidden from players until the GM reveals it.'),
+        hidden: z.boolean().optional().describe('Hidden from players until the GM reveals it; omitted: a placeholder is hidden, an actor is not.'),
         disposition: z.enum(TOKEN_DISPOSITIONS).nullable().default(null).describe("Friend or foe; null: the actor's prototype token's."),
         size: positive.nullable().default(null).describe("Grid squares across, whatever the spec's units; null: the actor's prototype token's."),
         level,
     })
     .strict()
-    .describe('A pre-placed token: a native Token of an actor, from its prototype token with what the spec sets over it.');
+    .refine((token) => token.actor !== null || token.description !== null, 'a token names its actor, or describes who is meant')
+    .describe(
+        'A pre-placed token: a native Token of an actor, from its prototype token with what the spec sets over it; with a description and no actor, a placeholder the GM fills.',
+    );
 
 const labelSpec = z
     .object({

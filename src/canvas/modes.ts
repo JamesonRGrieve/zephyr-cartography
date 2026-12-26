@@ -20,12 +20,13 @@ export type Mode =
     | { readonly kind: 'effects' }
     | { readonly kind: 'pin' }
     | { readonly kind: 'label' }
-    | { readonly kind: 'zone' };
+    | { readonly kind: 'zone' }
+    | { readonly kind: 'token' };
 
 export const IDLE: Mode = { kind: 'idle' };
 
 /** The tools whose mode is just their name: they act on what is clicked. */
-const PLAIN_MODES = ['erase', 'edit', 'door', 'stamp', 'materials', 'link', 'effects', 'pin', 'label', 'zone'] as const satisfies readonly Exclude<
+const PLAIN_MODES = ['erase', 'edit', 'door', 'stamp', 'materials', 'link', 'effects', 'pin', 'label', 'zone', 'token'] as const satisfies readonly Exclude<
     Mode['kind'],
     'idle' | 'brush'
 >[];

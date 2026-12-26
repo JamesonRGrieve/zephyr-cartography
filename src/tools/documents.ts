@@ -330,8 +330,8 @@ export interface TokenDoc {
     readonly y: number;
     readonly elevation: number;
     readonly level: string | null;
-    /** The actor, by UUID: a world actor's, or a compendium's (brought into the world once). */
-    readonly actor: string;
+    /** The actor, by UUID: a world actor's, or a compendium's (brought into the world once); null for a placeholder. */
+    readonly actor: string | null;
     /** Its name; null for the actor's prototype's. */
     readonly name: string | null;
     readonly hidden: boolean;

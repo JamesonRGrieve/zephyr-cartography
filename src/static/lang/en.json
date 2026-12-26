@@ -21,6 +21,7 @@
             "Pin": "Map pin (click to place a note, or click a pin to set what it shows and opens)",
             "Label": "Map label (click to place text on the map, or click a label to change it)",
             "Zone": "Zone (click to place a region in one of Foundry's shapes, or click a zone to reshape it or attach it to a token)",
+            "Token": "Placeholder token (click to place one for an actor you pick later, or click one to pick its actor)",
             "Generator": "Map builder (compose a map from an intent, generate a floor plan, or build a scene spec)"
         },
         "Generator": {
@@ -197,6 +198,18 @@
             "DefaultFont": "Foundry's default",
             "Rotation": "Rotation (°)",
             "Hidden": "Hidden from players"
+        },
+        "Tokens": {
+            "Title": "Placeholder token",
+            "Intended": "Who is meant to stand here",
+            "Unnamed": "Unnamed",
+            "Name": "Name",
+            "Description": "Who is meant",
+            "Actor": "Actor",
+            "Drop": "Drop an actor here",
+            "Uuid": "Actor UUID",
+            "Refused": "No actor has that UUID.",
+            "Unbind": "Turn back into a placeholder"
         },
         "Pins": {
             "Title": "Map pin",

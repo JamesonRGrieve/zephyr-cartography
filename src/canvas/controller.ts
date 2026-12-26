@@ -96,7 +96,18 @@ import { DEFAULT_TRAVEL, exitRegion, exitSquare, type SceneFrame, type SubmapLin
 import { sameTarget, type SwitchTarget, toggleTarget } from '../tools/switch-targets';
 import { lampVariant, switchOf } from '../tools/switches';
 import { NORMAL_COST, storedCost, validCost } from '../tools/terrain-cost';
-import { tokenPoint, withTokenPlay } from '../tools/token';
+import {
+    boundToken,
+    describedToken,
+    makeToken,
+    NEW_TOKEN,
+    remade,
+    tokenPoint,
+    tokenSettingsOf,
+    type TokenSettings,
+    unboundToken,
+    withTokenPlay,
+} from '../tools/token';
 import type { WallPreset } from '../tools/wall-presets';
 import { makeZone, NEW_ZONE, withZonePlace, withZoneSettings, type ZoneFeature, zonePoint, type ZoneSettings, zoneSettingsOf } from '../tools/zone';
 import { presetZone, type ZonePreset } from '../tools/zone-presets';
@@ -1107,6 +1118,48 @@ export class CartographyController {
         return this.features.find((f) => f.docs.tokens.includes(tokenId))?.id ?? null;
     }
 
+    /** Put a placeholder token at `at` on the level being edited; returns its feature id. */
+    async placeToken(at: Point, settings: TokenSettings = NEW_TOKEN): Promise<string> {
+        const token = makeToken(this.makeId(), at, settings);
+        await this.add(token);
+        return token.id;
+    }
+
+    /** Say who a placeholder is meant for; false if it is no token, or an actor already fills it. */
+    async describeToken(id: string, meant: string | null, description: string): Promise<boolean> {
+        const f = this.getFeature(id);
+        const next = f?.type === 'token' ? describedToken(f, meant, description) : null;
+        if (f === null || next === null) {
+            return false;
+        }
+        await this.transaction(async () => this.replaceFeature(id, await this.refilled(next, f)));
+        return true;
+    }
+
+    /** What the map sets for a token, its intent included, or null for anything else. */
+    tokenSettings(id: string): TokenSettings | null {
+        const f = this.getFeature(id);
+        return f?.type === 'token' ? tokenSettingsOf(f) : null;
+    }
+
+    /**
+     * Fill a token with the actor `uuid`, or (null) turn it back into its
+     * intent. Its Token is replaced where it stands, as one undo step. False
+     * when it is no token, already so, or was never described.
+     */
+    async setTokenActor(id: string, uuid: string | null): Promise<boolean> {
+        const f = this.getFeature(id);
+        if (f?.type !== 'token' || f.actor === uuid) {
+            return false;
+        }
+        const next = uuid === null ? unboundToken(f) : boundToken(f, uuid);
+        if (next === null) {
+            return false;
+        }
+        await this.transaction(async () => this.replaceFeature(id, await this.refilled(next, f)));
+        return true;
+    }
+
     /**
      * Follow a Token moved, raised, taken to another level, hidden or revealed
      * in play: record where it now stands on its token feature, without
@@ -1425,9 +1478,22 @@ export class CartographyController {
         await this.resyncDependents(before, [...dropped, ...touched]);
     }
 
+    /**
+     * `next` without the Token of `current` when it must be made anew
+     * (`remade`): a kept Token follows only where it stands, so the old one
+     * is deleted and the sync that follows makes the new.
+     */
+    private async refilled(next: Feature, current: Feature): Promise<Feature> {
+        if (next.type !== 'token' || current.type !== 'token' || !remade(next, current)) {
+            return next;
+        }
+        await this.discard(current);
+        return withDocs(next, NO_DOCS);
+    }
+
     /** A changed feature restored from a snapshot, on the live documents, with its interior exit moved to match. */
     private async relink(restored: Feature, current: Feature): Promise<Feature> {
-        const next = withDocs(restored, current.docs);
+        const next = await this.refilled(withDocs(restored, current.docs), current);
         if (next.type !== 'stamp' || current.type !== 'stamp') {
             return next;
         }

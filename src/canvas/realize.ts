@@ -114,8 +114,9 @@ function buildFeature(spec: Exclude<FeatureSpec, { type: 'stamp' }>, id: string,
         return { ...withPinSettings(makePin(id, scale.point(spec)), settings), level };
     }
     if (spec.type === 'token') {
-        const { actor, hidden, disposition, size } = spec;
-        return { ...makeToken(id, scale.point(spec), { actor, name: spec.name, hidden, disposition, size }), level };
+        const { actor, description, disposition, size } = spec;
+        const intent = description === null ? null : { name: spec.name, description, size };
+        return { ...makeToken(id, scale.point(spec), { actor, intent, name: spec.name, hidden: spec.hidden ?? actor === null, disposition, size }), level };
     }
     if (spec.type === 'shape') {
         const shape = buildShape(spec, id, scale);
@@ -391,7 +392,7 @@ export async function realizeSpec(controller: CartographyController, spec: Scene
         const id = builtAt[index];
         const tokens = id === undefined ? [] : controller.getFeature(id)?.docs.tokens ?? [];
         if (f.type === 'token' && tokens.some((t) => unplaced.has(t))) {
-            problems.push({ index, problem: 'token', actor: f.actor });
+            problems.push({ index, problem: 'token', actor: f.actor ?? '' });
         }
     });
 

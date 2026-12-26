@@ -44,7 +44,7 @@ import type { StrokeFeature } from './stroke';
 import { SWITCH_BLOCKS } from './switches';
 import { type Costed, movementCostOf, NORMAL_COST } from './terrain-cost';
 import { tileTint, type TileTint } from './tint';
-import { tokenPoint, tokenSettingsOf } from './token';
+import { tokenDocSettings, tokenPoint } from './token';
 import { type PresetWall, presetWall, type WallPreset } from './wall-presets';
 import { type ZoneFeature, zonePoint } from './zone';
 
@@ -796,7 +796,7 @@ export function planDocuments(feature: Feature, context: PlanContext = NO_CONTEX
     }
     if (feature.type === 'token') {
         const { elevation, level } = floorOf(feature, context);
-        return { ...NO_PLAN, tokens: [{ ...tokenPoint(feature), elevation: elevation + feature.lift, level, ...tokenSettingsOf(feature) }] };
+        return { ...NO_PLAN, tokens: [{ ...tokenPoint(feature), elevation: elevation + feature.lift, level, ...tokenDocSettings(feature) }] };
     }
     // Foundry refuses a Drawing with nothing to show, so a label has none until it has text.
     if (feature.type === 'label' && feature.text.trim() !== '') {

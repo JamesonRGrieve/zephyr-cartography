@@ -5228,9 +5228,14 @@
                 "type": "object",
                 "properties": {
                     "actor": {
+                        "description": "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once. Omitted: a placeholder the GM fills, from its description.",
                         "type": "string",
-                        "minLength": 1,
-                        "description": "The actor, by UUID: a world actor (`Actor.<id>`) or a compendium's (`Compendium.<pack>.Actor.<id>`), brought into the world once."
+                        "minLength": 1
+                    },
+                    "description": {
+                        "description": "Who is meant to stand here, shown to the GM alone when picking an actor. Needed where no actor is named.",
+                        "type": "string",
+                        "minLength": 1
                     },
                     "at": {
                         "type": "object",
@@ -5262,8 +5267,7 @@
                         "minLength": 1
                     },
                     "hidden": {
-                        "default": false,
-                        "description": "Hidden from players until the GM reveals it.",
+                        "description": "Hidden from players until the GM reveals it; omitted: a placeholder is hidden, an actor is not.",
                         "type": "boolean"
                     },
                     "disposition": {
@@ -5283,7 +5287,6 @@
                     }
                 },
                 "required": [
-                    "actor",
                     "at"
                 ],
                 "additionalProperties": false

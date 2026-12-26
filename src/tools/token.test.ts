@@ -4,9 +4,22 @@ import { NO_DOCS } from './generated-docs';
 import { featureHit } from './hit';
 import { NO_LEVEL_ART } from './levels';
 import { NO_PLAN, planDocuments } from './plan';
-import { isTokenDisposition, makeToken, parseToken, TOKEN_HIT_RADIUS, tokenPoint, tokenSettingsOf, withTokenPlay } from './token';
+import {
+    boundToken,
+    describedToken,
+    isTokenDisposition,
+    makeToken,
+    NEW_TOKEN,
+    parseToken,
+    remade,
+    TOKEN_HIT_RADIUS,
+    tokenPoint,
+    tokenSettingsOf,
+    unboundToken,
+    withTokenPlay,
+} from './token';
 
-const guard = { actor: 'Compendium.world.npcs.Actor.guard01', name: 'Gate guard', hidden: true, disposition: 'hostile', size: 1 } as const;
+const guard = { actor: 'Compendium.world.npcs.Actor.guard01', intent: null, name: 'Gate guard', hidden: true, disposition: 'hostile', size: 1 } as const;
 
 describe('tokens', () => {
     it('stand at one point, own no documents yet, and carry what the map sets over the actor', () => {
@@ -44,6 +57,48 @@ describe('tokens', () => {
         expect(isTokenDisposition(1)).toBe(false);
     });
 
+    describe('placeholders', () => {
+        const intent = { name: 'Enginseer', description: 'A nervous enginseer', size: 2 };
+        const placeholder = makeToken('t', { x: 5, y: 6 }, { actor: null, intent, name: 'Enginseer', hidden: true, disposition: 'neutral', size: 2 });
+
+        it('are filled by an actor, whose name and size are its own, and turned back as they were', () => {
+            const filled = boundToken(placeholder, 'Actor.vell');
+            expect(filled).toMatchObject({ actor: 'Actor.vell', name: null, size: null, hidden: true, disposition: 'neutral', intent });
+            expect(tokenPoint(filled)).toEqual({ x: 5, y: 6 });
+            expect(unboundToken(filled)).toEqual(placeholder);
+            expect(unboundToken(makeToken('g', { x: 0, y: 0 }, guard))).toBeNull();
+        });
+
+        it('are described only until an actor fills them', () => {
+            const placed = makeToken('p', { x: 0, y: 0 }, NEW_TOKEN);
+            expect(describedToken(placed, 'Guard', 'A gate guard')).toMatchObject({
+                name: 'Guard',
+                intent: { name: 'Guard', description: 'A gate guard', size: null },
+            });
+            expect(describedToken(boundToken(placed, 'Actor.a'), 'Guard', 'A gate guard')).toBeNull();
+        });
+
+        it('need a Token of their own for another actor or name, not for where they stand', () => {
+            expect(remade(boundToken(placeholder, 'Actor.vell'), placeholder)).toBe(true);
+            expect(remade({ ...placeholder, name: 'Magos' }, placeholder)).toBe(true);
+            expect(remade(withTokenPlay(placeholder, { x: 9, y: 9 }, 0, false), placeholder)).toBe(false);
+        });
+
+        it('are never told who is meant in the Token Foundry is given', () => {
+            const { tokens } = planDocuments(placeholder, { features: [], levels: [], terrainRegions: false, gridDistance: 5 });
+            expect(tokens).toHaveLength(1);
+            expect(tokens[0]).toMatchObject({ actor: null, name: 'Enginseer', hidden: true });
+            expect(tokens[0]).not.toHaveProperty('intent');
+        });
+
+        it('are read back from the scene, one just placed and not yet described too', () => {
+            const reread = (token: typeof placeholder): ReturnType<typeof parseToken> => parseToken(JSON.parse(JSON.stringify(token)));
+            expect(reread(placeholder)).toEqual(placeholder);
+            const placed = makeToken('p', { x: 0, y: 0 }, NEW_TOKEN);
+            expect(reread(placed)).toEqual(placed);
+        });
+    });
+
     describe('parsing a stored token', () => {
         const stored = { ...makeToken('t', { x: 1, y: 2 }, guard), lift: 4, level: 'up', docs: { ...NO_DOCS, tokens: ['T1'] } };
 
@@ -65,7 +120,7 @@ describe('tokens', () => {
             expect(parsed).toMatchObject({ name: null, hidden: false, disposition: null, size: null, lift: 0, level: null, docs: NO_DOCS });
         });
 
-        it('refuses anything that is not a token with an actor and a point', () => {
+        it('refuses anything that is not a token with a point and an actor, or who is meant', () => {
             expect(parseToken({ ...stored, type: 'pin' })).toBeNull();
             expect(parseToken({ ...stored, actor: '' })).toBeNull();
             expect(parseToken({ ...stored, actor: undefined })).toBeNull();

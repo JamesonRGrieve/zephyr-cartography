@@ -145,7 +145,9 @@ class FakeSink implements DocumentSink {
         record(this.regionUpdates, write.regionUpdates);
         await Promise.resolve();
         // A token whose actor is not in the world is never placed: the real sink reports it.
-        const unplacedTokens = [...write.tokens, ...write.tokenUpdates].filter(({ doc }) => this.missingActors.includes(doc.actor)).map(({ id }) => id);
+        const unplacedTokens = [...write.tokens, ...write.tokenUpdates]
+            .filter(({ doc }) => doc.actor !== null && this.missingActors.includes(doc.actor))
+            .map(({ id }) => id);
         return { unplacedTokens };
     }
     /** Every id deleted so far, flattened across document types. */
